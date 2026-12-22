@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>planeteer</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <canvas></canvas>
+  <header><h1>Mallorca</h1><p>Balearic Islands</p></header>
+  <aside>
+    <div><button data-finish="paint">Painted <kbd>1</kbd></button><button data-finish="pixel">Pixel <kbd>2</kbd></button></div>
+    <div><button data-light="midday">Midday</button><button data-light="evening">Evening</button></div>
+  </aside>
+  <footer>
+    <p><b id="speed">0</b> km/h</p><p><b id="height">0</b> m</p>
+    <p class="keys">Mouse to steer · <kbd>W</kbd> <kbd>S</kbd> throttle · <kbd>Shift</kbd> boost · <kbd>V</kbd> cockpit · <kbd>T</kbd> light · <kbd>R</kbd> restart · <kbd>H</kbd> hide</p>
+  </footer>
+  <div id="curtain">Mixing the paint</div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
