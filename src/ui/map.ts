@@ -179,6 +179,9 @@ export function createMap(game: Game, paper: Paper, closed: () => void): ChartMa
       move(Math.min(dt, 0.05));
       if (paper.version !== version || paper.wet) { version = paper.version; dirty = 2; }
       if (game.peers.others.size && (beat2 += dt) > 0.05) { beat2 = 0; dirty = Math.max(dirty, 1); }
+      // The plane flies on under the open map: its stamp follows it by the half pixel.
+      const { x, z } = game.flight;
+      if (Math.hypot(x - stamped[0], z - stamped[1]) * view.size > WORLD / 2) { stamped = [x, z]; dirty = Math.max(dirty, 1); }
       if (dirty > 0) { dirty--; draw(dt); }
     },
     key(e) {
@@ -192,6 +195,6 @@ export function createMap(game: Game, paper: Paper, closed: () => void): ChartMa
       return false;
     },
   };
-  let beat2 = 0;
+  let beat2 = 0, stamped: [number, number] = [0, 0];
   return api;
 }
