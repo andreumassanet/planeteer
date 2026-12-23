@@ -1,0 +1,25 @@
+.flash { position: absolute; inset: 0; background: var(--paper-lit); opacity: 0; pointer-events: none !important; }
+.studio { position: absolute; inset: 0; pointer-events: none !important; z-index: 6; }
+.studio .over { pointer-events: auto; grid-template-columns: 1fr auto; justify-items: center; padding: 4vh 4vw; gap: 4vw; background: #17264dc4; }
+.print { width: 100%; height: 92vh; display: grid; place-items: center; }
+.print canvas { display: block; max-width: 100%; max-height: 92vh; filter: drop-shadow(0 8px 0 #0d173566); animation: press .5s var(--soft); }
+.print.upright canvas { height: 92vh; }
+.print.wide canvas { width: 100%; object-fit: contain; }
+@keyframes press { from { transform: translateY(5vh) rotate(-1.6deg); opacity: 0; } }
+.desk { width: 268px; zoom: var(--grow, 1); }
+.desk .leaf { padding: 24px 26px 18px; display: grid; gap: 14px; }
+.desk h2 { font-size: 27px; }
+.desk .boxes label { flex: 1; }
+.desk .boxes span { padding-inline: 0; }
+.desk .word { min-height: 21px; padding: 0; color: var(--ink-soft); }
+.desk .quiet { justify-self: center; }
+.minis { justify-content: space-between; }
+.minis span { padding: 5px; }
+.minis label:hover span { background: var(--paper-shade); }
+.minis input:checked + span { box-shadow: 0 0 0 2.5px var(--red); }
+.mini { display: block; width: 38px; height: 52px; background: #7dbabf; box-shadow: inset 0 0 0 4px var(--paper), 0 0 0 1px var(--ink); }
+.m0 { background: linear-gradient(var(--ink), var(--ink)) 50% 41px / 28px 5px no-repeat, linear-gradient(#7dbabf 36px, var(--paper) 0); }
+.m1 { background: linear-gradient(var(--ink), var(--ink)) 50% 10px / 22px 5px no-repeat, #7dbabf; }
+.m2 { background: linear-gradient(var(--paper), var(--paper)) 9px 39px / 18px 5px no-repeat, linear-gradient(#7dbabf 31px, var(--red) 0 34px, var(--ink) 0); }
+.m3 { background: radial-gradient(circle at 19px 17px, #7dbabf 10px, #0000 10.5px), linear-gradient(#7dbabf, #7dbabf) 9px 17px / 20px 19px no-repeat, linear-gradient(var(--paper), var(--paper)) 50% 41px / 18px 4px no-repeat, var(--ink); }
+@media (prefers-reduced-motion: reduce) { .print canvas { animation: none; } }

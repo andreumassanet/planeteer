@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <clipPath id="c"><rect width="64" height="64" rx="10"/></clipPath>
+  <g clip-path="url(#c)">
+    <path fill="#8fcbd8" d="M0 0h64v64H0z"/>
+    <circle cx="32" cy="35" r="21" fill="#fbd27a"/><circle cx="32" cy="35" r="15" fill="#fff0cf"/>
+    <path fill="#5b5f9a" d="M0 47l15-13 12 10 14-15 23 20v15H0z"/>
+    <path fill="#24699a" d="M0 49h64v15H0z"/>
+    <path fill="#1f3260" transform="translate(33.500 31) rotate(38) scale(2.450)" d="M0-11c1.300 0 2 1.600 2 3.200v3.600L11.500-.700c.600.200.800.600.800 1.200v2L2-.200 1.500 6l3.700 2.100v2L0 9l-5.200 1.100v-2L-1.500 6-2-.200l-10.300 2.700v-2c0-.600.200-1 .800-1.200L-2-4.200v-3.600c0-1.600.700-3.200 2-3.200z"/>
+    <path fill="#d9432a" transform="translate(32 29) rotate(38) scale(2.450)" d="M0-11c1.300 0 2 1.600 2 3.200v3.600L11.500-.700c.600.200.800.600.800 1.200v2L2-.200 1.500 6l3.700 2.100v2L0 9l-5.200 1.100v-2L-1.500 6-2-.200l-10.300 2.700v-2c0-.600.200-1 .800-1.200L-2-4.200v-3.600c0-1.600.700-3.200 2-3.200z"/>
+  </g>
+</svg>

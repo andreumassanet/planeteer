@@ -1,0 +1,56 @@
+.hud { position: absolute; inset: 0; pointer-events: none !important; transition: opacity .35s, visibility 0s; }
+.hud.away { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.hud .round { position: absolute; left: 26px; bottom: 26px; width: 220px; height: 220px; border-radius: 50%; pointer-events: auto; filter: drop-shadow(0 5px 0 #17264d47); zoom: var(--grow, 1); }
+.round canvas { position: absolute; left: 18px; top: 18px; width: 184px; height: 184px; border-radius: 50%; display: block; }
+.round .bezel { position: absolute; inset: 0; transition: rotate .3s; }
+.round text { font-family: var(--type); }
+.round:hover .bezel circle { stroke: var(--red); }
+/* Without its chart it is a compass, and small. */
+.round:has([hidden]) { width: 132px; height: 132px; pointer-events: none; }
+.round:has([hidden])::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--paper); }
+.round:has([hidden])::after { content: ''; position: absolute; inset: 58px; border-radius: 50%; background: var(--ink); }
+
+.dials { position: absolute; right: 26px; bottom: 26px; display: flex; gap: 12px; zoom: var(--grow, 1); transition: opacity .3s, transform .3s; }
+.dials.away { opacity: 0; transform: translateY(20px); }
+.dial { width: 120px; height: 120px; position: relative; filter: drop-shadow(0 5px 0 #17264d47); }
+.dial svg { display: block; }
+.dial p { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; line-height: 1; }
+.dial strong { display: block; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dial span { font-size: 12px; font-weight: 500; }
+
+/* Set as on a poster, in paper with an ink shadow, wiped on from the left. */
+.title { position: absolute; left: clamp(28px, 3.2vw, 90px); top: clamp(24px, 4.6vh, 80px); max-width: 78vw; color: var(--paper-lit); opacity: 0; clip-path: inset(-10% 100% -20% -2%); }
+.title strong { display: block; font-weight: 700; font-size: clamp(38px, 5.2vw, 168px); line-height: .98; letter-spacing: .012em; text-transform: uppercase; text-wrap: balance; --s: clamp(1px, .11vw, 4px);
+  text-shadow: var(--s) var(--s) 0 var(--ink), calc(var(--s) * 2) calc(var(--s) * 2) 0 var(--ink), calc(var(--s) * 3) calc(var(--s) * 3) 0 var(--ink); }
+.title strong.long { font-size: clamp(32px, 3.9vw, 126px); }
+.title span { display: inline-block; margin-top: clamp(10px, 1.1vw, 30px); padding: .16em .8em .22em; background: var(--red); font-size: clamp(17px, 1.35vw, 44px); font-weight: 600; line-height: 1.3; }
+.title.shown { opacity: 1; clip-path: inset(-10% -4% -20% -2%); transition: clip-path .85s var(--soft); }
+.title.shown.gone { opacity: 0; translate: 0 -14px; transition: opacity .6s, translate .6s ease-in; }
+
+.pilot { position: absolute; left: 0; top: 0; will-change: transform; display: flex; gap: 7px; align-items: baseline; white-space: nowrap; background: var(--paper-lit); color: var(--ink); padding: 2px 9px 3px; font-size: 15px; line-height: 1.25; }
+.pilot b { font-weight: 600; }
+.pilot small { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.pilot::after { content: ''; position: absolute; left: calc(50% - 5px); top: 100%; border: 5px solid #0000; border-top-color: var(--paper-lit); border-bottom: 0; }
+
+.hint { pointer-events: none !important; position: absolute; left: 50%; bottom: 30px; opacity: 0; transform: translate(-50%, 24px); transition: opacity .5s, transform .5s var(--soft); background: var(--paper-lit); padding: 10px 20px 11px; filter: drop-shadow(0 4px 0 #17264d47); max-width: calc(100vw / var(--grow, 1) - 570px); zoom: var(--grow, 1); }
+.hint.shown { opacity: 1; transform: translate(-50%); }
+.hint:empty { display: none; }
+.keyline { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
+.keyline span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.keyline kbd + kbd { margin-right: 3px; }
+@media (max-width: 1420px) { .hint { padding-inline: 14px; } .keyline { gap: 6px 11px; font-size: 14px; } .keyline kbd { min-width: 20px; padding-inline: 5px; } }
+kbd { font: 600 13px/1 var(--type); min-width: 22px; padding: 4px 6px 5px; text-align: center; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink); margin-right: 3px; }
+
+/* Top right: who is in the sky, and the ways out. */
+.corner { position: absolute; right: 26px; top: 24px; display: flex; align-items: center; gap: 8px; z-index: 2; zoom: var(--grow, 1); transition: opacity .4s; }
+.corner.bare { opacity: 0; pointer-events: none !important; }
+.corner .sky { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px 1px 11px; background: var(--paper-lit); font-weight: 500; filter: drop-shadow(0 3px 0 #17264d47); }
+.corner .sky .icon { width: 17px; height: 17px; color: var(--red); }
+.corner .sky.away .icon { color: var(--ink-soft); }
+.corner nav { display: flex; filter: drop-shadow(0 3px 0 #17264d47); transition: opacity .4s; }
+#ui .corner nav button { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; background: var(--paper-lit); font-weight: 500; transition: background .15s, color .15s; }
+#ui .corner nav button + button { border-left: 1px solid var(--rule); }
+#ui .corner nav button:hover { background: var(--ink); color: var(--paper-lit); }
+.corner.flying nav button span { display: none; }
+.corner.flying.idle nav { opacity: 0; }
+.corner.flying.idle:focus-within nav { opacity: 1; }

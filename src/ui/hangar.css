@@ -1,0 +1,60 @@
+.form { position: absolute; left: clamp(20px, 2.6vw, 64px); top: 50%; translate: 0 -50%; width: 392px; transition: transform .7s var(--soft), opacity .4s, visibility 0s; zoom: var(--grow, 1); }
+.form.away { transform: translateX(calc(-100% - 8vw)); visibility: hidden; transition: transform .6s cubic-bezier(.6, 0, .8, .4), opacity .4s, visibility 0s .6s; }
+.form .leaf { padding: 20px 24px 24px; display: grid; gap: clamp(8px, calc((100vh - 640px) / 9), 17px); }
+.form header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--ink); padding-bottom: 8px; }
+.form h1 { font-size: 29px; letter-spacing: .075em; text-transform: uppercase; }
+.form legend { padding: 0; font-weight: 600; font-size: 15px; margin-bottom: 5px; display: flex; gap: 8px; width: 100%; }
+.form .said { font-weight: 400; color: var(--ink-soft); }
+.form em { font-style: normal; font-weight: 500; }
+.form b { font-weight: 500; }
+
+.frames { gap: 8px; }
+.frames label { flex: 1; }
+.frames span { background: var(--paper); padding: 9px 8px 6px; }
+.frames svg { width: 100%; display: block; height: 52px; }
+.frames em { display: block; text-align: center; margin-top: 3px; font-size: 15px; }
+.frames label:hover span, .liveries label:hover span { background: var(--paper-shade); }
+.frames input:checked + span, .liveries input:checked + span { box-shadow: 0 0 0 2.5px var(--red); background: var(--paper); }
+
+.liveries { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.liveries span { background: var(--paper); padding: 7px 4px 4px; }
+.liveries svg { width: 62px; height: 30px; display: block; margin: 0 auto; }
+.liveries em { display: block; text-align: center; font-size: 13px; line-height: 1.25; margin-top: 2px; }
+
+.parts { margin-bottom: 9px; box-shadow: inset 0 0 0 2px var(--ink); }
+.parts label { flex: 1; }
+.parts label + label span { border-left: 2px solid var(--ink); }
+.parts span { padding: 5px 0 6px; }
+.parts b { display: flex; align-items: center; gap: 8px; }
+.parts label:hover span { background: var(--paper-shade); }
+.parts input:checked + span { background: var(--ink); color: var(--paper-lit); }
+.dab { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--dab); box-shadow: inset 0 0 0 1.5px #1f326055; }
+.parts :checked + span .dab { box-shadow: 0 0 0 1.5px var(--paper-lit); }
+.part0 { --dab: var(--body); } .part1 { --dab: var(--wing); } .part2 { --dab: var(--accent); }
+.paints { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px 0; justify-items: center; }
+.paints span { border-radius: 50%; padding: 4px; }
+.paints .dab { width: 29px; height: 29px; }
+.paints label:hover span { background: var(--paper-shade); }
+.paints input:checked + span { box-shadow: 0 0 0 2.5px var(--red); }
+
+.form .pair { display: flex; gap: 18px; }
+.form .grow { flex: 1; }
+.props { gap: 2px; height: 36px; }
+.props span { width: 34px; height: 36px; }
+.props svg { width: 27px; height: 27px; }
+.props label:hover span { background: var(--paper-shade); }
+.props input:checked + span { box-shadow: inset 0 -3px 0 var(--red); }
+#ui .write { width: 100%; height: 36px; border: 0; border-bottom: 2px solid var(--ink); background: var(--paper); padding: 0 8px; font-weight: 500; font-size: 16px; user-select: text; }
+#ui .write:hover { background: var(--paper-shade); }
+#ui .write:focus { outline: none; background: #fff; box-shadow: inset 0 -2px 0 var(--red); }
+#ui .mark { width: 78px; font-weight: 700; letter-spacing: .06em; }
+#ui .fly {
+  display: flex; align-items: center; justify-content: center; gap: 14px; height: 66px; background: var(--red); color: var(--paper-lit); font-weight: 700; font-size: 30px; letter-spacing: .1em; text-transform: uppercase; margin-top: 2px;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); transition: background .15s;
+}
+#ui .fly .icon { width: 32px; height: 32px; rotate: 90deg; transition: translate .4s var(--soft); }
+#ui .fly:hover { background: var(--red-deep); }
+#ui .fly:hover .icon { translate: 9px; }
+#ui .fly:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--gold); }
+#ui .fly:active { background: #8f2617; }
+@media (max-height: 760px) { .form .leaf { padding: 14px 24px 18px; } .frames svg { height: 44px; } #ui .fly { height: 54px; font-size: 26px; } .paints .dab { width: 25px; height: 25px; } .form legend { margin-bottom: 3px; } }

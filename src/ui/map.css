@@ -1,0 +1,49 @@
+.map { position: absolute; inset: 0; background: var(--paper-lit); overflow: hidden; z-index: 5; }
+.map canvas { display: block; }
+.map > canvas { width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.find { position: absolute; left: 50px; top: 50px; width: 390px; filter: drop-shadow(0 4px 0 #17264d47); zoom: var(--grow, 1); }
+.find label { display: flex; align-items: center; gap: 11px; height: 50px; padding: 0 14px; background: var(--paper-lit); border: 2px solid var(--ink); cursor: text; }
+.find:focus-within label { border-color: var(--red); }
+#ui .find input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 18px; font-weight: 500; user-select: text; padding: 0 0 2px; }
+.find input::placeholder { color: var(--ink-soft); opacity: 1; }
+#ui .wipe { width: 28px; height: 28px; display: grid; place-items: center; color: var(--ink-soft); }
+#ui .wipe:hover { color: var(--red); }
+.wipe .icon { width: 15px; height: 15px; }
+.found { list-style: none; padding: 0; background: var(--paper-lit); }
+.found li { display: flex; align-items: baseline; gap: 10px; padding: 7px 16px 8px; cursor: pointer; border-top: 1px solid var(--rule); }
+.found li:first-child { border-top: 0; }
+.found .icon { width: 16px; height: 16px; align-self: center; color: var(--ink-soft); }
+.found .icon-landmark { color: var(--red); }
+.found b { font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.found span { color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: auto; flex: 0 2 auto; }
+.found li[aria-selected=true] { background: var(--ink); color: var(--paper-lit); }
+.found li[aria-selected=true] :is(span, .icon) { color: var(--paper-shade); }
+.found .none { cursor: default; background: none !important; color: var(--ink) !important; }
+
+.tools { position: absolute; right: 50px; bottom: 50px; display: grid; background: var(--paper-lit); border: 2px solid var(--ink); filter: drop-shadow(0 4px 0 #17264d47); zoom: var(--grow, 1); }
+#ui .tools button, #ui .shut { width: 42px; height: 42px; display: grid; place-items: center; transition: background .15s, color .15s; }
+#ui .tools button + button { border-top: 1px solid var(--rule); }
+#ui .tools button:hover, #ui .shut:hover { background: var(--ink); color: var(--paper-lit); }
+#ui .shut { position: absolute; right: 50px; top: 50px; width: 50px; height: 50px; background: var(--paper-lit); border: 2px solid var(--ink); filter: drop-shadow(0 4px 0 #17264d47); zoom: var(--grow, 1); }
+.scale { position: absolute; left: 50px; bottom: 50px; padding: 6px 12px 7px; background: var(--paper-lit); font-size: 14px; pointer-events: none; }
+.scale i { display: block; height: 7px; margin-bottom: 3px; border: 1.5px solid var(--ink); background: linear-gradient(90deg, var(--ink) 25%, #0000 0 50%, var(--ink) 0 75%, #0000 0); }
+
+.ticket { position: absolute; left: 0; top: 0; visibility: hidden; opacity: 0; transition: opacity .15s, visibility 0s .15s; }
+.ticket.shown { visibility: visible; opacity: 1; transition: opacity .18s; }
+.ticket .leaf { --cut: 22px; width: 322px; padding: 20px 24px 20px 56px; zoom: var(--grow, 1); clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+.ticket.shown .leaf { animation: hang .32s var(--soft); }
+@keyframes hang { from { transform: translateX(-12px) rotate(-2.5deg); } }
+.eyelet { position: absolute; left: 17px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%; background: var(--ink-deep); box-shadow: 0 0 0 5px var(--red); }
+.ticket.west .leaf { padding: 20px 56px 20px 24px; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+.ticket.west .eyelet { left: auto; right: 17px; }
+.ticket h2 { font-size: 30px; line-height: 1.02; padding-right: 24px; overflow-wrap: break-word; }
+.ticket h2.long { font-size: 23px; line-height: 1.08; }
+.ticket .under { font-size: 16px; margin-top: 3px; }
+.ticket .far { font-size: 14px; color: var(--ink-soft); margin: 7px 0 14px; font-variant-numeric: tabular-nums; }
+.ticket .stamp { width: 100%; }
+.ticket .stamp .icon { rotate: 90deg; }
+.ticket .picture { min-height: 40px; margin-bottom: 6px; }
+.ticket .picture canvas { width: 118px; height: auto; }
+#ui .ticket .wipe { position: absolute; right: 12px; top: 12px; }
+#ui .ticket.west .wipe { right: 44px; }
+@media (prefers-reduced-motion: reduce) { .ticket.shown .leaf { animation: none; } }
