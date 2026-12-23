@@ -7,6 +7,7 @@ export const steppe: Mood = {
     grass: '#e6d58e', grassDeep: '#cec990', dry: '#f3e0a0', wood: '#6b8f66', woodDeep: '#4b7560', rock: '#c4a58c', rockPale: '#e6d3bb', high: '#ddd2c4',
     sand: '#f3e3b8', town: '#dcbb98', snow: '#fcf8ee', scrub: '#b4c09a', hedge: '#8c9a70', lake: '#5fa3c4',
     fields: ['#f0d983', '#d9c173', '#a9b684', '#f5e4a6', '#c4bb7c', '#b98f62'], fieldKind: [0.1, 0.8, 0, 0.1], snowline: 3700,
+    soil: '#b08a60', flowers: ['#e63e38', '#fbd84c', '#9c82e0'], crops: ['wheat', 'wheat', 'meadow', 'wheat', 'meadow', 'plough'], wild: ['feather', 'brush'], edges: [0, 0, 0.6],
   },
   hours: {
     dawn: {
@@ -25,7 +26,7 @@ export const steppe: Mood = {
     },
     evening: {
       sun: { tint: [1.2, 0.9, 0.64], shade: [0.45, 0.42, 0.74], disc: '#fff3c0' },
-      sky: { top: '#4a7fd0', middle: '#c3a9cf', low: '#ffcf9a', streak: '#ff9fa0' },
+      sky: { top: '#3a64c4', middle: '#b88ccc', low: '#ffcf9a', streak: '#ff9fa0' },
       haze: { near: '#ab9fc9', far: '#f3b9a2', sun: '#ffd898', range: 8200 },
       sea: { deep: '#41639c', middle: '#6e8db4', shallow: '#a3b7b4', shore: '#f3d3aa', foam: '#fff2dc', glint: '#ffe4a4' },
       cloud: { light: '#ffe3b8', middle: '#ff9f90', shade: '#8486c4' },
@@ -39,5 +40,5 @@ export const steppe: Mood = {
     },
   },
   woods: { birch: 0.5, pine: 0.3, oak: 0.2 }, farms: { birch: 0.6, oak: 0.4 }, towns: { oak: 0.6, birch: 0.4 },
-  clouds: 0.75,
+  air: { mares: 1, fleece: 0.3, sheets: 0.2, heaps: 0.45, towers: 0.25, fog: 0.15, veil: 0.05, lights: 0 },
 };

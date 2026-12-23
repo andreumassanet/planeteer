@@ -7,6 +7,7 @@ export const sahara: Mood = {
     grass: '#cdb56c', grassDeep: '#a9a35f', dry: '#efb473', wood: '#5c8a4e', woodDeep: '#3f7048', rock: '#d08a5f', rockPale: '#f0bd8a', high: '#e6b596',
     sand: '#f9cb8b', town: '#f3d9b0', snow: '#fff3e0', scrub: '#c9a566', hedge: '#6f8a4c', lake: '#2fa3a6',
     fields: ['#7fa04a', '#5f9150', '#a9b25a', '#e0c070', '#4f8453', '#c49a55'], fieldKind: [0.45, 0, 0, 0.55], snowline: 4300,
+    soil: '#cf9560', flowers: ['#ffd65a', '#ffffff', '#e87aa0'], crops: ['meadow', 'meadow', 'wheat', 'wheat', 'meadow', 'plough'], wild: ['brush', 'brush'], edges: [0.05, 0.2, 0.4],
   },
   hours: {
     dawn: {
@@ -25,7 +26,7 @@ export const sahara: Mood = {
     },
     evening: {
       sun: { tint: [1.22, 0.82, 0.52], shade: [0.52, 0.31, 0.62], disc: '#fff0b0' },
-      sky: { top: '#3f6f9c', middle: '#e09a7c', low: '#ffc060', streak: '#ff9a62' },
+      sky: { top: '#38569a', middle: '#cf7c88', low: '#ffc060', streak: '#ff9a62' },
       haze: { near: '#c07f94', far: '#fb9f68', sun: '#ffcb66', range: 6400 },
       sea: { deep: '#2f4f8a', middle: '#5a7f9f', shallow: '#98ad98', shore: '#fbca8c', foam: '#ffeec8', glint: '#ffd878' },
       cloud: { light: '#ffd890', middle: '#f98d62', shade: '#9a5f94' },
@@ -39,5 +40,5 @@ export const sahara: Mood = {
     },
   },
   woods: { palm: 0.6, acacia: 0.4 }, farms: { palm: 1 }, towns: { palm: 0.9, cypress: 0.1 },
-  clouds: 0.12,
+  air: { mares: 0.5, fleece: 0.1, sheets: 0.15, heaps: 0.06, towers: 0.05, fog: 0, veil: 0.15, lights: 0 },
 };

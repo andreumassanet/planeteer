@@ -7,6 +7,7 @@ export const savanna: Mood = {
     grass: '#d8b566', grassDeep: '#b49c5c', dry: '#edd08a', wood: '#7f8b3f', woodDeep: '#5a6f3c', rock: '#b06d43', rockPale: '#dc9f66', high: '#cfa27a',
     sand: '#f3cf8e', town: '#d99a68', snow: '#fff6e4', scrub: '#a88742', hedge: '#6f6a38', lake: '#5fa39a',
     fields: ['#e6bd55', '#bf7f3f', '#a4a04a', '#f3d27a', '#8a8f42', '#a5603a'], fieldKind: [1, 0, 0, 0], snowline: 2800,
+    soil: '#b9673c', flowers: ['#f8ae3c', '#ffffff', '#e8623c'], crops: ['maize', 'plough', 'savanna', 'wheat', 'maize', 'plough'], wild: ['savanna', 'savanna'], edges: [0.25, 0, 0.55],
   },
   hours: {
     dawn: {
@@ -18,14 +19,14 @@ export const savanna: Mood = {
     },
     midday: {
       sun: { tint: [1.09, 1.03, 0.88], shade: [0.5, 0.42, 0.56], disc: '#ffffee' },
-      sky: { top: '#7fbcc0', middle: '#d9e2c4', low: '#fff6d2', streak: '#fbf6da' },
+      sky: { top: '#62aac2', middle: '#d9e2c4', low: '#fff6d2', streak: '#fbf6da' },
       haze: { near: '#e0d3ac', far: '#fcf0c6', sun: '#fffadc', range: 5800 },
       sea: { deep: '#1f6a84', middle: '#3a9a98', shallow: '#7cc2a0', shore: '#e2e6b0', foam: '#fffcea', glint: '#fffad0' },
       cloud: { light: '#fffef4', middle: '#f8eac8', shade: '#c4b8b0' },
     },
     evening: {
       sun: { tint: [1.22, 0.82, 0.54], shade: [0.46, 0.27, 0.54], disc: '#fff3a0' },
-      sky: { top: '#8a4a78', middle: '#ee6f46', low: '#ffb03c', streak: '#ff7a3a' },
+      sky: { top: '#663680', middle: '#e25a48', low: '#ffb03c', streak: '#ff7a3a' },
       haze: { near: '#b0586a', far: '#f8803c', sun: '#ffc244', range: 5400 },
       sea: { deep: '#54407a', middle: '#94607e', shallow: '#cc8a72', shore: '#ffbc68', foam: '#ffe8b8', glint: '#ffd658' },
       cloud: { light: '#ffc860', middle: '#f4683c', shade: '#8a3c6a' },
@@ -39,5 +40,5 @@ export const savanna: Mood = {
     },
   },
   woods: { acacia: 0.9, palm: 0.1 }, farms: { acacia: 1 }, towns: { acacia: 0.6, palm: 0.4 },
-  clouds: 0.5,
+  air: { mares: 0.4, fleece: 0.2, sheets: 0.35, heaps: 0.6, towers: 0.9, fog: 0.2, veil: 0, lights: 0 },
 };

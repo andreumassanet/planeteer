@@ -7,6 +7,7 @@ export const lagoon: Mood = {
     grass: '#94c65c', grassDeep: '#5fae5c', dry: '#d9d077', wood: '#2f9a5f', woodDeep: '#157554', rock: '#a08a7c', rockPale: '#dcc8a8', high: '#a4bd84',
     sand: '#fff4d6', town: '#ffc4a4', snow: '#fffaf0', scrub: '#83b85c', hedge: '#3a8a58', lake: '#1fc0c4',
     fields: ['#a4d060', '#c4d668', '#74ba5c', '#ecdc84', '#5caa5c', '#e08c68'], fieldKind: [0.8, 0.2, 0, 0], snowline: 2300,
+    soil: '#d8926a', flowers: ['#ff6f61', '#ffd640', '#ffffff'], crops: ['maize', 'meadow', 'maize', 'wheat', 'tea', 'plough'], wild: ['meadow', 'fern'], edges: [0.35, 0.05, 0.35],
   },
   hours: {
     dawn: {
@@ -25,7 +26,7 @@ export const lagoon: Mood = {
     },
     evening: {
       sun: { tint: [1.24, 0.86, 0.72], shade: [0.46, 0.38, 0.78], disc: '#fff4d0' },
-      sky: { top: '#5478d0', middle: '#f090b0', low: '#ffc09c', streak: '#ff8c94' },
+      sky: { top: '#4058c8', middle: '#dc78b8', low: '#ffc09c', streak: '#ff8c94' },
       haze: { near: '#c090c8', far: '#ff9ca0', sun: '#ffd09c', range: 7000 },
       sea: { deep: '#3464b8', middle: '#4ca0c8', shallow: '#74d0c8', shore: '#ffd4c0', foam: '#fff0e4', glint: '#ffdca8' },
       cloud: { light: '#ffd8c4', middle: '#ff8c98', shade: '#9478c8' },
@@ -39,5 +40,5 @@ export const lagoon: Mood = {
     },
   },
   woods: { palm: 0.6, jungle: 0.4 }, farms: { palm: 1 }, towns: { palm: 1 },
-  clouds: 0.7,
+  air: { mares: 0.45, fleece: 0.2, sheets: 0.28, heaps: 0.8, towers: 0.35, fog: 0.05, veil: 0, lights: 0 },
 };

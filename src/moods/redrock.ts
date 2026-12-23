@@ -7,6 +7,7 @@ export const redrock: Mood = {
     grass: '#c9a068', grassDeep: '#a89765', dry: '#e08d57', wood: '#5f7a50', woodDeep: '#436449', rock: '#cf4f30', rockPale: '#f08e58', high: '#e8744a',
     sand: '#ec9c68', town: '#f0c69c', snow: '#fff4e6', scrub: '#a99f6c', hedge: '#6f7c50', lake: '#2b8fa8',
     fields: ['#8aa04e', '#b9a552', '#6f9150', '#e0b565', '#a4b05a', '#cf7f4a'], fieldKind: [0, 0.35, 0, 0.65], snowline: 3500,
+    soil: '#c4683f', flowers: ['#fbc930', '#f0663c', '#f7a4c4'], crops: ['meadow', 'wheat', 'maize', 'wheat', 'meadow', 'plough'], wild: ['feather', 'brush'], edges: [0, 0.1, 0.6],
   },
   hours: {
     dawn: {
@@ -25,7 +26,7 @@ export const redrock: Mood = {
     },
     evening: {
       sun: { tint: [1.28, 0.78, 0.52], shade: [0.46, 0.26, 0.58], disc: '#ffedb0' },
-      sky: { top: '#35409c', middle: '#d0688a', low: '#ffa45c', streak: '#ff7a5a' },
+      sky: { top: '#2c3796', middle: '#d0688a', low: '#ffa45c', streak: '#ff7a5a' },
       haze: { near: '#a0609c', far: '#f87f60', sun: '#ffb45c', range: 7400 },
       sea: { deep: '#2b3b88', middle: '#5b63a4', shallow: '#9590a8', shore: '#fbb088', foam: '#ffe4c8', glint: '#ffc870' },
       cloud: { light: '#ffc98a', middle: '#f8705a', shade: '#7c4a94' },
@@ -39,5 +40,5 @@ export const redrock: Mood = {
     },
   },
   woods: { pine: 0.6, acacia: 0.2, eucalyptus: 0.2 }, farms: { eucalyptus: 0.7, cactus: 0.3 }, towns: { palm: 0.5, cactus: 0.2, eucalyptus: 0.3 },
-  clouds: 0.3,
+  air: { mares: 0.75, fleece: 0.3, sheets: 0.25, heaps: 0.35, towers: 0.35, fog: 0.05, veil: 0, lights: 0 },
 };

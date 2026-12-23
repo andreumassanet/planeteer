@@ -1,10 +1,13 @@
 import { type Camera, DepthTexture, LinearFilter, Mesh, type Object3D, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, UnsignedIntType, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { NOISE, shared } from './glsl.ts';
 
 const QUAD = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
 export interface Finish {
   /** The size the world is painted at; the canvas enlarges it. */
   resize(width: number, height: number): void;
+  /** Has the machine make the brush ready. */
+  prime(): Promise<unknown>;
   /** `over` is painted last and from close up: the cockpit, too near the eye for the world's lens. */
   render(scene: Scene, camera: Camera, over?: Object3D | null): void;
 }
@@ -14,18 +17,17 @@ export function createFinish(renderer: WebGLRenderer): Finish {
   const full = new WebGLRenderTarget(4, 4, { samples: 4, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) });
   const size = new Vector2();
   const paint = new ShaderMaterial({
-    uniforms: { uImage: { value: full.texture }, uSize: { value: size } }, vertexShader: QUAD, depthTest: false,
+    uniforms: { uGrain: shared.uGrain, uImage: { value: full.texture }, uSize: { value: size } }, vertexShader: QUAD, depthTest: false,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uImage; uniform vec2 uSize; varying vec2 vUv;
-      float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+1.), f.x), f.y); }
+      uniform sampler2D uImage; uniform vec2 uSize; varying vec2 vUv; ${NOISE}
       // Kuwahara: of four quarters round the pixel, the calmest one's mean. It lays the colour down in dabs.
+      // Each read falls between four pixels and brings their mean, so a quarter of sixteen takes four.
       vec3 dab(vec2 uv){
-        vec2 px = max(uSize.y / 1000., .8) / uSize; vec3 best = vec3(0.), sum = vec3(0.); float total = 0.;
+        vec2 px = max(uSize.y / 1000., .8) / uSize; vec3 sum = vec3(0.); float total = 0.;
         for (int q = 0; q < 4; q++) {
-          vec2 s = vec2(q % 2 == 0 ? -1. : 1., q < 2 ? -1. : 1.); vec3 m = vec3(0.), v = vec3(0.);
-          for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec3 c = texture2D(uImage, uv + s * vec2(float(i), float(j)) * px).rgb; m += c; v += c * c; }
-          m /= 16.; v = abs(v / 16. - m * m); float w = 1. / pow(.0004 + v.r + v.g + v.b, 4.);
+          vec4 s = vec4(px, px * 5.) * .5 * vec2(q % 2 == 0 ? -1. : 1., q < 2 ? -1. : 1.).xyxy;
+          vec3 a = texture2D(uImage, uv + s.xy).rgb, b = texture2D(uImage, uv + s.zy).rgb, c = texture2D(uImage, uv + s.xw).rgb, d = texture2D(uImage, uv + s.zw).rgb;
+          vec3 m = (a + b + c + d) * .25, v = (a * a + b * b + c * c + d * d) * .25 - m * m; float w = .00018 + v.r + v.g + v.b; w = 1. / (w * w); w *= w;
           sum += m * w; total += w;
         }
         return sum / total;
@@ -47,6 +49,7 @@ export function createFinish(renderer: WebGLRenderer): Finish {
   quad.frustumCulled = false;
   return {
     resize(width, height) { size.set(width, height); full.setSize(width, height); },
+    prime: () => renderer.compileAsync(stage, flat),
     render(scene, camera, over = null) {
       renderer.setRenderTarget(full);
       renderer.clear();

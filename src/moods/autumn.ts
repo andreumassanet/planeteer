@@ -7,6 +7,7 @@ export const autumn: Mood = {
     grass: '#b7b45c', grassDeep: '#8fa054', dry: '#dfb65e', wood: '#d9692c', woodDeep: '#b03a30', rock: '#9c8c88', rockPale: '#d6c8b8', high: '#b8a498',
     sand: '#f2deb4', town: '#e3c8ac', snow: '#fcf7ee', scrub: '#c98f40', hedge: '#a8522f', lake: '#2f78a8',
     fields: ['#dfbc5c', '#a9b45c', '#eccf7c', '#c99a48', '#84a054', '#c46a3a'], fieldKind: [0.45, 0.55, 0, 0], snowline: 2500,
+    soil: '#a5714e', flowers: ['#a878cc', '#f6b83e', '#ffffff'], crops: ['wheat', 'meadow', 'wheat', 'maize', 'meadow', 'maize'], wild: ['meadow', 'fern'], edges: [0.3, 0.35, 0.2],
   },
   hours: {
     dawn: {
@@ -25,7 +26,7 @@ export const autumn: Mood = {
     },
     evening: {
       sun: { tint: [1.24, 0.84, 0.58], shade: [0.44, 0.3, 0.6], disc: '#fff0b8' },
-      sky: { top: '#4a62a8', middle: '#cc8498', low: '#ffc078', streak: '#fc8c70' },
+      sky: { top: '#384a9e', middle: '#be6c9a', low: '#ffc078', streak: '#fc8c70' },
       haze: { near: '#a47ca4', far: '#f0a07c', sun: '#ffcc80', range: 6400 },
       sea: { deep: '#2c4480', middle: '#54709c', shallow: '#8ca4a4', shore: '#f0c8a0', foam: '#ffeed8', glint: '#ffd890' },
       cloud: { light: '#ffdca8', middle: '#f48c78', shade: '#7c689c' },
@@ -39,5 +40,5 @@ export const autumn: Mood = {
     },
   },
   woods: { maple: 0.72, birch: 0.14, fir: 0.14 }, farms: { maple: 1 }, towns: { maple: 0.75, oak: 0.25 },
-  clouds: 0.6,
+  air: { mares: 0.75, fleece: 0.7, sheets: 0.45, heaps: 0.5, towers: 0.1, fog: 0.8, veil: 0.05, lights: 0 },
 };

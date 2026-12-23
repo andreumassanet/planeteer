@@ -7,6 +7,7 @@ export const ukiyo: Mood = {
     grass: '#bfc08a', grassDeep: '#94a878', dry: '#e6cfa0', wood: '#54848a', woodDeep: '#2f5876', rock: '#9c8f9f', rockPale: '#dcc8bf', high: '#c78a80',
     sand: '#f6e4c6', town: '#c9a49c', snow: '#fff8f0', scrub: '#a3a677', hedge: '#4f7466', lake: '#3a6c9c',
     fields: ['#c4cc88', '#9fb679', '#ead9a0', '#b3c490', '#83a274', '#e6a08f'], fieldKind: [0.3, 0, 0.7, 0], snowline: 2800,
+    soil: '#9c7a62', flowers: ['#fbaec6', '#ffffff', '#8392e8'], crops: ['rice', 'rice', 'rice', 'rice', 'tea', 'bloom'], wild: ['meadow', 'fern'], edges: [0.25, 0.1, 0.35],
   },
   hours: {
     dawn: {
@@ -39,5 +40,5 @@ export const ukiyo: Mood = {
     },
   },
   woods: { fir: 0.53, pine: 0.22, blossom: 0.22, maple: 0.03 }, farms: { blossom: 0.6, bamboo: 0.4 }, towns: { blossom: 0.6, pine: 0.25, maple: 0.15 },
-  clouds: 0.75,
+  air: { mares: 0.3, fleece: 0.8, sheets: 0.5, heaps: 0.45, towers: 0.2, fog: 0.8, veil: 0.1, lights: 0 },
 };

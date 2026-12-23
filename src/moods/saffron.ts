@@ -7,6 +7,7 @@ export const saffron: Mood = {
     grass: '#c0b858', grassDeep: '#8fa650', dry: '#ecb85c', wood: '#4f8a50', woodDeep: '#2c6a4c', rock: '#cf7a62', rockPale: '#f2b48c', high: '#d99c84',
     sand: '#fbd39c', town: '#f0a09a', snow: '#fff5ec', scrub: '#aca252', hedge: '#4f7a48', lake: '#4a9ca4',
     fields: ['#ffb02e', '#8fb050', '#f4cc4c', '#e87f3c', '#64994c', '#d9608a'], fieldKind: [0.75, 0, 0.25, 0], snowline: 2900,
+    soil: '#b87850', flowers: ['#f0506e', '#ffd23c', '#ffffff'], crops: ['bloom', 'rice', 'bloom', 'bloom', 'maize', 'bloom'], wild: ['meadow', 'brush'], edges: [0.25, 0.05, 0.45],
   },
   hours: {
     dawn: {
@@ -25,7 +26,7 @@ export const saffron: Mood = {
     },
     evening: {
       sun: { tint: [1.28, 0.78, 0.56], shade: [0.52, 0.26, 0.6], disc: '#fff09c' },
-      sky: { top: '#6a3f98', middle: '#e0508c', low: '#ffb040', streak: '#ff7470' },
+      sky: { top: '#52328e', middle: '#e0508c', low: '#ffb040', streak: '#ff7470' },
       haze: { near: '#b05c9c', far: '#f87c78', sun: '#ffbc4c', range: 5400 },
       sea: { deep: '#48408c', middle: '#8c5c9c', shallow: '#c88c9c', shore: '#ffbc80', foam: '#ffe6c8', glint: '#ffcc58' },
       cloud: { light: '#ffc468', middle: '#f45c84', shade: '#843c90' },
@@ -39,5 +40,5 @@ export const saffron: Mood = {
     },
   },
   woods: { jungle: 0.5, acacia: 0.3, palm: 0.2 }, farms: { palm: 0.5, acacia: 0.5 }, towns: { palm: 0.6, jungle: 0.4 },
-  clouds: 0.45,
+  air: { mares: 0.4, fleece: 0.65, sheets: 0.35, heaps: 0.45, towers: 0.5, fog: 0.5, veil: 0, lights: 0 },
 };

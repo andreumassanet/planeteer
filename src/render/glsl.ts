@@ -1,4 +1,4 @@
-import { Color, DataArrayTexture, DataTexture, LinearFilter, Matrix4, RedFormat, RepeatWrapping, Texture, UnsignedByteType, Vector2, Vector3 } from 'three';
+import { Color, DataArrayTexture, DataTexture, DepthTexture, FloatType, LessEqualCompare, LinearFilter, Matrix4, RedFormat, RepeatWrapping, Texture, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three';
 
 export const LAYERS = 6;
 
@@ -18,6 +18,9 @@ function grain(): DataTexture {
   return texture;
 }
 
+/** Bound where there are no cast shadows: a shadow sampler draws nothing at all without a map to compare with. */
+export const NO_CAST = Object.assign(new DepthTexture(1, 1, FloatType), { compareFunction: LessEqualCompare, needsUpdate: true });
+
 /** Uniforms every material shares by reference. */
 export const shared = {
   uGrain: { value: grain() },
@@ -35,6 +38,10 @@ export const shared = {
   uInk: { value: 1 },
 
   uSun: { value: new Vector3(0, 1, 0) },
+  /** Where the disc is painted: near the horizon it sinks sooner than the light it gives. */
+  uDiscAt: { value: new Vector3(0, 1, 0) },
+  /** 1 while that disc is the moon. */
+  uMoon: { value: 0 },
   uSunTint: { value: new Vector3(1, 1, 1) },
   uShadeTint: { value: new Vector3(0.45, 0.47, 0.76) },
   uHazeNear: { value: new Color() },
@@ -45,9 +52,17 @@ export const shared = {
   uNight: { value: 0 },
   uLamp: { value: new Color('#ffcf73') },
 
+  /** The cloud round the eye: its colour, and how thick it is a unit. */
+  uMist: { value: new Vector4(1, 1, 1, 0) },
+  /** Where clouds stand between the sun and the sea; its middle in the drawn frame, one over its span, its strength. */
+  uOvercast: { value: null as Texture | null },
+  uOverAt: { value: new Vector4(0, 0, 1, 0) },
+  /** How far a shadow slides for each unit of height. */
+  uSlant: { value: new Vector2() },
+
   uCasting: { value: 0 },
-  uCastMap: { value: null as Texture | null },
-  uCastMatrix: { value: new Matrix4() },
+  uCastMap: { value: NO_CAST as Texture },
+  uCastMatrix: { value: new Matrix4().makeScale(0, 0, 0) },
 
   /** 0 where there is no planet under the scene (a review sheet). */
   uPlanet: { value: 0 },
@@ -135,7 +150,8 @@ vec4 place(vec3 w){
 export const FRAGMENT = /* glsl */ `
 uniform vec3 uEye, uSun, uSunTint, uShadeTint, uHazeNear, uHazeFar, uHazeSun, uLamp;
 uniform float uTime, uHazeRange, uCasting, uNight, uScale, uInk;
-uniform sampler2D uCastMap; uniform mat4 uCastMatrix;
+uniform highp sampler2DShadow uCastMap; uniform mat4 uCastMatrix;
+uniform sampler2D uOvercast; uniform vec4 uOverAt, uMist; uniform vec2 uSlant;
 varying vec3 vWorld; varying vec3 vNormalW; varying vec2 vMap; varying vec2 vInk;
 ${NOISE}
 ${LAYERS_GLSL}
@@ -145,19 +161,22 @@ float landShade(vec2 map){
   Spot s = spotAt(map);
   return mix(spotOf(uBaked, s).b, 1., smoothstep(14., 70., vWorld.y - max(spotOf(uHeights, s).r, 0.)));
 }
+float cloudShade(vec3 w){
+  vec2 q = (w.xz - uSlant * w.y - uOverAt.xy) * uOverAt.z + .5;
+  return 1. - textureLod(uOvercast, q, 0.).r * uOverAt.w * (1. - smoothstep(260., 420., w.y));
+}
 float castShade(vec3 w){
+  float clouds = uOverAt.w > .01 ? cloudShade(w) : 1.;
   vec3 q = (uCastMatrix * vec4(w, 1.)).xyz;
   vec2 e = min(q.xy, 1. - q.xy);
   float edge = smoothstep(0., .06, min(e.x, e.y));
   // Under a low sun the far ground is deeper than the map.
-  if (edge <= 0. || q.z > .999) return 1.;
-  // Four by four cells, weighed by where between them the point falls: an edge without steps.
-  vec2 at = q.xy * 2048. - .5, i = floor(at), f = at - i; float s = 0.;
-  for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) {
-    vec2 k = vec2(float(x), float(y)), w = clamp(1.5 - abs(k - f), 0., 1.);
-    s += w.x * w.y * step(q.z - .0012, texelFetch(uCastMap, ivec2(i + k), 0).r);
-  }
-  return mix(1., s * .25, edge);
+  if (edge <= 0. || q.z > .999) return clouds;
+  // Four by four cells, weighed by where between them the point falls, in four reads: an edge without steps.
+  vec2 at = q.xy * 2048. - .5, i = floor(at), f = at - i, b = min(.5 + f, 1.), a = min(1.5 - f, 1.), wa = max(.5 - f, 0.) + a, wb = b + max(f - .5, 0.);
+  vec2 ua = (i + .5 - max(.5 - f, 0.) / wa) / 2048., ub = (i + 1.5 + max(f - .5, 0.) / wb) / 2048.; float z = q.z - .0012;
+  float s = wa.x * wa.y * texture(uCastMap, vec3(ua, z)) + wb.x * wa.y * texture(uCastMap, vec3(ub.x, ua.y, z)) + wa.x * wb.y * texture(uCastMap, vec3(ua.x, ub.y, z)) + wb.x * wb.y * texture(uCastMap, vec3(ub, z));
+  return mix(1., s * .25, edge) * clouds;
 }
 vec3 shadeOf(vec3 c){ return c * uShadeTint + vec3(.015, .012, .05); }
 vec3 paint(vec3 c, vec3 n, float open, float wobble){
@@ -177,8 +196,11 @@ vec3 haze(vec3 c, vec3 w){
   float stepped = (floor(layers) + smoothstep(.35, .65, fract(layers))) / 7.;
   float t = 1. - exp(-pow(max(mix(r / range, stepped, .55), 0.), 1.5));
   t *= mix(1., .55, smoothstep(0., 500., w.y));
+  // The last of the world before the bend hides it melts into the foot of the sky.
+  t = max(t, .9 * smoothstep(.5, 1., r / sqrt(130000. * max(uEye.y, 4.))) * (1. - smoothstep(20., 240., w.y)));
   float toSun = pow(max(dot(normalize(d.xz + 1e-4), normalize(uSun.xz + 1e-4)), 0.), 4.);
   vec3 far = mix(uHazeFar, uHazeSun, toSun * .7);
-  return mix(c, mix(uHazeNear, far, smoothstep(.15, .9, t)), t);
+  c = mix(c, mix(uHazeNear, far, smoothstep(.15, .9, t)), t);
+  return uMist.w > 0. ? mix(uMist.rgb, c, exp(-r * uMist.w)) : c;
 }
 `;

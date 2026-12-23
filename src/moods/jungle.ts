@@ -7,6 +7,7 @@ export const jungle: Mood = {
     grass: '#7dbb52', grassDeep: '#4f9f4e', dry: '#c0c45c', wood: '#1f8052', woodDeep: '#0c5a48', rock: '#8a7f63', rockPale: '#c4b88c', high: '#8fae7c',
     sand: '#f6e6b4', town: '#dc9a6a', snow: '#fbf8ea', scrub: '#66a34f', hedge: '#2c6f49', lake: '#7a9a72',
     fields: ['#98c654', '#6fb24f', '#d9cd62', '#aecf6a', '#4c9a50', '#c87f4c'], fieldKind: [0.65, 0, 0.35, 0], snowline: 2600,
+    soil: '#b56a42', flowers: ['#f4563c', '#fbb92e', '#ec62a4'], crops: ['maize', 'rice', 'rice', 'meadow', 'tea', 'plough'], wild: ['meadow', 'fern'], edges: [0.35, 0, 0.4],
   },
   hours: {
     dawn: {
@@ -25,7 +26,7 @@ export const jungle: Mood = {
     },
     evening: {
       sun: { tint: [1.2, 0.92, 0.52], shade: [0.34, 0.4, 0.58], disc: '#fff6ac' },
-      sky: { top: '#3c7a94', middle: '#c4b87c', low: '#ffd460', streak: '#ffac64' },
+      sky: { top: '#2a6088', middle: '#b4a480', low: '#ffd460', streak: '#ffac64' },
       haze: { near: '#84a08c', far: '#f0c06c', sun: '#ffe06c', range: 4300 },
       sea: { deep: '#245a7c', middle: '#4e8a8c', shallow: '#8cb48c', shore: '#f4d48c', foam: '#fff4cc', glint: '#ffe67c' },
       cloud: { light: '#ffe894', middle: '#f0a868', shade: '#6c8494' },
@@ -39,5 +40,5 @@ export const jungle: Mood = {
     },
   },
   woods: { jungle: 0.88, palm: 0.12 }, farms: { palm: 0.6, jungle: 0.3, bamboo: 0.1 }, towns: { palm: 0.7, jungle: 0.3 },
-  clouds: 1.1,
+  air: { mares: 0.2, fleece: 0.15, sheets: 0.45, heaps: 0.8, towers: 1, fog: 0.8, veil: 0, lights: 0 },
 };

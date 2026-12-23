@@ -7,6 +7,7 @@ export const altiplano: Mood = {
     grass: '#cda658', grassDeep: '#b07a4a', dry: '#e2b768', wood: '#6a7a48', woodDeep: '#475f46', rock: '#a5563c', rockPale: '#d99360', high: '#c08a78',
     sand: '#f3e2c4', town: '#cf8a64', snow: '#ffffff', scrub: '#b56a40', hedge: '#7a7248', lake: '#1260b4',
     fields: ['#d9b058', '#b5763f', '#9a9a50', '#ecca74', '#8f5a48', '#c4a850'], fieldKind: [1, 0, 0, 0], snowline: 2700,
+    soil: '#a8664a', flowers: ['#f0c63c', '#e2583c', '#f3dbe6'], crops: ['wheat', 'plough', 'feather', 'wheat', 'plough', 'wheat'], wild: ['feather', 'brush'], edges: [0, 0.7, 0.2],
   },
   hours: {
     dawn: {
@@ -39,5 +40,5 @@ export const altiplano: Mood = {
     },
   },
   woods: { eucalyptus: 0.5, pine: 0.3, fir: 0.2 }, farms: { eucalyptus: 1 }, towns: { eucalyptus: 0.8, pine: 0.2 },
-  clouds: 0.35,
+  air: { mares: 0.55, fleece: 0.15, sheets: 0.25, heaps: 0.4, towers: 0.35, fog: 0.4, veil: 0, lights: 0 },
 };

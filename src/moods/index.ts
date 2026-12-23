@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { shared } from '../render/glsl.ts';
+import { AIR, weigh, type Air } from './air.ts';
 import { alpine } from './alpine.ts';
 import { altiplano } from './altiplano.ts';
 import { atlantic } from './atlantic.ts';
@@ -42,7 +43,10 @@ export class Weather {
     for (let i = 0; i < this.shares.length; i++) this.shares[i]! += (target[i]! - this.shares[i]!) * k;
   }
 
-  set(clock: number, lat: number): { land: LandPaint; light: LightPaint; clouds: number } {
+  /** What hangs in the sky here and now. */
+  readonly air = Object.fromEntries(AIR.map(k => [k, 0])) as unknown as Air;
+
+  set(clock: number, lat: number, x = 0, z = 0): { land: LandPaint; light: LightPaint; air: Air } {
     const t = ((clock % 24) + 24) % 24;
     this.hours.fill(0);
     for (let i = 0; i < FULL.length - 1; i++) {
@@ -53,21 +57,28 @@ export class Weather {
       break;
     }
     this.mixer.mix(this.shares, this.hours);
-    const { light, land, clouds } = this.mixer;
+    const { light, land } = this.mixer;
     land.snowline = snowlineAt(land.snowline, lat);
 
     // The sun by day, the moon by night. While one hands over to the other the light is flat.
     const day = t > 5.2 && t < 20.4, along = day ? (t - 5.2) / 15.2 : (((t + 24 - 20.4) % 24) / 8.8);
     const flat = Math.min(smooth(5.2, 5.9, t) + smooth(5.2, 4.6, t), 1) * Math.min(smooth(20.4, 19.7, t) + smooth(20.4, 21, t), 1);
-    const south = lat >= 0 ? 1 : -1, high = (day ? 7 + 44 * Math.sin(along * Math.PI) ** 0.9 : 16 + 26 * Math.sin(along * Math.PI)) * (1 - 0.35 * Math.min(Math.abs(lat) / 80, 1));
-    const azimuth = ((90 + 180 * along) * Math.PI) / 180, h = (high * Math.PI) / 180;
-    shared.uSun.value.set(Math.sin(azimuth) * Math.cos(h), Math.sin(h), -Math.cos(azimuth) * Math.cos(h) * south);
+    const high = (day ? 7 + 44 * Math.sin(along * Math.PI) ** 0.9 : 16 + 26 * Math.sin(along * Math.PI)) * (1 - 0.35 * Math.min(Math.abs(lat) / 80, 1));
+    // From the north it stands in the south; over the line it goes by overhead.
+    const azimuth = ((90 + 180 * along) * Math.PI) / 180, south = Math.min(Math.max(lat / 5, -1), 1);
+    const stand = (to: Vector3, degrees: number): Vector3 => { const h = (degrees * Math.PI) / 180; return to.set(Math.sin(azimuth) * Math.cos(h), Math.sin(h), -Math.cos(azimuth) * Math.cos(h) * south).normalize(); };
+    stand(shared.uSun.value, high);
+    // The disc sits on the horizon while its light still comes in over the hills.
+    const up = day ? Math.min(t - 5.8, 20 - t) : Math.min((t + 24 - 20.6) % 24, (28.9 - t) % 24);
+    shared.uMoon.value = day ? 0 : 1;
+    stand(shared.uDiscAt.value, Math.min(high, day ? -1 + 6 * up + up * Math.abs(up) : -5 + 12 * up));
     const tint = light.tint, shade = light.shade;
     (shared.uSunTint.value as Vector3).set(shade.r + (tint.r - shade.r) * flat, shade.g + (tint.g - shade.g) * flat, shade.b + (tint.b - shade.b) * flat);
     shared.uShadeTint.value.set(shade.r, shade.g, shade.b);
     shared.uHazeNear.value.copy(light.haze.near); shared.uHazeFar.value.copy(light.haze.far); shared.uHazeSun.value.copy(light.haze.sun);
     shared.uHazeRange.value = light.range;
     shared.uNight.value = Math.max(smooth(18.6, 20.6, t), 1 - smooth(5, 6.6, t));
-    return { land, light, clouds };
+    weigh(this.mixer.air, this.hours, x, z, this.air);
+    return { land, light, air: this.air };
   }
 }

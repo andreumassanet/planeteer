@@ -7,6 +7,7 @@ export const jade: Mood = {
     grass: '#9dba84', grassDeep: '#74a07c', dry: '#d6c37c', wood: '#5c8c78', woodDeep: '#38696a', rock: '#6f8a88', rockPale: '#b4c0ae', high: '#a3b5a6',
     sand: '#e9ddb8', town: '#b9a594', snow: '#f7f6ec', scrub: '#83a37c', hedge: '#4a7a68', lake: '#7fb8a8',
     fields: ['#e6c052', '#c6c45c', '#8fbc74', '#f0d272', '#6fa86c', '#d9a748'], fieldKind: [0.1, 0, 0.9, 0], snowline: 3000,
+    soil: '#a07a58', flowers: ['#f58aa4', '#ffe27a', '#ffffff'], crops: ['rice', 'rice', 'rice', 'rice', 'tea', 'rice'], wild: ['meadow', 'fern'], edges: [0.2, 0.05, 0.4],
   },
   hours: {
     dawn: {
@@ -25,7 +26,7 @@ export const jade: Mood = {
     },
     evening: {
       sun: { tint: [1.14, 0.91, 0.66], shade: [0.42, 0.42, 0.58], disc: '#ffdc94' },
-      sky: { top: '#5c7484', middle: '#c4a890', low: '#fbd08c', streak: '#ec9c74' },
+      sky: { top: '#4a6284', middle: '#bf9494', low: '#fbd08c', streak: '#ec9c74' },
       haze: { near: '#9c9c9c', far: '#ebbd90', sun: '#fcd890', range: 4300 },
       sea: { deep: '#3f5c70', middle: '#6c8884', shallow: '#a4b494', shore: '#ecd0a0', foam: '#fbf0d4', glint: '#ffdf98' },
       cloud: { light: '#fce4b4', middle: '#e0a884', shade: '#827f90' },
@@ -39,5 +40,5 @@ export const jade: Mood = {
     },
   },
   woods: { bamboo: 0.4, pine: 0.35, oak: 0.25 }, farms: { bamboo: 0.8, palm: 0.2 }, towns: { bamboo: 0.4, oak: 0.35, blossom: 0.25 },
-  clouds: 0.85,
+  air: { mares: 0.25, fleece: 0.5, sheets: 0.5, heaps: 0.55, towers: 0.3, fog: 1, veil: 0.15, lights: 0 },
 };
