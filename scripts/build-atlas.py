@@ -6,7 +6,7 @@
 atlas.png    3600 x 1800: R country, G mood, B climate (Koeppen, CHELSA kg0; 0 at sea)
 regions.png  3600 x 1800: R,G named region or sea
 atlas.json   countries, regions, the moods' order; places.tsv the towns; borders.json land frontiers
-Sources: Natural Earth 1:10m, CHELSA V2.1 (CC0), GeoNames cities15000 (CC BY 4.0).
+Sources: Natural Earth 1:10m, CHELSA V2.1 (CC0), GeoNames cities15000 and cities500 (CC BY 4.0).
 """
 import json, os, sys
 import numpy as np
@@ -116,6 +116,14 @@ for line in open(os.path.join(SRC, 'cities15000.txt'), encoding='utf8'):
     t = line.rstrip('\n').split('\t')
     if t[7] in ('PPLX', 'PPLQ', 'PPLH', 'PPLW'): continue
     rows.append((int(t[14]), t[1], float(t[4]), float(t[5]), t[8], t[7] == 'PPLC'))
+# Small places people dream of, whatever their size; the last few are too small for the list.
+DREAMT = {'IT': 'Positano|Amalfi|Ravello|Portofino|Riomaggiore|Vernazza|Bellagio|San Gimignano|Alberobello|Burano', 'CH': 'Zermatt|Lauterbrunnen|Grindelwald|Gruyères', 'FR': 'Chamonix-Mont-Blanc|Gordes|Èze|Étretat|Riquewihr|Honfleur|Collioure', 'DE': 'Rothenburg ob der Tauber|Cochem', 'GB': 'Portree|Tobermory|St Ives|Whitby', 'IE': 'Dingle|Cobh', 'NL': 'Giethoorn', 'NO': 'Reine|Svolvær', 'IS': 'Seyðisfjörður', 'ME': 'Kotor|Perast', 'SI': 'Bled|Piran', 'CZ': 'Český Krumlov', 'ES': 'Valldemossa|Sóller|Deià|Cadaqués|Albarracín|Frigiliana', 'PT': 'Óbidos|Nazaré', 'GR': 'Mykonos', 'HR': 'Rovinj|Hvar|Korčula', 'TR': 'Göreme|Kaş|Ölüdeniz', 'NP': 'Namche Bazaar', 'CA': 'Banff|Jasper|Lunenburg|Tofino|Tadoussac', 'US': 'Carmel-by-the-Sea|Moab|Telluride|Bar Harbor|Mendocino', 'AR': 'El Chaltén', 'CL': 'San Pedro de Atacama|Hanga Roa', 'NZ': 'Akaroa|Wanaka|Queenstown', 'PF': 'Vaitape', 'GL': 'Ilulissat|Tasiilaq', 'PE': 'Ollantaytambo', 'JP': 'Hakone'}
+dreamt = {(n, c) for c, l in DREAMT.items() for n in l.split('|')} - {(r[1], r[4]) for r in rows}
+found = {}
+for line in open(os.path.join(SRC, 'cities500.txt'), encoding='utf8'):
+    t = line.rstrip('\n').split('\t')
+    if (t[1], t[8]) in dreamt and int(t[14]) > found.get((t[1], t[8]), (0,))[0]: found[t[1], t[8]] = (int(t[14]), t[1], float(t[4]), float(t[5]), t[8], False)
+rows += list(found.values()) + [(800, n, a, o, c, False) for n, a, o, c in (('Hallstatt', 47.562, 13.649, 'AT'), ('Flåm', 60.863, 7.114, 'NO'), ('Geiranger', 62.101, 7.205, 'NO'), ('Manarola', 44.107, 9.729, 'IT'), ('Húsavík', 66.044, -17.338, 'IS'), ('Vík', 63.419, -19.006, 'IS'), ('Shirakawa-gō', 36.257, 136.906, 'JP'), ('Lindos', 36.092, 28.087, 'GR'))]
 rows.sort(key=lambda r: -r[0])
 open(f'{OUT}/places.tsv', 'w').write('\n'.join(f'{n}\t{a:.3f}\t{o:.3f}\t{max(p // 1000, 1)}\t{c}{"*" if cap else ""}' for p, n, a, o, c, cap in rows))
 lines = []
