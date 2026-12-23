@@ -7,6 +7,10 @@ const SLOW = 30, FAST = 118, BOOST = 250, LIFT = 40, CEILING = 3300, CLEAR = 3.4
 /** From the centre to the tip of the floats, and the ways round when a shore is in front of them. */
 const BOW = 4.5, SLIDES = [0.3, -0.3, 0.65, -0.65, 1, -1, 1.35, -1.35];
 const LIMIT = zOf(EDGE_LATITUDE);
+/** Radians a second a full stick rolls and a full rudder turns, and how far the plane leans into that turn. */
+const ROLL = 1.9, TURN = 0.58, LEAN = 0.62;
+/** Past this bank it rests on its back; left alone there for so many seconds, or this near the ground, it rolls on round. */
+const OVER = 1.75, PATIENCE = 3, LOW = 45;
 
 /** What the plane needs to know of the world under it. */
 export interface Ground {
@@ -18,7 +22,7 @@ export interface Ground {
   swell?(x: number, z: number): number;
 }
 
-/** A forgiving seaplane: hands off is level, a bank is a turn, the ground lifts it, any water takes it. */
+/** A forgiving seaplane: hands off is level, the rudder turns it, the stick only rolls and pitches it, the ground lifts it, any water takes it. */
 export class Flight {
   /** On the chart, in map units. */
   x = 0;
@@ -41,6 +45,9 @@ export class Flight {
   waterline = 2.4;
   /** Units moved in the last frame, for whatever is left behind in the air. */
   readonly moved = new Vector3();
+  /** Which way it was last rolled, and seconds since a hand was on the stick. */
+  private way = 1;
+  private idle = 0;
   private readonly nose = new Vector3();
   private readonly side = new Vector3();
   private readonly spin = new Quaternion();
@@ -53,7 +60,7 @@ export class Flight {
   place(x: number, y: number, z: number, yaw: number, afloat = false): void {
     this.x = wrap(x); this.z = z; this.y = afloat ? this.waterline : y; this.yaw = yaw; this.pitch = this.bank = 0;
     this.afloat = afloat; this.speed = afloat ? 0 : 62; this.throttle = afloat ? 0 : 0.4; this.boost = 0;
-    this.stick.pitch = this.stick.roll = this.stick.yaw = 0;
+    this.stick.pitch = this.stick.roll = this.stick.yaw = this.idle = 0;
     this.turn.setFromEuler(this.euler.set(0, yaw, 0));
   }
 
@@ -76,27 +83,27 @@ export class Flight {
     this.throttle = clamp(this.throttle + stick.throttle * 0.5 * dt, 0, 1);
     this.boost = damp(this.boost, stick.boost ? 1 : 0, 2.2, dt);
     for (const k of ['pitch', 'roll', 'yaw'] as const) this.stick[k] = damp(this.stick[k], stick[k], stick[k] ? 3.6 : 5, dt);
+    this.idle = stick.pitch || stick.roll || stick.yaw ? 0 : this.idle + dt;
     if (this.afloat) this.taxi(dt, stick.throttle < 0 && this.throttle < 0.01); else this.fly(dt);
     if (this.afloat) this.drift(dt); else this.move(this.nose.x * this.speed * dt, this.nose.z * this.speed * dt);
     this.settle(dt);
   }
 
   private fly(dt: number): void {
-    const { stick } = this, inverted = Math.cos(this.bank) < 0;
+    const { stick } = this;
     const want = (SLOW + (FAST - SLOW) * this.throttle) * (1 - this.boost) + BOOST * this.boost;
     this.speed = damp(this.speed, Math.max(want * this.wind - Math.sin(this.pitch) * 26, SLOW * 0.8), 1.1, dt);
     const grip = clamp(this.speed / 60, 0.7, 1.15);
 
-    // The stick turns the plane about its own axes; let go, and it finds the horizon again.
-    const rollBack = Math.abs(stick.roll) > 0.08 ? 0 : -(inverted ? Math.sign(this.bank) * 1.5 : this.bank * 0.95) * (1 - Math.abs(stick.pitch) * 0.55);
+    // The stick turns the plane about its own axes and never its course: a roll goes straight on, and a pull in a bank is a steep turn.
+    if (Math.abs(stick.roll) > 0.3) this.way = Math.sign(stick.roll);
     const levelling = Math.abs(stick.pitch) > 0.08 ? 0 : -this.pitch * 0.6;
-    this.rotate(this.side.set(0, 0, -1), (stick.roll * 1.65 * grip + stick.yaw * 0.55 * (1 - Math.min(Math.abs(this.bank) / 0.5, 1)) + rollBack) * dt);
+    this.rotate(this.side.set(0, 0, -1), (stick.roll * ROLL * grip + this.righting() * (1 - Math.min(Math.abs(stick.roll), 1)) ** 2) * dt);
     this.rotate(this.side.set(1, 0, 0), stick.pitch * 0.62 * grip * dt);
-    this.rotate(this.side.set(0, 1, 0), -stick.yaw * 0.34 * dt);
     this.forward(this.nose);
     this.world(this.level(), levelling * dt);
-    // A bank is a turn, about the world's own upright.
-    const turning = inverted ? 0 : Math.sin(this.bank) * 0.74 * (62 / Math.max(this.speed / this.wind, 62)) ** 0.4 * Math.cos(this.pitch);
+    // The rudder turns the course, about the world's own upright, whichever way up the plane is.
+    const turning = stick.yaw * TURN * (62 / Math.max(this.speed / this.wind, 62)) ** 0.3 * Math.cos(this.pitch);
     this.world(this.side.set(0, 1, 0), -turning * dt);
     this.load = Math.abs(turning) + Math.abs(stick.pitch) * 0.5 + Math.abs(stick.roll) * 0.2;
     this.read();
@@ -106,7 +113,7 @@ export class Flight {
     if (need > this.pitch) {
       this.world(this.level(), Math.min((need - this.pitch) * 4.5, 2.6) * dt);
       if (need > 0.8) this.speed = damp(this.speed, SLOW * 1.2, 1.6, dt);
-      if (Math.abs(this.bank) > 1.1) this.rotate(this.side.set(0, 0, -1), -Math.sign(this.bank) * 1.6 * dt);
+      if (Math.abs(this.bank) > 1.1 && !stick.roll) this.rotate(this.side.set(0, 0, -1), -Math.sign(this.bank) * 1.6 * dt);
       this.read();
     }
     // The air gives out: up there it can only be flown level.
@@ -116,6 +123,15 @@ export class Flight {
     // Slow over water with the engine back, it lets itself down.
     const over = this.y - Math.max(this.ground.height(this.x, this.z), 0);
     if (over < 160 && this.throttle < 0.25 && stick.pitch < 0.1 && this.ground.isWater(this.x, this.z)) this.y -= (0.25 - this.throttle) * (22 + over * 0.25) * dt;
+  }
+
+  /** How it rolls by itself: into the turn, back to level, or steady on its back for as long as it is flown there. */
+  private righting(): number {
+    const { bank, stick } = this, held = (1 - 0.85 * Math.abs(stick.pitch)) * Math.cos(this.pitch);
+    if (Math.abs(bank) < OVER) return (stick.yaw * LEAN - bank) * 1.3 * held;
+    const low = this.y - Math.max(this.ground.height(this.x, this.z), 0) < LOW;
+    // It goes on the way it was going, and so ends the roll it began.
+    return this.idle > PATIENCE || low ? this.way * 1.6 : (Math.sign(bank) * Math.PI - bank) * 1.3 * held;
   }
 
   /** The pitch that clears what is coming; negative, and out of the way, over open water. */
@@ -143,7 +159,7 @@ export class Flight {
     if (this.afloat) { this.y = damp(this.y, low + (this.ground.swell?.(this.x, this.z) ?? 0), 12, dt); return; }
     if (this.y > low) return;
     this.y = low;
-    if (this.ground.isWater(this.x, this.z) && this.pitch < 0.12) { this.afloat = true; this.touch = 'splash'; }
+    if (this.ground.isWater(this.x, this.z) && this.pitch < 0.12 && Math.abs(this.bank) < 1) { this.afloat = true; this.touch = 'splash'; }
   }
 
   /** Over the water as far as it goes: a shore is a soft edge to slide along, and at speed a ramp into the air. */

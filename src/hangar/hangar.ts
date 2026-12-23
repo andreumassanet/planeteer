@@ -49,7 +49,7 @@ export function createHangar(): Hangar {
   boat.position.set(-9.3, 0, -31); flag.position.set(15.6, FLOOR + 7.7, -16.1);
   const shafts = new Mesh(createShafts(), light.shafts); shafts.frustumCulled = false; shafts.renderOrder = 5; inner.add(shafts);
 
-  const follow = new Chase(), rider = { turn: new Quaternion(), y: 0, yaw: WAY, pitch: 0, bank: 0, boost: 0, speed: 0 };
+  const follow = new Chase(), rider = { turn: new Quaternion(), y: 0, yaw: WAY, pitch: 0, bank: 0, boost: 0, speed: 0, afloat: false, stick: { pitch: 0, roll: 0, yaw: 0 } };
   const from = new Vector3(), aim = new Vector3(), goal = new Vector3(), at = new Vector3(), up = new Vector3(0, 1, 0), hallOf = new Matrix4();
   let frame = 0, clock = 0, height = 0, far = 17, seen = 0, wind = 0;
 

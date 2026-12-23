@@ -21,9 +21,32 @@ const level = (f: Flight): boolean => Math.abs(f.pitch) < 0.06 && Math.abs(f.ban
 const f = make(SEA);
 f.place(1000, 100, Z, 0); run(f, {}, 10);
 check('hands off, it flies level', level(f) && Math.abs(f.y - 100) < 3, f);
-run(f, { roll: 1 }, 0.8); const before = f.yaw; run(f, {}, 0.5);
-check('a bank to the right turns right', f.bank > 0 && f.yaw < before, f);
-run(f, {}, 8); check('and comes back by itself', level(f), f);
+{
+  const start = f.yaw; run(f, { roll: 1 }, 0.8);
+  check('a roll to the right leans and keeps its course', f.bank > 0.6 && Math.abs(f.yaw - start) < 0.01, f);
+  run(f, {}, 8); check('and comes back by itself', level(f) && Math.abs(f.yaw - start) < 0.01, f);
+  run(f, { yaw: 1 }, 2.5); check('the rudder turns right and leans into it', f.yaw < start - 0.8 && f.bank > 0.35 && f.bank < 0.7, f);
+  run(f, {}, 8); check('and comes back by itself too', level(f), f);
+}
+for (const roll of [1, -1]) {
+  let turned = 0, was = 0, off = 0; f.place(1000, 300, Z, 0.4);
+  run(f, { roll }, 8, g => { let d = g.bank - was; d -= Math.round(d / 6.2832) * 6.2832; turned += d; was = g.bank; off = Math.max(off, Math.abs(g.yaw - 0.4)); });
+  check(`rolling ${roll > 0 ? 'right' : 'left'} goes on, round and round and straight ahead`, turned * roll > 11 && off < 0.02 && Math.abs(f.y - 300) < 4, f, `${turned} ${off}`);
+}
+{
+  const back = (g: Flight): boolean => Math.abs(Math.abs(g.bank) - Math.PI) < 0.12;
+  f.place(1000, 300, Z, 0.4); while (Math.abs(f.bank) < 2.5) run(f, { roll: 1 }, 1 / 60);
+  run(f, {}, 2.5); check('let go on its back, it stays there', back(f) && Math.abs(f.pitch) < 0.06, f);
+  const start = f.yaw; run(f, { yaw: 1 }, 5); check('for as long as it is flown', back(f) && f.yaw < start - 2, f);
+  let backwards = 0, was = f.bank; run(f, {}, 9, g => { let d = g.bank - was; d -= Math.round(d / 6.2832) * 6.2832; was = g.bank; backwards = Math.min(backwards, d); });
+  check('left alone it ends the roll the way it began', level(f) && backwards > -0.004, f, `${backwards}`);
+  f.place(1000, 30, Z, 0.4); while (Math.abs(f.bank) < 2.5) run(f, { roll: 1 }, 1 / 60);
+  run(f, {}, 2.2); check('low down it does not wait', Math.abs(f.bank) < 0.9 && f.y > 15, f);
+  let lowest = 99; f.place(1000, 60, Z, 0); run(f, { roll: 1, pitch: -1 }, 12, g => { lowest = Math.min(lowest, g.y); });
+  run(f, {}, 8); check('rolled down into the sea it comes to no harm', lowest > -1 && level(f), f, `${lowest}`);
+  f.place(1000, 300, Z, 0); run(f, { roll: 1 }, 0.75); const from = f.yaw; run(f, { pitch: 1 }, 3);
+  check('a pull in a bank is a steep turn', from - f.yaw > 0.9 && f.bank > 0.5, f, `${from - f.yaw}`);
+}
 f.place(1000, 400, Z, 0); run(f, { pitch: 1 }, 9); run(f, {}, 9);
 check('out of a loop it finds the horizon', level(f) && f.y > 0, f);
 f.place(1000, 200, Z, 0); run(f, { roll: 1 }, 4); run(f, {}, 6);

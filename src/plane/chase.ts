@@ -3,7 +3,7 @@ import type { Controls } from './controls.ts';
 import type { Flight } from './flight.ts';
 
 const { clamp, damp, smoothstep } = MathUtils;
-const TAU = Math.PI * 2, FAR = 28, HIGH = 5.6, CLOSE = 2.4;
+const TAU = Math.PI * 2, FAR = 28, HIGH = 4.6;
 /** Seconds the eye stays where the hand has left it before it goes back behind the plane. */
 const PATIENCE = 2.4;
 const near = (angle: number): number => angle - Math.round(angle / TAU) * TAU;
@@ -40,20 +40,20 @@ export class Chase {
       return;
     }
     // In a loop the eye keeps its heading and lets the plane go round in front of it.
-    if (Math.cos(flight.bank) > 0) this.yaw += near(flight.yaw - this.yaw) * (1 - Math.exp(-3.2 * dt));
+    const behind = near(flight.yaw - this.yaw);
+    if (Math.abs(behind) < 1.9 || Math.cos(flight.bank) > 0 || Math.abs(flight.stick.pitch) < 0.2) this.yaw += behind * (1 - Math.exp(-3.2 * dt));
     this.climb = damp(this.climb, flight.pitch * 0.58, 3.2, dt);
-    const { zoom } = controls, far = (FAR + flight.boost * 5) * zoom, turned = smoothstep(Math.abs(look.yaw) + Math.abs(look.pitch), 0, 1);
-    // At rest the plane sits low and the picture is the world's; once the hand turns the eye, the plane is its centre.
-    const high = MathUtils.lerp(HIGH, CLOSE, turned) * zoom, yaw = this.yaw + look.yaw;
+    const { zoom } = controls, far = (FAR + flight.boost * 5) * zoom, high = HIGH * zoom, yaw = this.yaw + look.yaw;
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     let need = -Math.PI / 2;
     for (const share of [0.45, 0.75, 1]) need = Math.max(need, Math.atan2(Math.max(ground(sin * far * share, cos * far * share), 0) + 2.6 - flight.y - high, far * share));
     this.lift = need > this.lift ? damp(this.lift, need, 14, dt) : damp(this.lift, need, 2, dt);
     // Down is positive here: the eye goes over the plane as it looks down on it.
     const down = Math.min(Math.max(0.02 - this.climb - look.pitch, this.lift), 1.4);
-    this.roll = damp(this.roll, -Math.sin(flight.bank) * 0.26 * (1 - turned), 6, dt);
+    // The horizon leans a little into a turn and holds still for a roll.
+    this.roll = damp(this.roll, flight.afloat ? 0 : -flight.stick.yaw * 0.12 * Math.max(Math.cos(look.yaw), 0), 3, dt);
     camera.quaternion.setFromEuler(euler.set(-down, yaw, 0));
-    // The plane hangs from the same point of the picture whichever way the eye turns.
+    // One stiff arm: the plane keeps its size and its place in the picture whichever way the eye turns.
     camera.position.copy(at.set(0, high, far).applyQuaternion(camera.quaternion)); camera.position.y += flight.y;
     camera.position.y = Math.max(camera.position.y, Math.max(ground(camera.position.x, camera.position.z), 0) + 1.8);
     camera.quaternion.setFromEuler(euler.set(-down, yaw, this.roll));
