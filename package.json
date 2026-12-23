@@ -1,16 +1,20 @@
 {
   "name": "planeteer",
   "private": true,
-  "description": "Fly a small plane over the real Earth, painted like a travel poster.",
+  "description": "A calm game about flying a seaplane over the real Earth, painted like a travel poster.",
   "license": "MIT",
   "author": "Andreu Massanet",
   "type": "module",
   "packageManager": "pnpm@11.3.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "pnpm typecheck && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p server",
+    "relay": "npx -y wrangler@4 dev --config server/wrangler.jsonc",
+    "relay:deploy": "npx -y wrangler@4 deploy --config server/wrangler.jsonc",
+    "check:net": "node scripts/check-net.ts",
+    "check:flight": "node scripts/check-flight.ts"
   },
   "dependencies": { "three": "^0.182.0" },
   "devDependencies": { "@types/three": "^0.182.0", "typescript": "^5.9.0", "vite": "^7.0.0" }

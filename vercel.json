@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/worldcover/:file", "destination": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/:file" }
+  ],
+  "headers": [
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/fonts/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
+    { "source": "/data/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] },
+    { "source": "/worldcover/(.*)", "headers": [{ "key": "Cache-Control", "value": "private, max-age=604800" }] }
+  ]
+}

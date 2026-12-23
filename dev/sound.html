@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8"><title>sound</title>
+<style>
+body{padding:20px 28px;background:#f3e8d0;color:#1f3a5f;font:15px/1.5 system-ui}h2{font-size:15px}button[aria-pressed=true]{background:#c8452b;color:#f3e8d0}
+#sliders,#volumes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 28px}label{display:grid;grid-template-columns:80px 1fr 44px;gap:8px}
+</style>
+<div id="scenes"></div><div id="flags"></div><div id="events"></div>
+<h2>State</h2><div id="sliders"></div><h2>Volumes</h2><div id="volumes"></div>
+<h2>Heard</h2><pre id="notes">Press a scene to start.</pre>
+<script type="module" src="./sound.ts"></script>

@@ -4,20 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
   <title>planeteer</title>
-  <link rel="icon" href="data:,">
+  <meta name="description" content="A calm game about flying a small seaplane over the real Earth, painted like a 1930s travel poster, with other people in the same sky.">
+  <meta name="theme-color" content="#24699a">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="planeteer">
+  <meta property="og:description" content="Fly a small seaplane over the real Earth, painted like a travel poster.">
+  <meta property="og:url" content="https://planeteer.vercel.app/">
+  <meta property="og:image" content="https://planeteer.vercel.app/social.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" href="/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/ui/curtain.css">
 </head>
 <body>
   <canvas></canvas>
-  <header><h1>Mallorca</h1><p>Balearic Islands</p></header>
-  <aside>
-    <div><button data-finish="paint">Painted <kbd>1</kbd></button><button data-finish="pixel">Pixel <kbd>2</kbd></button></div>
-    <div><button data-light="midday">Midday</button><button data-light="evening">Evening</button></div>
-  </aside>
-  <footer>
-    <p><b id="speed">0</b> km/h</p><p><b id="height">0</b> m</p>
-    <p class="keys">Mouse to steer · <kbd>W</kbd> <kbd>S</kbd> throttle · <kbd>Shift</kbd> boost · <kbd>V</kbd> cockpit · <kbd>T</kbd> light · <kbd>R</kbd> restart · <kbd>H</kbd> hide</p>
-  </footer>
-  <div id="curtain">Mixing the paint</div>
+  <div id="ui"><div class="curtain"><div class="door"><div class="mural"><i></i><i></i><i></i><i></i><i></i></div></div><div class="door"><div class="mural"><i></i><i></i><i></i><i></i><i></i></div></div></div></div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

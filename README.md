@@ -1,14 +1,34 @@
 # planeteer
 
-Fly a small plane over the real Earth, painted like a travel poster.
+A calm game about flying a small seaplane over the real Earth, painted like a 1930s travel poster, with other people in the same sky.
 
-This is a first study: one island, Mallorca, with its real relief, woods, fields and towns.
+The relief, the woods, the fields, the towns and the coasts are the real ones. Every region is a poster of its own: cross a border and the painting changes. There are no missions, no scores and nothing to unlock. You dress your plane in the hangar, take off from the bay, fly, land on any water, and look.
+
+## Flying
+
+| | |
+|---|---|
+| `W` `S` | throttle |
+| `A` `D` | rudder |
+| `I` `K` or numpad `5` `2` | nose down, nose up |
+| `J` `L` or numpad `1` `3` | roll |
+| `Shift` | boost |
+| `V` | cockpit |
+| `M` | map: click a place to fly there |
+| `P` | print what you see as a poster |
+| `H` | hide everything |
+| `R`, held | back to the hangar |
+
+Drag with the mouse to look around, wheel to stand back. Every key can be changed in the settings (`Esc`). It needs a computer with a keyboard and WebGL 2.
+
+## Running it
 
 ```sh
 pnpm install
-pnpm dev
+pnpm dev      # the game, on http://localhost:5173
+pnpm relay    # the other pilots, on ws://localhost:8787
 ```
 
-The mouse steers. `W` `S` throttle, `Shift` boost, `V` cockpit, `1` `2` painted or pixel, `T` light, `R` restart, `H` hide.
+Without the relay you fly alone. `pnpm build` writes `dist/`; `VITE_SKY_URL` tells it where the relay lives (see `.env.example`). `vercel.json` forwards the land cover, whose host does not answer browsers directly.
 
-`python3 scripts/build-region.py <cache dir>` bakes a region again; it needs GDAL, NumPy and Pillow. See [CREDITS.md](CREDITS.md) for the data.
+`scripts/` holds the bakes behind `public/data`; each says at the top what it needs. The sources are in [CREDITS.md](CREDITS.md).
