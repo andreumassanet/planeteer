@@ -1,5 +1,5 @@
 import './ui/ui.css';
-import { ColorManagement, Euler, LinearSRGBColorSpace, MathUtils, Scene, Vector3, WebGLRenderer } from 'three';
+import { BufferGeometry, ColorManagement, Euler, Group, LinearSRGBColorSpace, MathUtils, Mesh, Quaternion, Scene, Vector3, WebGLRenderer } from 'three';
 import type { Game, Scene as Stage } from './game.ts';
 import { createHangar, HANGAR, LEAVING } from './hangar/hangar.ts';
 import { createPeers } from './net/peers.ts';
@@ -53,11 +53,11 @@ scene.add(planet.group, hangar.group, plane.group, wake.group, others.group, ...
 planet.stand.reserve(xOf(HANGAR.lon), zOf(HANGAR.lat), 40);
 const cast = createCast(renderer), finish = createFinish(renderer), clock = new Clock(), detail = new Detail();
 const controls = new Controls(canvas), chase = new Chase(), { camera } = chase;
-const flight: Flight = new Flight({ height: (x, z) => planet.layers.height(x, z), isWater: (x, z) => planet.layers.isWater(x, z), top: (x, z) => Math.max(planet.top(x, z), hangar.group.visible ? hangar.top((x - flight.x) * scaleAt(z), (z - flight.z) * scaleAt(z)) : 0) });
+const flight: Flight = new Flight({ height: (x, z) => planet.layers.height(x, z), isWater: (x, z) => planet.layers.isWater(x, z), swell: (x, z) => planet.swell(x, z), top: (x, z) => Math.max(planet.top(x, z), hangar.group.visible ? hangar.top((x - flight.x) * scaleAt(z), (z - flight.z) * scaleAt(z)) : 0) });
 
-let stage: Stage = 'loading', leaving = 0, fresh = true, held = false, curtained = true, eager = false, lost = false;
+let stage: Stage = 'loading', leaving = 0, fresh = true, held = false, curtained = true, eager = false, lost = false, primed = false;
 const stats = { fps: 0, calls: 0, triangles: 0, worst: 0, settled: 0 };
-const centre = new Vector3(), tip = new Vector3();
+const centre = new Vector3(), tip = new Vector3(), lean = new Quaternion();
 
 const resize = (width = Math.max(innerWidth, 64), height = Math.max(innerHeight, 64), rows = detail.rows): void => {
   // Paint does not need more than so many rows; the screen enlarges the rest.
@@ -79,7 +79,7 @@ canvas.addEventListener('webglcontextlost', () => {
 detail.onChange = () => resize();
 
 settings.on(s => {
-  controls.keys = s.keys; controls.invert = s.invert;
+  controls.keys = s.keys; controls.invert = s.invert; controls.sense = s.mouse; controls.flip = s.flip;
   Object.assign(sound.volumes, s.volumes);
   clock.hold = s.time; detail.wish = s.detail;
   const look = decodeLook(s.look);
@@ -109,7 +109,7 @@ const onTrolley = (): void => {
   if (stage === 'leaving') flight.moved.set((x - was.x) * scale, at.y - was.y, (z - was.z) * scale);
 };
 const toHangar = (): void => {
-  leaving = 0; eager = false; onTrolley(); flight.throttle = 0; controls.look.yaw = controls.look.pitch = 0; fresh = true; chase.inside = false; stage = 'hangar';
+  leaving = 0; eager = false; onTrolley(); flight.throttle = 0; controls.look.yaw = controls.look.pitch = 0; fresh = true; chase.inside = false; stage = 'hangar'; peers.home();
   wake.group.visible = true; strokes.forEach(s => s.clear());
 };
 
@@ -127,13 +127,18 @@ const game: Game = {
   get clock() { return clock.hour; },
   flight, controls, atlas, landmarks, peers, settings, sound,
   labels: () => others.labels,
+  tag() {
+    if (stage !== 'hangar') return null;
+    tip.set(0, plane.eye.y + 0.75, plane.eye.z).applyMatrix4(plane.group.matrixWorld).project(camera);
+    return { x: (tip.x + 1) / 2, y: (1 - tip.y) / 2 };
+  },
   fly() { eager = stage === 'hangar'; },
-  home: () => journey(async () => { await curtain.drop('doors'); toHangar(); await settle(0.97, 9000); }),
+  home: () => journey(async () => { await curtain.drop('The hangar'); toHangar(); await settle(0.97, 9000); }),
   travel: (place, lon, { altitude, heading } = {}) => journey(async () => {
     const lat = clamp(place, 1 - EDGE_LATITUDE, EDGE_LATITUDE - 1);
     const near = planet.stand.nearest(xOf(lon), zOf(lat)), seen = near && near.far < 600 ? near.landmark : null;
     const name = seen?.name ?? atlas.around(lat, lon).sort((a, b) => Math.hypot(a.lat - lat, a.lon - lon) - Math.hypot(b.lat - lat, b.lon - lon))[0]?.name ?? atlas.region(lat, lon) ?? '';
-    await curtain.drop('cloud', name);
+    await curtain.drop(name); detail.renew();
     curtain.progress(0, name);
     // It comes in with the light at its back, a little way off, looking at the place.
     const sun = shared.uSun.value, way = heading === undefined ? Math.atan2(-sun.x, sun.z) + 0.6 : (heading * Math.PI) / 180;
@@ -152,6 +157,7 @@ const game: Game = {
   },
 };
 const ui = createUi(game, page);
+controls.onFree = () => ui.pause();
 controls.on('view', () => { if (stage === 'flying') chase.inside = !chase.inside; });
 
 /** The plane's own business: standing in the hangar, sliding out of it, or flying. */
@@ -168,12 +174,21 @@ function move(dt: number): void {
   if (leaving === 1) { stage = 'flying'; flight.step(controls.read(), over); chase.snap(flight); }
 }
 
+/** Afloat, the plane leans with the slope of the swell under it. */
+function rock(x: number, z: number): void {
+  const reach = 3.5 / scaleAt(z), east = planet.swell(x + reach, z) - planet.swell(x - reach, z), south = planet.swell(x, z + reach) - planet.swell(x, z - reach);
+  plane.group.quaternion.premultiply(lean.setFromEuler(new Euler(south / 7, 0, -east / 7)));
+}
+
 function draw(dt: number): void {
   shared.uTime.value += dt;
   const { x, z } = flight, inHangar = stage === 'hangar' || stage === 'leaving' || stage === 'loading';
   flight.waterline = -plane.waterline;
+  if (fresh) wake.clear();
   planet.prepare(x, z, clock.hour, dt, fresh); fresh = false;
-  plane.group.position.set(0, flight.y, 0); plane.group.quaternion.copy(flight.turn); plane.group.updateMatrixWorld();
+  plane.group.position.set(0, flight.y, 0); plane.group.quaternion.copy(flight.turn);
+  if (flight.afloat) rock(x, z);
+  plane.group.updateMatrixWorld();
   plane.animate({ aileron: flight.stick.roll, elevator: flight.stick.pitch, rudder: flight.stick.yaw, throttle: stage === 'hangar' ? -1 : stage === 'leaving' ? leaving * 0.5 : 0.25 + flight.throttle * 0.6 + flight.boost * 0.15 }, dt);
   plane.inside(chase.inside && stage === 'flying');
   plane.lamplit = inHangar ? 1 - smoothstep(leaving, 0.55, 0.85) : 0;
@@ -189,10 +204,11 @@ function draw(dt: number): void {
   else { if (camera.view?.enabled) camera.clearViewOffset(); chase.update(flight, controls, plane.eye, (px, pz) => planet.under(px, pz, flight), dt); }
   shared.uEye.value.copy(camera.position);
   strokes.forEach((s, i) => s.update(tip.copy(plane.tips[i]!).applyMatrix4(plane.group.matrixWorld), stage === 'flying' && !flight.afloat ? smoothstep(flight.load + flight.boost * 0.4, 0.4, 0.95) : 0, camera.position, flight.moved, dt));
-  wake.update(flight, camera.position, dt);
+  wake.update(flight, dt, plane.beam, planet.layers.isWater(x, z) ? Math.max(planet.layers.height(x, z), 0) : NaN);
   attempt('others', () => others.update(flight, camera, performance.now(), dt));
   attempt('planet', () => planet.show(x, z, camera, dt));
 
+  if (!primed) return;
   renderer.info.reset();
   camera.getWorldDirection(centre).setY(0).multiplyScalar(inHangar ? 40 : 380);
   centre.y = Math.max(planet.layers.height(x, z), 0);
@@ -224,6 +240,7 @@ function frame(now: number): void {
   last = now;
   stats.worst = Math.max(stats.worst, took);
   controls.enabled = !ui.open && (stage === 'flying' || stage === 'hangar');
+  controls.capture(!ui.open && !page.hidden && (stage === 'flying' || stage === 'leaving' || stage === 'travelling'));
   clock.tick(dt); if (!curtained) detail.watch(took);
   attempt('flight', () => move(dt));
   if (stage === 'flying') peers.send({ x: flight.x, z: flight.z, alt: flight.y, yaw: flight.yaw, pitch: flight.pitch, bank: flight.bank, speed: Math.max(flight.speed, 0), afloat: flight.afloat });
@@ -233,7 +250,7 @@ function frame(now: number): void {
 
 /** For the console and the screenshots: hold the plane somewhere, at an hour. */
 const tools = {
-  game, flight, chase, planet, layers: planet.layers, stats, controls, atlas, shared, renderer, settings, clock,
+  game, flight, plane, chase, planet, scene, layers: planet.layers, stats, controls, atlas, shared, renderer, settings, clock,
   hour(h: number): void { clock.set(h); },
   hold(lat: number, lon: number, y: number, degrees: number, roll = 0): void {
     held = true; fresh = true; stage = 'flying';
@@ -245,8 +262,20 @@ const tools = {
     const t = performance.now();
     await new Promise(r => setTimeout(r, 200));
     while (planet.layers.settled() < 0.999 && performance.now() - t < 20000) await new Promise(r => setTimeout(r, 100));
+    // Never under the hills.
+    const least = planet.layers.height(flight.x, flight.z) + 25;
+    if (held && flight.y < least) { flight.y = least; chase.snap(flight); fresh = true; }
     await new Promise(r => setTimeout(r, 900));
     return Math.round(performance.now() - t);
+  },
+  /** Milliseconds the machine needs to paint this frame, whatever the screen's own rhythm. */
+  cost(times = 40): number {
+    const gl = renderer.getContext(), dot = new Uint8Array(4), wait = (): void => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+    draw(0); wait();
+    const began = performance.now();
+    for (let i = 0; i < times; i++) draw(1e-4);
+    wait();
+    return Math.round(((performance.now() - began) / times) * 100) / 100;
   },
   where: () => [latOf(flight.z), lonOf(flight.x), flight.y],
 };
@@ -258,6 +287,13 @@ toHangar();
 if (at) { clock.set(at[4] ?? 13); tools.hold(at[0]!, at[1]!, at[2] ?? 200, at[3] ?? 0); } else stage = 'loading';
 requestAnimationFrame(frame);
 while (warmPlanes()) await new Promise(r => setTimeout(r));
+// The machine makes every brush ready at once, off to a side, or a first visit stops at each new thing it sees.
+{
+  const spare = new Group(), nothing = new BufferGeometry();
+  spare.add(...planet.towns.paints.map(paint => new Mesh(nothing, paint))); scene.add(spare);
+  await Promise.race([Promise.all([renderer.compileAsync(scene, camera), finish.prime()]), new Promise(r => setTimeout(r, 12000))]);
+  scene.remove(spare); primed = true;
+}
 await settle(0.97, 15000);
 if (stage === 'loading') stage = 'hangar';
 if (at) page.hidden = true; else await curtain.lift();

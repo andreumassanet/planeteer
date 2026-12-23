@@ -8,6 +8,9 @@ export interface Settings {
   keys: Keys;
   /** Pushing the stick up raises the nose. */
   invert: boolean;
+  /** How far the eye turns with the mouse, 0.3 to 2.5, and whether up is down. */
+  mouse: number;
+  flip: boolean;
   volumes: { master: number; engine: number; world: number; music: number };
   units: 'metric' | 'imperial';
   /** The hour, moving or held where it is most liked. */
@@ -16,6 +19,8 @@ export interface Settings {
   detail: 'auto' | 'low' | 'high';
   minimap: boolean;
   names: boolean;
+  /** What the others say, and the line to answer. */
+  chat: boolean;
 }
 
 const KEY = 'planeteer';
@@ -24,8 +29,8 @@ const BIRDS = ['Albatross', 'Avocet', 'Curlew', 'Egret', 'Finch', 'Gannet', 'Her
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)]!;
 
 const fresh = (look: string): Settings => ({
-  name: `${pick(ADJECTIVES)} ${pick(BIRDS)}`, look, keys: defaultKeys(), invert: false,
-  volumes: { master: 0.8, engine: 0.6, world: 0.7, music: 0.6 }, units: 'metric', time: 'moving', detail: 'auto', minimap: true, names: true,
+  name: `${pick(ADJECTIVES)} ${pick(BIRDS)}`, look, keys: defaultKeys(), invert: false, mouse: 1, flip: false,
+  volumes: { master: 0.8, engine: 0.6, world: 0.7, music: 0.6 }, units: 'metric', time: 'moving', detail: 'auto', minimap: true, names: true, chat: true,
 });
 
 const CHOICES = { units: ['metric', 'imperial'], time: ['moving', 'dawn', 'midday', 'evening', 'night'], detail: ['auto', 'low', 'high'] } as const;
@@ -52,6 +57,7 @@ export class Store {
     const first = fresh(look);
     this.value = merged(first, kept);
     for (const key of ['units', 'time', 'detail'] as const) if (!(CHOICES[key] as readonly string[]).includes(this.value[key])) Object.assign(this.value, { [key]: first[key] });
+    this.value.mouse = Math.min(Math.max(this.value.mouse, 0.3), 2.5);
     this.save();
   }
   change(patch: Partial<Settings>): void {

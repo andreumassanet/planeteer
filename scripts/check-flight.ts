@@ -54,9 +54,23 @@ for (const [name, land] of [
 }
 
 {
-  const beach = make((_x, z) => (z < Z - 200 ? 3 : -5));
-  beach.place(1000, 0, Z, 0, true); run(beach, { throttle: 0.2 }, 60);
-  check('a beach only stops it', Number.isFinite(beach.y) && beach.y < 20, beach);
+  const beach = make((_x, z) => (z < Z - 100 ? 3 : -5));
+  beach.place(1000, 0, Z, 0, true); run(beach, { throttle: 0.02 }, 24);
+  check('a beach only stops it', beach.afloat && beach.speed < 1.5 && Math.abs(beach.y - beach.waterline) < 0.05, beach);
+  beach.place(1000, 0, Z, 0, true); run(beach, { throttle: 1 }, 15);
+  check('and at speed it is a ramp', !beach.afloat && beach.y > 8 && beach.y < 80, beach);
+}
+for (const [name, stick, along] of [['head on', { throttle: 0.2 }, 0], ['at a slant', { throttle: 0.3 }, 0.9], ['turning', { throttle: 0.1, yaw: 0.4 }, 0]] as const) {
+  // A ragged shore with sand well over the water, as the tiles have it.
+  const shore = make((x, z) => (z < Z - 120 + 25 * Math.sin(x * 0.11) ? 6 : -5)); let jolt = 0, y = 0, high = 0, count = 0;
+  shore.place(1000, 0, Z, along, true);
+  run(shore, stick, 40, h => { if (!h.afloat) return; if (count++ > 2) jolt = Math.max(jolt, Math.abs(h.y - y)); y = h.y; high = Math.max(high, h.y); });
+  check(`along a ragged shore, ${name}, the plane lies still`, jolt < 0.05 && high < shore.waterline + 0.1, shore, `${jolt} ${high}`);
+}
+{
+  const g = make((_x, z) => (z < Z - 60 ? 6 : -5));
+  g.place(1000, 0, Z, 0, true); run(g, { throttle: 0.1 }, 14); const stuck = g.z; run(g, { throttle: -1 }, 8);
+  check('off a beach it backs away', g.afloat && g.z > stuck + 20 * 0.8, g, `${stuck - g.z}`);
 }
 {
   const g = make(SEA); let gone = 0, most = 0;

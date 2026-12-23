@@ -21,6 +21,8 @@ export interface Plane {
   eye: Vector3;
   /** The y of the plane's frame that rests on the water. */
   readonly waterline: number;
+  /** From the middle to each float; 0 for a boat hull. */
+  readonly beam: number;
   /** How much of the hangar's lamps falls on it, 0 to 1. */
   lamplit: number;
   /** The view from the seat: what blocks the eye goes, the cockpit comes. */
@@ -89,6 +91,7 @@ export function createPlane(first: PlaneLook): Plane {
     group, tips, eye,
     get lamplit() { return paint.material.uniforms.uLamps!.value as number; }, set lamplit(v) { paint.material.uniforms.uLamps!.value = v; },
     get waterline() { return frame.waterline; },
+    get beam() { return frame.beam; },
     setLook(next) {
       look = next; frame = airframe(next.frame);
       outer.geometry = frame.outer; near.geometry = frame.near; glass.geometry = frame.glass ?? circle; screen.geometry = frame.screen;

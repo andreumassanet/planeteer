@@ -178,6 +178,8 @@ export function createPaintwork(dials: Texture): Paintwork {
         // Under the hangar's lamps: warm from above, in two steps.
         float lamp = n.y * .6 + dot(n, normalize(vec3(uEye.x, uEye.y + 9., uEye.z) - vWorld)) * .5 + brush * .1;
         lit += c * uLamp * uLamps * uNight * (.16 + .3 * smoothstep(.12, .18, lamp) + .3 * smoothstep(.62, .68, lamp));
+        // By day a big white sheet beside the eye throws the light back, so a colour is seen as it will fly.
+        lit = mix(lit, c * mix(vec3(.93, .87, .95), vec3(1.04, 1., .94), smoothstep(.5, .56, lamp)), uLamps * smoothstep(.12, .18, lamp) * (1. - uNight) * .82);
         lit = mix(lit, c * 1.12, glow * uNight);
         gl_FragColor = vec4(haze(lit, vWorld), 1.);
       }`,

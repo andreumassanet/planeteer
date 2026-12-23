@@ -4,6 +4,8 @@ import type { Stick } from './controls.ts';
 
 const { damp, clamp, smoothstep } = MathUtils;
 const SLOW = 30, FAST = 118, BOOST = 250, LIFT = 40, CEILING = 3300, CLEAR = 3.4;
+/** From the centre to the tip of the floats, and the ways round when a shore is in front of them. */
+const BOW = 4.5, SLIDES = [0.3, -0.3, 0.65, -0.65, 1, -1, 1.35, -1.35];
 const LIMIT = zOf(EDGE_LATITUDE);
 
 /** What the plane needs to know of the world under it. */
@@ -12,6 +14,8 @@ export interface Ground {
   isWater(x: number, z: number): boolean;
   /** Units that stand on the ground there: roofs, crowns, spires. */
   top(x: number, z: number): number;
+  /** Units the swell lifts the water there, now. */
+  swell?(x: number, z: number): number;
 }
 
 /** A forgiving seaplane: hands off is level, a bank is a turn, the ground lifts it, any water takes it. */
@@ -72,10 +76,8 @@ export class Flight {
     this.throttle = clamp(this.throttle + stick.throttle * 0.5 * dt, 0, 1);
     this.boost = damp(this.boost, stick.boost ? 1 : 0, 2.2, dt);
     for (const k of ['pitch', 'roll', 'yaw'] as const) this.stick[k] = damp(this.stick[k], stick[k], stick[k] ? 3.6 : 5, dt);
-    if (this.afloat) this.taxi(dt); else this.fly(dt);
-    const scale = scaleAt(this.z);
-    this.x = wrap(this.x + (this.nose.x * this.speed * dt) / scale);
-    this.z = clamp(this.z + (this.nose.z * this.speed * dt) / scale, LIMIT, WORLD - LIMIT);
+    if (this.afloat) this.taxi(dt, stick.throttle < 0 && this.throttle < 0.01); else this.fly(dt);
+    if (this.afloat) this.drift(dt); else this.move(this.nose.x * this.speed * dt, this.nose.z * this.speed * dt);
     this.settle(dt);
   }
 
@@ -134,25 +136,57 @@ export class Flight {
     return this.ground.isWater(x, z) ? h + this.waterline : h + this.ground.top(x, z) + CLEAR * clear;
   }
 
+  private wet(dx: number, dz: number): boolean { return this.ground.isWater(...this.at(dx, dz)); }
+
   private settle(dt: number): void {
     const low = this.floor(0, 0);
-    if (this.afloat) {
-      if (this.ground.isWater(this.x, this.z)) { this.y = damp(this.y, low, 12, dt); return; }
-      // Run up on a beach: the shore turns it round rather than breaking it.
-      this.speed = damp(this.speed, 0, 6, dt); this.y = Math.max(this.y, low - CLEAR + this.waterline);
-      const back = this.side.set(-this.nose.x, 0, -this.nose.z).multiplyScalar(36 * dt);
-      [this.x, this.z] = this.at(back.x, back.z);
-      return;
-    }
+    if (this.afloat) { this.y = damp(this.y, low + (this.ground.swell?.(this.x, this.z) ?? 0), 12, dt); return; }
     if (this.y > low) return;
     this.y = low;
     if (this.ground.isWater(this.x, this.z) && this.pitch < 0.12) { this.afloat = true; this.touch = 'splash'; }
   }
 
-  private taxi(dt: number): void {
-    const { stick } = this, want = this.throttle * 78 * (1 - this.boost) + 110 * this.boost;
+  /** Over the water as far as it goes: a shore is a soft edge to slide along, and at speed a ramp into the air. */
+  private drift(dt: number): void {
+    const ahead = Math.sign(this.speed) * BOW, { x, z } = this.nose, step = this.speed * dt;
+    const free = (turn: number): boolean => { const c = Math.cos(turn), s = Math.sin(turn), nx = x * c - z * s, nz = z * c + x * s; return this.wet(nx * step + x * ahead, nz * step + z * ahead) && this.wet(nx * step, nz * step); };
+    if (free(0)) { this.move(x * step, z * step); return; }
+    if (!this.wet(0, 0)) { this.ashore(dt); return; }
+    if (this.speed > LIFT * 0.7) { this.leave(0.2); return; }
+    for (const turn of SLIDES) if (free(turn)) {
+      const c = Math.cos(turn), s = Math.sin(turn);
+      this.move((x * c - z * s) * step * c, (z * c + x * s) * step * c); this.speed = damp(this.speed, 0, 1.2 + 3 * (1 - c), dt);
+      return;
+    }
+    this.speed = damp(this.speed, 0, 7, dt);
+  }
+
+  /** Finer ground may arrive and leave the floats on dry land: they slip back to the nearest water, or take to the air. */
+  private ashore(dt: number): void {
+    this.speed = damp(this.speed, 0, 6, dt);
+    for (let far = 4; far < 90; far += 6) for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
+      if (this.wet(dx * far, dz * far)) { this.move(dx * 14 * dt, dz * 14 * dt); return; }
+    }
+    this.leave(0.3);
+  }
+
+  private move(dx: number, dz: number): void {
+    const [x, z] = this.at(dx, dz);
+    this.x = wrap(x); this.z = clamp(z, LIMIT, WORLD - LIMIT);
+  }
+
+  private leave(climb: number): void {
+    this.afloat = false; this.touch = 'leave'; this.y += 0.4; this.speed = Math.max(this.speed, SLOW * 0.9);
+    this.world(this.level(), climb);
+    this.read();
+  }
+
+  /** `back` holds the engine under idle, which lets it slip off a beach stern first. */
+  private taxi(dt: number, back: boolean): void {
+    const { stick } = this, want = back ? -7 : this.throttle * 78 * (1 - this.boost) + 110 * this.boost;
     this.speed = damp(this.speed, want, want > this.speed ? 0.42 : 0.65, dt);
-    const grip = clamp(this.speed / 9, 0, 1) * (1 - 0.55 * smoothstep(this.speed, 20, 60));
+    const grip = clamp(Math.abs(this.speed) / 9, 0, 1) * (1 - 0.55 * smoothstep(this.speed, 20, 60));
     this.yaw -= (clamp(stick.yaw + stick.roll, -1, 1) * 0.75 * Math.max(grip, this.throttle > 0.02 ? 0.25 : 0.12)) * dt;
     const planing = smoothstep(this.speed, 10, 45);
     this.pitch = damp(this.pitch, 0.05 * planing * (1 - planing * 0.6) * 2 + Math.max(stick.pitch, 0) * 0.09 * planing, 3, dt);
@@ -161,9 +195,7 @@ export class Flight {
     this.forward(this.nose); this.nose.y = 0;
     this.load = 0;
     if (this.speed > LIFT && (stick.pitch > 0.3 || this.speed > LIFT * 1.45) && stick.pitch > -0.3) {
-      this.afloat = false; this.touch = 'leave'; this.y += 0.4;
-      this.world(this.level(), 0.13);
-      this.read();
+      this.leave(0.13);
     }
   }
 

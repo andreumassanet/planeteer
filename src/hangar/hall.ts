@@ -1,7 +1,7 @@
 import { BoxGeometry, CylinderGeometry, type BufferGeometry } from 'three';
 import { Kit, sheet, steps, type Point, type Slot } from '../plane/parts.ts';
 import { grid } from '../plane/parts-details.ts';
-import { BACK, BACK_PANE, BACK_PANES, BAY, bayAt, BAYS, BLIND, DOOR, EAVE, FLOOR, FOOT, FRONT, HALF, HEAD, LAMPS, LIGHT_FROM, LIGHT_LONG, LIGHT_TO, LINTEL, PANE, QUAY, roofAt, SILL, SLOPE } from './plan.ts';
+import { BACK, BACK_PANE, BACK_PANES, BAY, bayAt, BAYS, BLIND, DOOR, EAVE, FAN, FLOOR, FOOT, FRONT, HALF, HEAD, LAMPS, LIGHT_FROM, LIGHT_LONG, LIGHT_TO, LINTEL, PANE, QUAY, RIBS, RISE, roofAt, SILL, SLOPE } from './plan.ts';
 import { printSpot, type Print } from './prints.ts';
 
 export type Paint = Slot | `#${string}`;
@@ -81,19 +81,20 @@ export function hall(): BufferGeometry {
     arch(FRONT - 0.12, -1, x0, x1, low, CREAM, true);
     kit.add(sheet((x, t) => [x, SILL - 0.35 + (roofAt(x) - SILL + 0.35) * t, FRONT + 0.13], steps(x0, x1, 6), [0, 1], { face: [0, 0, 1] }), WALL).add(sheet((x, y) => [x, y, FRONT + 0.13], [x0, x1], [FLOOR, SILL - 0.35], { face: [0, 0, 1] }), DADO);
     block(kit, FRAME, [x0, SILL - 0.42, FRONT + 0.12], [x1, SILL - 0.3, FRONT + 0.22]);
-    block(kit, STEEL, [s * DOOR, FLOOR - 0.4, FRONT - 0.3], [s * (DOOR + 0.36), LINTEL + 0.1, FRONT + 0.3]);
+    block(kit, STEEL, [s * DOOR, FLOOR - 0.4, FRONT - 0.3], [s * (DOOR + 0.36), roofAt(DOOR) - 0.1, FRONT + 0.3]);
+    block(kit, STEEL, [s * DOOR, LINTEL + 0.1, FRONT - 1], [s * (HALF + 2.6), LINTEL + 0.42, FRONT - 0.12]);
   }
-  arch(FRONT - 0.12, -1, -DOOR, DOOR, LINTEL, CREAM, true); arch(FRONT + 0.13, 1, -DOOR, DOOR, LINTEL, WALL, false);
-  block(kit, STEEL, [-HALF, LINTEL, FRONT - 0.42], [HALF, LINTEL + 0.42, FRONT - 0.12]); block(kit, STEEL, [-DOOR - 0.36, LINTEL - 0.02, FRONT + 0.1], [DOOR + 0.36, LINTEL + 0.36, FRONT + 0.3]);
+  fan(kit);
   // Barge boards, a ridge board and the name.
   for (const z of [FRONT - EAVES, BACK + EAVES]) for (let i = 0; i < 20; i++) { const a = -HALF - EAVES + (i / 20) * (HALF + EAVES) * 2, b = a + (HALF + EAVES) / 10; bar(kit, FRAME, [a, roofAt(a) + 0.12, z], [b, roofAt(b) + 0.12, z], 0.5, 0.14); }
-  kit.lit(0.7, () => hang(kit, 'name', [5.4, LINTEL + 0.75, FRONT - 0.36], [-10.8, 0, 0], [0, 2, 0], [0, 0, -1]));
+  kit.lit(0.7, () => hang(kit, 'name', [5.4, EAVE + RISE + 0.7, FRONT - 0.5], [-10.8, 0, 0], [0, 2, 0], [0, 0, -1]));
+  for (const x of [-4.6, 0, 4.6]) block(kit, STEEL, [x - 0.08, roofAt(x), FRONT - 0.46], [x + 0.08, EAVE + RISE + 2.6, FRONT - 0.3]);
   kit.lit(0.7, () => hang(kit, 'name', [-5.4, EAVE - 0.35, BACK + 0.36], [10.8, 0, 0], [0, 2, 0], [0, 0, 1]));
   doors(kit);
 
   // Trusses: two arches laced together, on posts.
-  for (let i = 0; i <= BAYS; i++) {
-    const z = FRONT + i * BAY + (i === 0 ? 0.45 : i === BAYS ? -0.45 : 0), over = (x: number): number => roofAt(x) - 0.2, under = (x: number): number => roofAt(x) - 0.55 - 0.95 * (1 - (x / HALF) ** 2) ** 0.5, n = 16, w = HALF - 0.2;
+  for (let i = 1; i <= BAYS; i++) {
+    const z = FRONT + i * BAY + (i === BAYS ? -0.45 : 0), over = (x: number): number => roofAt(x) - 0.2, under = (x: number): number => roofAt(x) - 0.55 - 0.95 * (1 - (x / HALF) ** 2) ** 0.5, n = 16, w = HALF - 0.2;
     for (let k = 0; k < n; k++) {
       const a = -w + (k / n) * w * 2, b = -w + ((k + 1) / n) * w * 2;
       bar(kit, STEEL, [a, over(a), z], [b, over(b), z], 0.16, 0.24); bar(kit, STEEL, [a, under(a), z], [b, under(b), z], 0.16, 0.24);
@@ -110,6 +111,16 @@ export function hall(): BufferGeometry {
   }
   ground(kit);
   return kit.build();
+}
+
+/** The rising sun over the open front: an inner arch, and rays of glazing between it and the roof. */
+function fan(kit: Kit): void {
+  const n = 28, over = (x: number): number => roofAt(x) - 0.16, under = (x: number): number => roofAt(x) - FAN;
+  for (let k = 0; k < n; k++) {
+    const a = -DOOR + (k / n) * DOOR * 2, b = -DOOR + ((k + 1) / n) * DOOR * 2;
+    bar(kit, STEEL, [a, over(a), FRONT], [b, over(b), FRONT], 0.3, 0.4); bar(kit, STEEL, [a, under(a), FRONT], [b, under(b), FRONT], 0.16, 0.3);
+  }
+  for (let i = 1; i < RIBS; i++) { const x = -DOOR + (i / RIBS) * DOOR * 2; bar(kit, STEEL, [x * 0.965, under(x * 0.965), FRONT], [x * 1.035, over(x * 1.035), FRONT], 0.08, 0.16); }
 }
 
 /** Six leaves of the doors, run back in front of the walls on three tracks. */

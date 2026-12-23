@@ -1,6 +1,6 @@
 import { AdditiveBlending, DoubleSide, Matrix4, ShaderMaterial, Vector4, type Texture } from 'three';
 import { FRAGMENT, shared, VERTEX } from '../render/glsl.ts';
-import { BACK, BACK_PANE, BACK_PANES, BAY, BLIND, DOOR, EAVE, FLOOR, FRONT, HALF, HEAD, LAMPS, LIGHT_FROM, LIGHT_LONG, LIGHT_TO, LINTEL, PANE, RISE, SILL } from './plan.ts';
+import { BACK, BACK_PANE, BACK_PANES, BAY, BLIND, DOOR, EAVE, FAN, FLOOR, FRONT, HALF, HEAD, LAMPS, LIGHT_FROM, LIGHT_LONG, LIGHT_TO, PANE, RIBS, RISE, SILL } from './plan.ts';
 
 const f = (n: number): string => n.toFixed(3);
 
@@ -19,7 +19,10 @@ float sunIn(vec3 p, vec3 s){
   float t = min(tr, min(tx, tz)); vec3 q = p + s * t; float z = bayOf(q.z), bay = floor((q.z - ${f(FRONT)}) / ${f(BAY)});
   if (t == tr) return within(abs(q.x), ${f(LIGHT_FROM)}, ${f(LIGHT_TO)}) * within(z, ${f(-LIGHT_LONG)}, ${f(LIGHT_LONG)}) * bar(z, -.68) * bar(z, .68) * bar(abs(q.x), ${f((LIGHT_FROM + LIGHT_TO) / 2)});
   if (t == tx) return abs(bay - ${f(BLIND)}) < .5 ? 0. : within(z, ${f(-PANE)}, ${f(PANE)}) * within(q.y, ${f(SILL)}, ${f(HEAD)}) * bar(z, 0.) * bar(q.y, ${f((SILL + HEAD) / 2)});
-  if (s.z < 0.) return within(abs(q.x), -1., ${f(DOOR)}) * step(q.y, ${f(LINTEL)});
+  if (s.z < 0.) {
+    float under = ${f(EAVE + RISE)} - k * q.x * q.x - q.y, ray = mod(q.x + ${f(DOOR)}, ${f((DOOR * 2) / RIBS)}); ray = min(ray, ${f((DOOR * 2) / RIBS)} - ray);
+    return within(abs(q.x), -1., ${f(DOOR)}) * step(.3, under) * bar(under, ${f(FAN)}) * (under > ${f(FAN)} ? 1. : smoothstep(.03, .09, ray));
+  }
   float x = mod(q.x + ${f(-BACK_PANES[0]! + 2.5)}, 5.) - 2.5;
   return within(x, ${f(-BACK_PANE)}, ${f(BACK_PANE)}) * within(q.y, ${f(SILL)}, ${f(HEAD)}) * bar(x, 0.) * bar(q.y, ${f((SILL + HEAD) / 2)}) * step(abs(q.x), 12.);
 }

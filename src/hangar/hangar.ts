@@ -12,8 +12,8 @@ import { chocks, furniture, marker, shore, skiff, sock, table, trolley } from '.
 
 const { clamp, damp, lerp, smoothstep } = MathUtils;
 
-/** The start scene: a seaplane base in the bay of Pollença, the plane on its slip, the doors open on the water. */
-export const HANGAR = { lat: 39.899, lon: 3.079, heading: 60 };
+/** The start scene: a seaplane base on the San Francisco waterfront, the plane on its slip, the doors open on the Golden Gate. */
+export const HANGAR = { lat: 37.8072, lon: -122.433, heading: 289 };
 /** Seconds from the turn of the engine to the open water. */
 export const LEAVING = 8.5;
 
@@ -49,7 +49,7 @@ export function createHangar(): Hangar {
   boat.position.set(-9.3, 0, -31); flag.position.set(15.6, FLOOR + 7.7, -16.1);
   const shafts = new Mesh(createShafts(), light.shafts); shafts.frustumCulled = false; shafts.renderOrder = 5; inner.add(shafts);
 
-  const follow = new Chase(), rider = { turn: new Quaternion(), y: 0, bank: 0, boost: 0, forward: (v: Vector3) => v.set(0, 0, -1).applyQuaternion(rider.turn) };
+  const follow = new Chase(), rider = { turn: new Quaternion(), y: 0, yaw: WAY, pitch: 0, bank: 0, boost: 0, speed: 0 };
   const from = new Vector3(), aim = new Vector3(), goal = new Vector3(), at = new Vector3(), up = new Vector3(0, 1, 0), hallOf = new Matrix4();
   let frame = 0, clock = 0, height = 0, far = 17, seen = 0, wind = 0;
 
@@ -88,7 +88,7 @@ export function createHangar(): Hangar {
 
       // Where the eye that follows in flight would be, had the plane left already.
       rider.turn.setFromAxisAngle(up, WAY); rider.y = now.y;
-      follow.snap(rider as unknown as Flight); follow.update(rider as unknown as Flight, { look, zoom } as unknown as Controls, up, () => 0, 0);
+      follow.snap(rider as unknown as Flight); follow.update(rider as unknown as Flight, { look: { yaw: look.yaw, pitch: look.pitch }, zoom, still: 0 } as unknown as Controls, up, () => 0, 0);
       const k = smoothstep(out, 0.26, 1), { view } = camera;
       goal.setFromMatrixColumn(follow.camera.matrixWorld, 2).multiplyScalar(-lerp(far, 50, k)).add(follow.camera.position);
       if (out > 0) aim.y = lerp(aim.y, now.y + 1, smoothstep(out, 0, 0.3));

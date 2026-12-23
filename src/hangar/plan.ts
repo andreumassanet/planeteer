@@ -1,6 +1,7 @@
 /** The measures of the hangar, in units, x to the right of the doors, -z out to sea. The aircraft stands over the origin. */
 export const FLOOR = 1.5, HALF = 15, FRONT = -14, BACK = 19, EAVE = FLOOR + 7.5, RISE = 4.5, BAYS = 6, BAY = (BACK - FRONT) / BAYS;
-export const DOOR = 11, LINTEL = FLOOR + 8.1;
+/** The front is open up to the arch, where a fan of glazing as deep as `FAN` runs round it; `LINTEL` is the head of the door leaves. */
+export const DOOR = 11, LINTEL = FLOOR + 7.2, FAN = 1.7, RIBS = 11;
 /** Side windows: half width in their bay, sill and head. The bay left blind carries the chart and the posters. */
 export const PANE = 1.75, SILL = FLOOR + 1.9, HEAD = FLOOR + 6.4, BLIND = 1;
 /** Roof lights: from and to along x, and half their length in the bay. */
