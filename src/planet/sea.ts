@@ -1,8 +1,9 @@
-import { BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial, type Color } from 'three';
 import { FRAGMENT, shared, VERTEX } from '../render/glsl.ts';
-import { colours, type Light } from '../render/light.ts';
+import { colours } from '../render/colours.ts';
+import type { LightPaint } from '../moods/mood.ts';
 
-export function createSea(): { mesh: Mesh; use(light: Light): void } {
+export function createSea(): { mesh: Mesh; use(light: LightPaint): void } {
   const geometry = new BufferGeometry();
   // Rings that tighten towards the eye, so the planet's bend stays smooth.
   const points: number[] = [], index: number[] = [], RINGS = 48, SPOKES = 96;
@@ -21,28 +22,29 @@ export function createSea(): { mesh: Mesh; use(light: Light): void } {
       ${FRAGMENT}
       uniform vec3 uDeep, uMiddle, uShallow, uShore, uFoam, uGlint;
       void main(){
-        vec2 p = vWorld.xz, uv = mapUv(p); float r = distance(uEye, vWorld);
-        vec2 inside = step(0., uv) * step(uv, vec2(1.));
-        float off = inside.x * inside.y > 0. ? -texture2D(uRelief, uv).g : 400.;
-        float w = fbm(p * .012) - .47, fine = noise(p * .06 + uTime * .05) - .5;
-        float d = off + w * min(off * .9 + 4., 90.) + fine * min(off * .3, 9.);
+        vec2 p = vInk; float r = distance(uEye, vWorld);
+        Spot s = spotAt(vMap); float off = -coastOf(s, vMap, uScale);
+        // A river or a canal is water from bank to bank, without the shallows of a beach.
+        float narrow = s.fine.z > 2.5 ? 0. : smoothstep(60., 0., -shoreOf(layerUv(vMap, 3), uScale));
+        float w = fbm(p * (12. / 1024.)) - .47, fine = noise(p * (61. / 1024.) + uTime * .05) - .5;
+        float d = off + w * min(off * .9 + 4., 90.) + fine * min(off * .3, 9.) + narrow * 34. * smoothstep(0., 5., off);
         vec3 c = mix(uShore, uShallow, smoothstep(9., 12., d));
         c = mix(c, mix(uShallow, uMiddle, .5), smoothstep(42., 50., d));
         c = mix(c, uMiddle, smoothstep(95., 108., d));
         c = mix(c, uDeep, smoothstep(205., 235., d) * .85);
-        float weed = smoothstep(.56, .6, fbm(p * .03 + 9.)) * smoothstep(14., 24., d) * (1. - smoothstep(90., 130., d));
+        float weed = smoothstep(.56, .6, fbm(p * (31. / 1024.) + 9.)) * smoothstep(14., 24., d) * (1. - smoothstep(90., 130., d));
         c = mix(c, uMiddle * .72, weed * .55);
-        float swell = fbm(vec2(p.x * .004 + p.y * .0016, p.y * .013 - uTime * .012));
+        float swell = fbm(vec2(p.x * (4. / 1024.) + p.y * (2. / 1024.), p.y * (13. / 1024.) - uTime * .012));
         c = mix(c, c * .84, smoothstep(.5, .53, swell) * smoothstep(120., 300., d));
-        float open = mix(landShade(vWorld), 1., .45) * mix(castShade(vWorld), 1., .35);
+        float open = mix(spotOf(uBaked, s).b, 1., .45) * mix(castShade(vWorld), 1., .35);
         c = mix(shadeOf(c) * 1.15, c, open);
 
-        float lap = fract(off * .055 + uTime * .06 + noise(p * .02) * 1.4);
-        float foam = smoothstep(.86, .9, lap) * (1. - smoothstep(6., 26., off)) * step(.38, noise(p * .09 + 3.));
-        foam = max(foam, 1. - smoothstep(1.2, 2.2, off + fine * 3.));
+        float lap = fract(off * .055 + uTime * .06 + noise(p * (20. / 1024.)) * 1.4);
+        float foam = smoothstep(.86, .9, lap) * (1. - smoothstep(6., 26., off)) * (1. - narrow) * step(.38, noise(p * (92. / 1024.) + 3.));
+        foam = max(foam, 1. - smoothstep(1.2, 2.2, off + fine * 3. + narrow * .7));
         c = mix(c, uFoam, foam * .9 * (1. - smoothstep(2500., 6000., r)));
 
-        float dash = noise(vec2(p.x * .05, p.y * .32) + vec2(uTime * .12, 0.)), group = noise(p * .008 + 4.);
+        float dash = noise(vec2(p.x * (51. / 1024.), p.y * (328. / 1024.)) + vec2(uTime * .12, 0.)), group = noise(p * (8. / 1024.) + 4.);
         float crest = smoothstep(.86, .88, dash + group * .12) * (1. - smoothstep(500., 1400., r)) * smoothstep(20., 60., off);
         c = mix(c, uFoam, crest * .4);
         vec3 look = normalize(vWorld - uEye);
@@ -63,7 +65,7 @@ export function createSea(): { mesh: Mesh; use(light: Light): void } {
   return {
     mesh,
     use({ sea }) {
-      const set = (k: string, v: string): void => void paint[k]!.value.set(v);
+      const set = (k: string, c: Color): void => void paint[k]!.value.copy(c);
       set('uDeep', sea.deep); set('uMiddle', sea.middle); set('uShallow', sea.shallow); set('uShore', sea.shore); set('uFoam', sea.foam); set('uGlint', sea.glint);
     },
   };

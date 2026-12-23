@@ -1,11 +1,13 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Mesh, ShaderMaterial, SphereGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ShaderMaterial, SphereGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FRAGMENT, shared, VERTEX } from '../render/glsl.ts';
+import { FRAGMENT, shared, VERTEX } from './glsl.ts';
 
 export interface Turn { x?: number; y?: number; z?: number }
 
-/** Coloured pieces welded into one buffer. A box and a cylinder stand on their `y`. */
+/** Coloured pieces welded into one buffer. A box, a post and a spire stand on their `y`. */
 export class Model {
+  /** How brightly the pieces added from now on are lit from inside at night, 0 to 1. */
+  glow = 0;
   private readonly pieces: BufferGeometry[] = [];
 
   add(geometry: BufferGeometry, colour: string, x = 0, y = 0, z = 0, turn: Turn = {}): this {
@@ -14,9 +16,9 @@ export class Model {
     if (turn.z) g.rotateZ(turn.z);
     if (turn.y) g.rotateY(turn.y);
     g.translate(x, y, z);
-    const n = g.getAttribute('position').count, c = new Color(colour), data = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) data.set([c.r, c.g, c.b], i * 3);
-    g.setAttribute('color', new BufferAttribute(data, 3));
+    const n = g.getAttribute('position').count, c = new Color(colour), data = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) data.set([c.r, c.g, c.b, this.glow], i * 4);
+    g.setAttribute('tint', new BufferAttribute(data, 4));
     g.deleteAttribute('uv');
     this.pieces.push(g);
     return this;
@@ -48,32 +50,27 @@ export class Model {
 /** The one material of everything modelled: vertex colour under the poster's light. */
 export function solid(): ShaderMaterial {
   return new ShaderMaterial({
-    uniforms: { ...shared }, side: DoubleSide, vertexColors: true,
+    uniforms: { ...shared }, side: DoubleSide,
     vertexShader: /* glsl */ `
-      ${VERTEX} varying vec3 vTint;
+      ${VERTEX} attribute vec4 tint; varying vec4 vTint; varying vec3 vOwn;
       void main(){
         mat4 m = modelMatrix;
         #ifdef USE_INSTANCING
           m = m * instanceMatrix;
         #endif
-        vTint = color; vNormalW = normalize(mat3(m) * normal);
+        vTint = tint; vOwn = position; vNormalW = normalize(mat3(m) * normal);
         gl_Position = place((m * vec4(position, 1.)).xyz);
       }`,
     fragmentShader: /* glsl */ `
-      ${FRAGMENT} varying vec3 vTint;
+      ${FRAGMENT} varying vec4 vTint; varying vec3 vOwn;
       void main(){
         if (uCasting > .5) { gl_FragColor = vec4(1.); return; }
         vec3 n = normalize(vNormalW); if (!gl_FrontFacing) n = -n;
-        float brush = noise(vWorld.xz * .35 + vWorld.y * .3) - .5;
-        float open = landShade(vWorld + uSun * 4.) * castShade(vWorld + n * .5);
-        gl_FragColor = vec4(haze(paint(vTint, n, open, brush * .08), vWorld), 1.);
+        float brush = noise(vOwn.xz * .35 + vOwn.y * .3) - .5;
+        float open = landShade(vMap) * castShade(vWorld + n * .5);
+        vec3 c = paint(vTint.rgb, n, open, brush * .08);
+        c = mix(c, uLamp, vTint.a * uNight);
+        gl_FragColor = vec4(haze(c, vWorld), 1.);
       }`,
   });
-}
-
-export function place(geometry: BufferGeometry, material: ShaderMaterial, x: number, y: number, z: number, turn = 0): Mesh {
-  const mesh = new Mesh(geometry, material);
-  mesh.position.set(x, y, z);
-  mesh.rotation.y = turn;
-  return mesh;
 }
