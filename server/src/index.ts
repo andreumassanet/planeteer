@@ -4,12 +4,13 @@
  * Poses are kept as they arrive and go out together on a tick, live to those in
  * range and every few seconds to the rest. The tick is armed by a pose, so a sky
  * where nobody moves has no timer and hibernates with its sockets open; what a wake
- * needs is in each socket's attachment. Nothing is written to storage.
+ * needs is in each socket's attachment. Only the last words said are written to
+ * storage, one row now and then, for whoever arrives after a sleep.
  */
 import { DurableObject } from 'cloudflare:workers';
 import {
-  FULL, IDLE, LIVE, RANGE, RECORD_BYTES, REPLACED, ROSTER, ROSTER_MS,
-  apart, cleanLook, cleanName, isKey, isPose, readX, readZ,
+  FULL, IDLE, KEPT, KEPT_MS, LIVE, RANGE, RECORD_BYTES, REPLACED, ROSTER, ROSTER_MS,
+  apart, cleanLook, cleanName, cleanText, isKey, isPose, readX, readZ,
 } from './wire.ts';
 
 interface Env { SKY: DurableObjectNamespace }
@@ -32,6 +33,12 @@ const MAX_STRIKES = 60;
 const SILENT_MS = 150_000;
 /** A pilot who has not moved for this long gives up the place. */
 const IDLE_MS = 30 * 60_000;
+/** Words from one address in so long, ms; and as many as are kept, from everybody, in so long. */
+const WORDS = 5;
+const WORDS_MS = 12_000;
+const CROWD_MS = 10_000;
+/** Words gather this long before they are written down. */
+const NOTE_MS = 5_000;
 
 /** What a socket's attachment holds. */
 interface Card {
@@ -59,6 +66,8 @@ interface Pilot extends Card {
   spentAt: number;
   strikes: number;
 }
+
+interface Word { id: number; name: string; look: string; text: string; from: number; at: number }
 
 const viewOf = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
@@ -96,9 +105,13 @@ export class Sky extends DurableObject<Env> {
   private rosterAt = 0;
   /** Something moved since the last roster. */
   private moved = false;
+  /** The last words, oldest first. */
+  private said: Word[];
+  private noting = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.said = ctx.storage.kv.get<Word[]>('said') ?? [];
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     for (const socket of ctx.getWebSockets()) {
       const card = socket.deserializeAttachment() as Card | null;
@@ -133,7 +146,9 @@ export class Sky extends DurableObject<Env> {
     const others = [...this.pilots.values()];
     this.pilots.set(socket, pilot);
     this.save(pilot);
-    this.tell(pilot, JSON.stringify({ t: 'hi', id, pilots: others.map((p) => [p.id, p.name, p.look]) }));
+    const now = Date.now();
+    const said = this.said.filter((word) => now - word.at < KEPT_MS).map((word) => [word.id, word.name, word.look, word.text, now - word.at]);
+    this.tell(pilot, JSON.stringify({ t: 'hi', id, pilots: others.map((p) => [p.id, p.name, p.look]), said }));
     this.tell(pilot, frameOf(ROSTER, others.filter((p) => p.pose)));
     this.introduce(pilot);
     return new Response(null, { status: 101, webSocket: client });
@@ -149,7 +164,7 @@ export class Sky extends DurableObject<Env> {
     pilot.spentAt = now;
     if (pilot.tokens < 1) return this.strike(pilot, 1);
     pilot.tokens--;
-    if (typeof message === 'string') this.rename(pilot, message);
+    if (typeof message === 'string') this.hear(pilot, message, now);
     else this.move(pilot, message, now);
   }
 
@@ -175,23 +190,72 @@ export class Sky extends DurableObject<Env> {
     else this.save(pilot);
   }
 
-  private rename(pilot: Pilot, text: string): void {
-    let said: { t?: unknown; name?: unknown; look?: unknown } | null = null;
+  private hear(pilot: Pilot, text: string, now: number): void {
+    let said: { t?: unknown; name?: unknown; look?: unknown; text?: unknown } | null = null;
     try {
       said = JSON.parse(text);
     } catch {
       // Counted below.
     }
-    if (said?.t !== 'me') return this.strike(pilot, 5);
+    if (said?.t === 'me') this.rename(pilot, said.name, said.look);
+    else if (said?.t === 'say') this.say(pilot, said.text, now);
+    else if (said?.t === 'home') this.rest(pilot, now);
+    else this.strike(pilot, 5);
+  }
+
+  private rename(pilot: Pilot, called: unknown, dressed: unknown): void {
     // Every change goes to everybody, so it costs as much as several poses.
     pilot.tokens -= 5;
-    const name = cleanName(said.name) || pilot.name;
-    const look = cleanLook(said.look) || pilot.look;
+    const name = cleanName(called) || pilot.name;
+    const look = cleanLook(dressed) || pilot.look;
     if (name === pilot.name && look === pilot.look) return;
     pilot.name = name;
     pilot.look = look;
     this.save(pilot);
     this.introduce(pilot);
+  }
+
+  /** To everybody, or back to the one who says too much or says it again. */
+  private say(pilot: Pilot, raw: unknown, now: number): void {
+    const text = cleanText(raw);
+    if (text === '') return this.strike(pilot, 5);
+    const { id, name, look, from } = pilot;
+    const late = this.said.filter((word) => word.from === from && now - word.at < WORDS_MS);
+    const crowd = this.said.length >= KEPT && now - this.said[0]!.at < CROWD_MS;
+    if (crowd || late.length >= WORDS || late.some((word) => word.id === id && word.text === text)) {
+      this.tell(pilot, JSON.stringify({ t: 'hush', text }));
+      return this.strike(pilot, 2);
+    }
+    pilot.at = now;
+    this.said = [...this.said, { id, name, look, text, from, at: now }].slice(-KEPT);
+    this.note();
+    const news = JSON.stringify({ t: 'said', id, name, look, text });
+    for (const other of [...this.pilots.values()]) this.tell(other, news);
+  }
+
+  /** Writes the last words down in a while, once for all that are said until then. */
+  private note(): void {
+    if (this.noting) return;
+    this.noting = true;
+    setTimeout(() => {
+      this.noting = false;
+      try {
+        this.ctx.storage.kv.put('said', this.said.filter((word) => Date.now() - word.at < KEPT_MS));
+      } catch {
+        // The day's writes are spent: the words live as long as the object is awake.
+      }
+    }, NOTE_MS);
+  }
+
+  /** Back in the hangar: no longer anywhere in the sky. */
+  private rest(pilot: Pilot, now: number): void {
+    pilot.at = now;
+    if (!pilot.pose) return;
+    pilot.pose = null;
+    pilot.fresh = false;
+    this.save(pilot);
+    const text = JSON.stringify({ t: 'home', id: pilot.id });
+    for (const other of [...this.pilots.values()]) if (other !== pilot) this.tell(other, text);
   }
 
   private strike(pilot: Pilot, cost: number): void {

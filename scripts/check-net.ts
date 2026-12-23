@@ -5,7 +5,7 @@
 import { createPeers } from '../src/net/peers.ts';
 import type { Peers, Pose } from '../src/net/peers.ts';
 import { Track } from '../src/net/track.ts';
-import { RANGE, WORLD, apart, across, cleanName } from '../server/src/wire.ts';
+import { LONGEST, RANGE, WORLD, apart, across, cleanName, cleanText } from '../server/src/wire.ts';
 
 const url = process.argv[2] ?? 'ws://localhost:8787';
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -47,8 +47,10 @@ async function until(ok: () => boolean, ms = 8_000): Promise<boolean> {
   check('a jittered curve over the date line is drawn smooth', step < 400 && error < 2, { step, error });
 }
 
+check('a word is one clean line', cleanText('  a\n\u202E b\u0000 <3 \u3164 ') === 'a b <3' && cleanText('x'.repeat(999)).length === LONGEST && cleanText({}) === '' && cleanName('\u3164') === '');
+
 const pose = (x: number, z = 0): Pose => ({ x, z, alt: 60, yaw: 0, pitch: 0.1, bank: -0.2, speed: 60, afloat: false });
-interface Fake { peers: Peers; at: Pose; still: boolean }
+interface Fake { peers: Peers; at: Pose; still: boolean; home?: boolean }
 const fakes: Fake[] = [];
 const key = (n: number) => `check-net-key-${process.pid}-${String(n).padStart(4, '0')}`;
 function join(n: number, x: number, name = `Fake ${n}`): Fake {
@@ -57,7 +59,8 @@ function join(n: number, x: number, name = `Fake ${n}`): Fake {
   return fake;
 }
 const clock = setInterval(() => {
-  for (const { peers, at, still } of fakes) {
+  for (const { peers, at, still, home } of fakes) {
+    if (home) continue;
     if (!still) at.x = (at.x + 1) % WORLD;
     peers.send(at);
   }
@@ -102,6 +105,22 @@ check('rename and new look', await until(() => {
   return peer?.name === cleanName('  New\u202E  <b>Name</b> that goes on and on ') && peer.look === 'red-2';
 }), middle.others.get(first.peers.id)?.name);
 
+// Words: to everybody, the one who says them too, until it is too much.
+const heard = (peers: Peers) => peers.said.at(-1);
+check('a word is said', await second.peers.say(' Hello,\n <b>sky</b> ') === 'said');
+check('and heard by all, as it was written', await until(() => fakes.every(({ peers }) => heard(peers)?.text === 'Hello, <b>sky</b>' && heard(peers)?.id === second.peers.id && heard(peers)?.name === 'Fake 1' && heard(peers)?.look === 'look.1')), fakes.map((f) => heard(f.peers)));
+check('not twice in a row', await second.peers.say('Hello, <b>sky</b>') === 'hushed');
+check('an empty one goes nowhere', await second.peers.say(' \n ') === 'lost');
+const many = await Promise.all([...Array(7).keys()].map((i) => fakes[5].peers.say(`One, two, ${i}`)));
+check('nor too many from one address', many.filter((how) => how === 'said').length === 4 && many.at(-1) === 'hushed', many);
+
+const [, , , gone] = fakes;
+gone.home = true;
+gone.peers.home();
+check('one in the hangar has no place in the sky', await until(() => fakes.every(({ peers }) => peers === gone.peers || (!peers.others.has(gone.peers.id) && peers.pilots.has(gone.peers.id)))));
+gone.home = false;
+check('and has it again in flight', await until(() => middle.others.has(gone.peers.id)));
+
 for (const fake of fakes) fake.still = true;
 await wait(1_000);
 const quiet = fakes[4].peers.traffic.sent;
@@ -129,6 +148,7 @@ new DataView(high.buffer).setInt32(12, 2 ** 31 - 1);
 let placed = 0;
 const watch = middle.onChange(() => (placed += [...middle.others.values()].filter((peer) => peer.name === 'Bad').length));
 check('a few bad messages are ignored', (await raw(100, ['{', '[]', '{"t":"me","name":5}', new Uint8Array(24), high])) === 0 && placed === 0, placed);
+check('so are words that are not', (await raw(105, ['{"t":"say"}', '{"t":"say","text":["x"]}', '{"t":"say","text":"\\u200b"}', 'null', '5'])) === 0 && !heard(middle)?.text.includes('x'));
 check('a good one among them is not', (await raw(104, ['{', new Uint8Array(25)])) === 0 && placed > 0);
 check('many bad messages close the socket', (await raw(101, Array(80).fill('nonsense'))) === 1008);
 check('a flood closes the socket', (await raw(102, Array(120).fill(new Uint8Array(25)))) === 1008);
@@ -146,6 +166,7 @@ undo();
 fakes.splice(1, 1);
 const back = join(1, at.x);
 check('a reload is the same pilot', await until(() => back.peers.id === id && middle.others.has(id)), [back.peers.id, id]);
+check('who arrives is told the last words', back.peers.said.some((word) => word.text === 'Hello, <b>sky</b>' && performance.now() - word.at > 5_000), back.peers.said);
 const usurper = join(1, at.x);
 check('a second page with the same key takes the place', await until(() => usurper.peers.id === id));
 check('and the first comes back as somebody else', await until(() => back.peers.status === 'online' && back.peers.id !== id));

@@ -1,12 +1,12 @@
 /** The other pilots: a socket to the relay, kept open or quietly retried, and who is on it. */
 import {
   FULL, IDLE, LIVE, POSE_BYTES, POSE_MS, RANGE, RECORD_BYTES, REPLACED, ROSTER_MS,
-  across, apart, cleanLook, cleanName, isKey, readPose, readTime, writePose,
+  across, apart, cleanLook, cleanName, cleanText, isKey, readPose, readTime, writePose,
 } from '../../server/src/wire.ts';
 import type { Pose } from '../../server/src/wire.ts';
 import { Track } from './track.ts';
 
-export { cleanLook, cleanName } from '../../server/src/wire.ts';
+export { cleanLook, cleanName, LONGEST } from '../../server/src/wire.ts';
 export type { Pose } from '../../server/src/wire.ts';
 
 export type Status = 'connecting' | 'online' | 'away';
@@ -21,6 +21,9 @@ export interface Peer {
   sample(now: number): Pose;
 }
 
+/** Something said to everybody; `at` is `performance.now()` when it was. */
+export interface Word { readonly id: number; readonly name: string; readonly look: string; readonly text: string; readonly at: number }
+
 export interface Peers {
   readonly status: Status;
   /** This page's own id, 0 before the first connection. */
@@ -29,12 +32,22 @@ export interface Peers {
   readonly count: number;
   /** The others whose place is known. */
   readonly others: ReadonlyMap<number, Peer>;
+  /** All the others, those still in their hangar too. */
+  readonly pilots: ReadonlyMap<number, Pick<Peer, 'id' | 'name' | 'look'>>;
+  /** The last words, oldest first; a new list whenever it changes. */
+  readonly said: readonly Word[];
+  /** Tells everybody; it comes back in `said`. `hushed` went to nobody for being too much, `lost` for want of a relay. */
+  say(text: string): Promise<'said' | 'hushed' | 'lost'>;
+  /** In the hangar: out of the sky until the next `send`. */
+  home(): void;
+  /** Somebody wants to know who is there: no more waiting. */
+  wake(): void;
   readonly traffic: { sent: number; sentBytes: number; received: number; receivedBytes: number };
   /** Call it every frame: what has to go out does. `now` is the time the pose is true at. */
   send(pose: Pose, now?: number): void;
   rename(name: string): void;
   relook(look: string): void;
-  /** Called when the status, the count, or anybody's name or look changes. Returns its undo. */
+  /** Called when the status, the count, the words, or anybody's name or look changes. Returns its undo. */
   onChange(listener: () => void): () => void;
   close(): void;
 }
@@ -58,6 +71,11 @@ const RETRY_MS = [1_000, 180_000];
 const REFUSED_MS = 30_000;
 /** Slightly further than the relay's range, so both are lively before they meet. */
 const LIVELY = RANGE * 1.2;
+/** How long a word waits for the relay's answer, ms, and how many are remembered here. */
+const ANSWER_MS = 6_000;
+const REMEMBERED = 60;
+/** Between two tries asked for by hand, ms. */
+const WAKE_MS = 4_000;
 const KEY_NAME = 'planeteer-sky-key';
 
 /** This session's key, or a new one. Without a store it lasts the page. */
@@ -111,6 +129,11 @@ export function createPeers(options: PeersOptions): Peers {
   const known = new Map<number, Pilot>();
   const others = new Map<number, Pilot>();
   const listeners = new Set<() => void>();
+  let said: readonly Word[] = [];
+  /** Words on their way, in order. */
+  let asked: { text: string; sent: boolean; done(how: 'said' | 'hushed' | 'lost'): void }[] = [];
+  let homed = false;
+  let triedAt = -Infinity;
   const traffic = { sent: 0, sentBytes: 0, received: 0, receivedBytes: 0 };
 
   const mine: Pose = { x: 0, z: 0, alt: 0, yaw: 0, pitch: 0, bank: 0, speed: 0, afloat: false };
@@ -141,6 +164,7 @@ export function createPeers(options: PeersOptions): Peers {
   function connect(): void {
     clearTimeout(retry);
     if (closed || url === '') return;
+    triedAt = performance.now();
     if (failures === 0) setStatus('connecting');
     let next: WebSocket;
     const sentName = name;
@@ -204,25 +228,61 @@ export function createPeers(options: PeersOptions): Peers {
 
   function hear(text: string): void {
     if (text === 'pong') return;
-    const said = JSON.parse(text) as
-      | { t: 'hi'; id: number; pilots: [number, string, string][] }
+    const news = JSON.parse(text) as
+      | { t: 'hi'; id: number; pilots: [number, string, string][]; said?: [number, string, string, string, number][] }
       | { t: 'pilot'; id: number; name: string; look: string }
-      | { t: 'out'; id: number };
-    if (said.t === 'hi') {
-      id = said.id;
-      const here = new Set(said.pilots.map(([other]) => other));
+      | { t: 'said'; id: number; name: string; look: string; text: string }
+      | { t: 'hush'; text: string }
+      | { t: 'home' | 'out'; id: number };
+    const now = performance.now();
+    if (news.t === 'hi') {
+      id = news.id;
+      const here = new Set(news.pilots.map(([other]) => other));
       for (const other of known.keys()) if (!here.has(other)) forget(other);
-      for (const row of said.pilots) meet(...row);
-      onlineAt = performance.now();
+      for (const row of news.pilots) meet(...row);
+      if (news.said) said = news.said.map(([other, called, dressed, words, age]) => wordOf(other, called, dressed, words, now - age));
+      onlineAt = now;
       status = 'online';
+      if (homed) transmit('{"t":"home"}');
       flush();
-    } else if (said.t === 'pilot') {
-      const met = known.has(said.id);
-      meet(said.id, said.name, said.look);
+      utter();
+    } else if (news.t === 'pilot') {
+      const met = known.has(news.id);
+      meet(news.id, news.name, news.look);
       // Nobody was told anything while we were alone.
       if (!met) flush();
-    } else if (said.t === 'out') forget(said.id);
+    } else if (news.t === 'said') {
+      said = [...said, wordOf(news.id, news.name, news.look, news.text, now)].slice(-REMEMBERED);
+      if (news.id === id) answer('said');
+    } else if (news.t === 'hush') answer('hushed');
+    else if (news.t === 'home') others.delete(news.id);
+    else if (news.t === 'out') forget(news.id);
     changed();
+  }
+
+  const wordOf = (other: number, called: string, dressed: string, words: string, at: number): Word =>
+    ({ id: other, name: cleanName(called) || 'Pilot', look: cleanLook(dressed), text: cleanText(words), at });
+
+  /** Sends the words that wait. */
+  function utter(): void {
+    if (status !== 'online') return;
+    for (const word of asked) {
+      if (word.sent) continue;
+      word.sent = true;
+      transmit(JSON.stringify({ t: 'say', text: word.text }));
+    }
+  }
+
+  /** What became of the first one sent. */
+  function answer(how: 'said' | 'hushed'): void {
+    asked.find((word) => word.sent)?.done(how);
+  }
+
+  function wake(): void {
+    if (socket || closed || performance.now() - triedAt < WAKE_MS) return;
+    idle = false;
+    failures = 0;
+    connect();
   }
 
   function meet(other: number, called: string, dressed: string): void {
@@ -290,6 +350,7 @@ export function createPeers(options: PeersOptions): Peers {
     if (![pose.x, pose.z, pose.alt, pose.yaw, pose.pitch, pose.bank, pose.speed, now].every(Number.isFinite)) return;
     Object.assign(mine, pose);
     mineAt = now;
+    homed = false;
     if (idle && (!lastSent || differs(mine, lastSent))) {
       idle = false;
       failures = 0;
@@ -315,6 +376,32 @@ export function createPeers(options: PeersOptions): Peers {
     get id() { return id; },
     get count() { return status === 'online' ? known.size + 1 : 0; },
     others,
+    pilots: known,
+    get said() { return said; },
+    say(raw) {
+      const text = cleanText(raw);
+      wake();
+      return new Promise((done) => {
+        const word = { text, sent: false, done(how: 'said' | 'hushed' | 'lost') {
+          clearTimeout(timer);
+          asked = asked.filter((other) => other !== word);
+          done(how);
+        } };
+        const timer = setTimeout(() => word.done('lost'), ANSWER_MS);
+        if (text === '') return word.done('lost');
+        asked.push(word);
+        utter();
+      });
+    },
+    home() {
+      if (mineAt < 0) return;
+      homed = true;
+      mineAt = -1;
+      lastSent = null;
+      sentAt = -Infinity;
+      if (status === 'online') transmit('{"t":"home"}');
+    },
+    wake,
     traffic,
     send,
     rename(next) {

@@ -8,6 +8,7 @@ declare module 'cloudflare:workers' {
 }
 
 interface DurableObjectState {
+  storage: { kv: { get<T>(key: string): T | undefined; put(key: string, value: unknown): void } };
   acceptWebSocket(socket: WebSocket): void;
   getWebSockets(): WebSocket[];
   setWebSocketAutoResponse(pair: WebSocketRequestResponsePair): void;

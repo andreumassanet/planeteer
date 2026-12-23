@@ -1,14 +1,18 @@
 /**
- * What the game and the relay say to each other; both import this file.
+ * What the game and the relay say to each other; both import this file. Whoever
+ * does not know a message lets it pass, so an older page goes on flying.
  *
  * Poses are binary, 25 bytes, fixed point, so nothing out of range or not finite
  * can be written. The relay puts the pilot's id in front (a 29 byte record) and
  * sends many in one frame: a byte for the kind (`LIVE` or `ROSTER`), then records.
  *
  * The rest is JSON.
- * - up: `{ t: 'me', name, look }` a new name or look.
- * - down: `{ t: 'hi', id, pilots: [id, name, look][] }` once, then a roster;
- *   `{ t: 'pilot', id, name, look }` somebody new or changed; `{ t: 'out', id }`.
+ * - up: `{ t: 'me', name, look }` a new name or look; `{ t: 'say', text }` a word to
+ *   everybody; `{ t: 'home' }` in the hangar, with no place until the next pose.
+ * - down: `{ t: 'hi', id, pilots: [id, name, look][], said: [id, name, look, text, age][] }`
+ *   once, then a roster; `{ t: 'pilot', id, name, look }` somebody new or changed;
+ *   `{ t: 'home', id }`; `{ t: 'out', id }`; `{ t: 'said', id, name, look, text }` to all,
+ *   the one who said it too, or `{ t: 'hush', text }` to that one alone: it went to nobody.
  * - `ping` is answered `pong` by the edge, without waking the relay.
  *
  * A socket opens on `/sky?key=&name=&look=`. The key is the page's secret, and the
@@ -23,6 +27,12 @@ export const RANGE = 160_000;
 export const POSE_MS = 125;
 /** How often those out of range are sent, ms. */
 export const ROSTER_MS = 3_000;
+
+/** The most characters said at once. */
+export const LONGEST = 160;
+/** The words kept for those who arrive, and for how long, ms. */
+export const KEPT = 30;
+export const KEPT_MS = 30 * 60_000;
 
 export const LIVE = 1;
 export const ROSTER = 2;
@@ -92,12 +102,16 @@ export function isPose(view: DataView): boolean {
   return alt >= MIN_ALT && alt <= MAX_ALT;
 }
 
-/** Printable, one line, at most 20 characters; `''` if nothing is left. */
-export function cleanName(raw: unknown): string {
+/** One printable line: nothing invisible, nothing that turns the writing round, no towers of accents. */
+function line(raw: unknown, most: number): string {
   if (typeof raw !== 'string') return '';
-  const text = raw.slice(0, 200).normalize('NFC').replace(/\s+/gu, ' ').replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Co}<>]/gu, '').trim();
-  return Array.from(text).slice(0, 20).join('').trim();
+  const text = raw.slice(0, most * 8).normalize('NFC').replace(/\s+/gu, ' ').replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{DI}]/gu, '').replace(/ {2,}/g, ' ').replace(/(\p{M}{2})\p{M}+/gu, '$1').trim();
+  return Array.from(text).slice(0, most).join('').trim();
 }
+/** At most 20 characters; `''` if nothing is left. */
+export const cleanName = (raw: unknown): string => line(typeof raw === 'string' ? raw.replace(/[<>]/g, '') : raw, 20);
+/** What is said, as plain text; whoever shows it never reads it as anything else. */
+export const cleanText = (raw: unknown): string => line(raw, LONGEST);
 
 /** A look as it travels, or `''`; only the game knows what it means. */
 export const cleanLook = (raw: unknown): string => (typeof raw === 'string' && /^[\w.~-]{1,40}$/.test(raw) ? raw : '');

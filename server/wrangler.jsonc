@@ -7,6 +7,6 @@
   "durable_objects": {
     "bindings": [{ "name": "SKY", "class_name": "Sky" }]
   },
-  // The free plan only runs SQLite-backed objects. Nothing is stored in this one.
+  // The free plan only runs SQLite-backed objects. This one keeps a row: the last words said.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sky"] }]
 }
