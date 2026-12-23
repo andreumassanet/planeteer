@@ -45,7 +45,7 @@ const send = (method, params = {}, sessionId) => new Promise((resolve, reject) =
 async function run() {
   chrome = spawn(process.env.CHROME_BIN ?? 'google-chrome-stable', [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
+    '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
     `--window-size=${w},${h}`, '--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'], detached: GROUP });
   const wsUrl = await new Promise((resolve, reject) => {
