@@ -1,4 +1,4 @@
-/* What the first frame needs, before any script: the type, the colours, the hangar doors. */
+/* What the first frame needs, before any script: the type, the colours, the title picture. */
 @font-face { font-family: Jost; src: url(/fonts/jost.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
 :root {
   --paper: #f6e7c8; --paper-lit: #fdf3dc; --paper-shade: #e8d3ad;
@@ -8,50 +8,43 @@
   --soft: cubic-bezier(.22, .8, .28, 1);
 }
 * { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; overflow: hidden; background: #24699a; }
+html, body { height: 100%; overflow: hidden; background: #5f4d86; }
 body { color: var(--ink); font: 500 15px/1.35 var(--type); -webkit-font-smoothing: antialiased; font-synthesis: none; }
 [hidden] { display: none !important; }
 
 .curtain { position: fixed; inset: 0; z-index: 90; overflow: hidden; --progress: 0; user-select: none; }
-.door { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; background: #24699a; will-change: transform; }
-.door:first-child { left: 0; }
-.door:nth-child(2) { right: 0; }
-/* The boards of the door, its rail and the seam. */
-.door::after {
-  content: ''; position: absolute; inset: 0;
-  background:
-    linear-gradient(#17264d, #17264d) top / 100% 1.5vh no-repeat, linear-gradient(#17264d, #17264d) bottom / 100% 1.1vh no-repeat,
-    repeating-linear-gradient(90deg, #17264d00 0 calc(6.25vw - 1px), #17264d2e calc(6.25vw - 1px) 6.25vw);
-}
-.door:first-child::after { border-right: 1px solid #17264d; }
-.door:nth-child(2)::after { border-left: 1px solid #17264d; }
-/* One painting across both doors, as large as covers the window. */
-.mural { --wide: max(100vw, 177.78vh); position: absolute; top: 50%; width: var(--wide); aspect-ratio: 16 / 9; translate: 0 -50%; background: url(./curtain-sky.svg) 0 0 / 100% 100%; }
-.door:first-child .mural { left: calc(50vw - var(--wide) / 2); }
-.door:nth-child(2) .mural { left: calc(var(--wide) / -2); }
-.mural i { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
-.mural i:nth-child(1) {
-  left: 38.5%; right: auto; top: 24%; width: 23%; aspect-ratio: 1; bottom: auto; border-radius: 50%;
-  background: radial-gradient(circle closest-side, #fff0cf 0 58%, #fbd27a 58.6% 77%, #f8b03a 77.6% 99%, #f8b03a00 100%);
-  transform: translateY(calc((1 - var(--progress)) * 96%)); transition: transform 1.1s var(--soft);
-}
-.mural i:nth-child(2) { background-image: url(./curtain-front.svg); }
-.mural i:nth-child(3) { background-image: url(./curtain-glint.svg); clip-path: inset(0 0 calc((1 - var(--progress)) * 34%) 0); transition: clip-path 1.1s var(--soft); }
-.mural i:nth-child(4) { background-image: url(./curtain-plane.svg); left: 32.5%; width: 35%; top: 31%; height: 21.7%; animation: hover 7s ease-in-out infinite alternate; }
-.mural i:nth-child(5) { background: url(./curtain-name.svg) center / contain no-repeat; left: 14%; right: 14%; top: 73%; height: 13.5%; bottom: auto; }
-@keyframes hover { from { transform: translateY(-4%) rotate(-.5deg); } to { transform: translateY(4%) rotate(.6deg); } }
 
-/* The tag hung on the doors: what is being done, then the way in. */
-.curtain .tag {
-  position: absolute; left: 50%; bottom: max(4.6vh, 24px); translate: -50%; min-width: 13.500em; padding: .56em 1.9em .62em; border: 0;
-  background: var(--paper-lit); color: var(--ink); font: 500 clamp(16px, 1.900vh, 40px)/1.3 var(--type); text-align: center;
+/* The title: a sky, the name, the land in front of the name and the plane in front of the land, each at its own depth. */
+.cover { background: linear-gradient(#66548f, #c97f93 38%, #f3bd7d 62%, #7d86b4 72%, #5a639f); --x: 0; --y: 0; }
+.scene { --wide: max(104vw, 184.89vh); position: absolute; left: 50%; top: 50%; width: var(--wide); aspect-ratio: 16 / 9; translate: -50% -50%; }
+.scene img { display: block; width: 100%; }
+.scene > * { position: absolute; will-change: transform; }
+.scene .far, .scene .near { inset: 0; height: 100%; opacity: 0; transition: opacity .7s; }
+.scene .far { transform: translate(calc(var(--x) * -.25%), calc(var(--y) * -.2%)); }
+.scene .near { transform: translate(calc(var(--x) * -.9%), calc(var(--y) * -.6%)) scale(1.012); }
+.scene .letters { left: 50%; top: 22.5%; width: min(80%, 92vw); aspect-ratio: 6011 / 940; background: url(./curtain-name.svg) center / 100% 100% no-repeat; translate: -50%; transform: translate(calc(var(--x) * -.5%), calc(var(--y) * -2%)); animation: rise 1.1s var(--soft) backwards; }
+.scene .flyer { left: 5.5%; top: 41%; width: 33%; transform: translate(calc(var(--x) * -4%), calc(var(--y) * -4%)); }
+.scene .flyer img { opacity: 0; transition: opacity .7s; animation: hover 6.5s ease-in-out infinite alternate; }
+.scene img.here { opacity: 1 !important; }
+@keyframes rise { from { opacity: 0; translate: -50% 12%; } }
+@keyframes hover { from { transform: translateY(-2.2%) rotate(-.9deg); } to { transform: translateY(2.2%) rotate(1.1deg); } }
+
+.foot { position: absolute; left: 0; right: 0; bottom: max(5.2vh, 26px); display: grid; justify-items: center; gap: 14px; }
+.route { position: relative; width: min(420px, 60vw); height: 34px; }
+.route::before { content: ''; position: absolute; left: 0; right: 0; top: 16px; height: 3px; background: radial-gradient(circle, currentColor 1.5px, #0000 1.8px) 0 0 / 12px 3px repeat-x; opacity: .6; }
+.route svg { position: absolute; width: 34px; height: 34px; top: 0; left: -17px; rotate: 90deg; color: var(--red); translate: calc(var(--progress) * min(420px, 60vw)); transition: translate .9s var(--soft); }
+.foot .route { color: var(--paper-lit); transition: opacity .3s; }
+.foot .route svg { color: var(--paper-lit); }
+/* What is being done, then the way in. */
+.curtain .tag { border: 0; padding: 0; background: none; color: var(--paper-lit); font: 600 clamp(16px, 1.900vh, 40px)/1.3 var(--type); text-align: center; transition: opacity .25s; }
+.curtain .tag:not(:disabled) {
+  cursor: pointer; background: var(--red); font-size: clamp(20px, 2.500vh, 52px); padding: .6em 2em .66em; animation: arrive .5s var(--soft);
   clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
-  transition: background .2s, color .2s, opacity .25s, transform .35s var(--soft);
 }
-.curtain .tag:not(:disabled) { cursor: pointer; background: var(--red); color: var(--paper-lit); font-weight: 600; font-size: clamp(19px, 2.300vh, 48px); padding: .62em 2em .68em; }
 .curtain .tag:not(:disabled):hover { background: var(--red-deep); }
 .curtain .tag:focus-visible { outline: none; }
-.curtain .tag.gone, .curtain .tag:empty { opacity: 0; transform: translateY(16px); }
+@keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+.ready .route { opacity: 0; }
 
 .bank { position: absolute; top: -1px; height: calc(100% + 2px); width: 420vh; left: 0; transform: translateX(-60vh); will-change: transform; }
 .bank svg { display: block; width: 100%; height: 100%; }
@@ -59,10 +52,7 @@ body { color: var(--ink); font: 500 15px/1.35 var(--type); -webkit-font-smoothin
 .voyage p { font-size: 18px; color: var(--ink-soft); }
 .voyage strong { font-weight: 700; font-size: clamp(38px, 7.2vw, 150px); line-height: 1.04; text-transform: uppercase; letter-spacing: .015em; text-wrap: balance; margin: .06em 0 .28em; min-height: 1.04em; }
 .voyage strong:empty { min-height: 0; }
-.voyage .route { position: relative; width: min(420px, 60vw); height: 34px; }
-.voyage .route::before { content: ''; position: absolute; left: 0; right: 0; top: 16px; height: 3px; background: radial-gradient(circle, var(--ink) 1.5px, #0000 1.8px) 0 0 / 12px 3px repeat-x; opacity: .55; }
-.voyage .route svg { position: absolute; width: 34px; height: 34px; top: 0; left: -17px; rotate: 90deg; color: var(--red); translate: calc(var(--progress) * min(420px, 60vw)); transition: translate .9s var(--soft); }
 
 @media (prefers-reduced-motion: reduce) {
-  .mural i, .curtain .tag, .voyage .route svg { transition: none; animation: none; }
+  .scene *, .curtain .tag, .route svg { transition: none !important; animation: none !important; }
 }

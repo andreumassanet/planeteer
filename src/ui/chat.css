@@ -1,0 +1,58 @@
+/* Strips of paper glued one under the other, over the round chart; in the hangar, beside the order form. */
+.chat { position: absolute; left: calc(clamp(20px, 2.6vw, 64px) + 392px + 26px); bottom: 26px; width: 380px; display: grid; gap: 7px; z-index: 3; pointer-events: none !important; zoom: var(--grow, 1); transition: opacity .25s; }
+.chat.flying { left: 26px; bottom: 262px; }
+/* A small compass leaves more room. */
+.hud:has(.round [hidden]) ~ .chat.flying { bottom: 174px; }
+.chat.away { opacity: 0; }
+.chat.typing { pointer-events: auto !important; }
+.log { list-style: none; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-height: 196px; overflow: hidden; justify-content: flex-end; }
+.log li { flex: none; max-width: 100%; padding: 4px 12px 5px 9px; background: var(--paper-lit); line-height: 1.3; font-weight: 400; overflow-wrap: anywhere; animation: glue .42s var(--soft); transition: opacity .7s; }
+@keyframes glue { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.log li.old { opacity: 0; }
+.log .note { background: var(--ink); color: var(--paper-lit); padding-left: 12px; font-weight: 500; }
+#ui .who { display: inline; font-weight: 700; margin-right: 7px; }
+.who .icon { display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; color: var(--accent); stroke: var(--ink); stroke-width: 1.6; paint-order: stroke; }
+#ui .who[title]:hover { color: var(--red-deep); text-decoration: line-through; }
+.log time { display: none; margin-left: 8px; font-size: 13px; color: var(--ink-soft); }
+.typing .log { max-height: 170px; overflow: hidden auto; justify-content: flex-start; scrollbar-width: thin; scrollbar-color: var(--paper-lit) #0000; }
+.typing.flying .log { max-height: min(290px, calc(100vh / var(--grow, 1) - 485px)); }
+.typing .log li { opacity: 1; animation: none; transition-duration: .15s; }
+.typing .log time:not(:empty) { display: inline; }
+.saying { display: none; align-items: center; gap: 9px; height: 44px; padding: 0 13px 1px; background: var(--paper-lit); box-shadow: inset 0 0 0 2px var(--ink); cursor: text; }
+.typing .saying { display: flex; }
+.saying b { flex: none; font-weight: 700; }
+#ui .saying input { flex: 1; min-width: 0; border: 0; background: none; outline: none; box-shadow: none; padding: 0; font-size: 16px; font-weight: 500; user-select: text; }
+.saying input::placeholder { color: var(--ink-soft); font-weight: 400; opacity: 1; }
+.saying output { font-size: 13px; color: var(--red-deep); font-variant-numeric: tabular-nums; }
+
+/* Who is in the sky, while the key is held. */
+.pilots { position: absolute; left: 50%; top: 6vh; width: 640px; z-index: 4; pointer-events: none !important; zoom: var(--fit, 1); opacity: 0; visibility: hidden; transform: translate(-50%, -14px); transition: opacity .14s, transform .2s var(--soft), visibility 0s .14s; }
+.pilots.shown { opacity: 1; visibility: visible; transform: translate(-50%); transition: opacity .1s, transform .25s var(--soft); }
+.pilots.shown.free { pointer-events: auto !important; }
+/* In the hangar, in the middle of what the order form leaves free. */
+.pilots.ashore { left: calc(50% + 14vw); top: 84px; }
+.pilots.wide { width: 1000px; }
+.pilots.ashore.wide { width: 760px; }
+.pilots.ashore .two { display: block; max-height: 460px; overflow: auto; }
+.pilots .leaf { padding: 20px 28px 20px; }
+.pilots header { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 3px solid var(--ink); padding-bottom: 7px; }
+.pilots h2 { font-size: 27px; }
+.state { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.state::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--teal); }
+.state.connecting::before { background: var(--gold); animation: seek .7s ease-in-out infinite alternate; }
+.state.away::before { background: none; box-shadow: inset 0 0 0 2px var(--ink-soft); }
+@keyframes seek { to { scale: .55; } }
+.pilots ol { list-style: none; padding: 0; }
+.pilots ol.two { display: grid; grid-template: repeat(12, auto) / 1fr 1fr; grid-auto-flow: column; column-gap: 34px; }
+.pilots li { display: grid; grid-template-columns: 54px fit-content(230px) minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; height: 41px; border-bottom: 1px solid var(--rule); }
+.pilots li i svg { display: block; width: 54px; height: 30px; }
+.pilots li b { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pilots li > span { text-align: right; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pilots em { font-style: normal; min-width: 74px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pilots .self em { grid-column: 4 / 6; justify-self: end; min-width: 0; padding: 1px 9px 2px; background: var(--red); color: var(--paper-lit); font-size: 14px; }
+.pilots li .quiet { display: none; justify-content: flex-end; width: 44px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.pilots.free li .quiet { display: flex; }
+.pilots .muted :is(b, i) { opacity: .45; }
+.pilots .two li { height: 38px; column-gap: 9px; }
+.pilots .word { padding-top: 12px; font-size: 15px; color: var(--ink-soft); }
+@media (prefers-reduced-motion: reduce) { .log li, .state::before, .cap.waiting b { animation: none !important; } }

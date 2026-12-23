@@ -19,17 +19,19 @@
 .dial span { font-size: 12px; font-weight: 500; }
 
 /* Set as on a poster, in paper with an ink shadow, wiped on from the left. */
-.title { position: absolute; left: clamp(28px, 3.2vw, 90px); top: clamp(24px, 4.6vh, 80px); max-width: 78vw; color: var(--paper-lit); opacity: 0; clip-path: inset(-10% 100% -20% -2%); }
+.title { position: absolute; left: clamp(28px, 3.2vw, 90px); top: clamp(24px, 4.6vh, 80px); max-width: 56vw; color: var(--paper-lit); opacity: 0; clip-path: inset(-10% 100% -20% -2%); }
 .title strong { display: block; font-weight: 700; font-size: clamp(38px, 5.2vw, 168px); line-height: .98; letter-spacing: .012em; text-transform: uppercase; text-wrap: balance; --s: clamp(1px, .11vw, 4px);
   text-shadow: var(--s) var(--s) 0 var(--ink), calc(var(--s) * 2) calc(var(--s) * 2) 0 var(--ink), calc(var(--s) * 3) calc(var(--s) * 3) 0 var(--ink); }
 .title strong.long { font-size: clamp(32px, 3.9vw, 126px); }
 .title span { display: inline-block; margin-top: clamp(10px, 1.1vw, 30px); padding: .16em .8em .22em; background: var(--red); font-size: clamp(17px, 1.35vw, 44px); font-weight: 600; line-height: 1.3; }
 .title.shown { opacity: 1; clip-path: inset(-10% -4% -20% -2%); transition: clip-path .85s var(--soft); }
+/* The list of pilots stands where the name does. */
+.hud:has(~ .pilots.shown) .title { opacity: 0; transition: opacity .15s; }
 .title.shown.gone { opacity: 0; translate: 0 -14px; transition: opacity .6s, translate .6s ease-in; }
 
-.pilot { position: absolute; left: 0; top: 0; will-change: transform; display: flex; gap: 7px; align-items: baseline; white-space: nowrap; background: var(--paper-lit); color: var(--ink); padding: 2px 9px 3px; font-size: 15px; line-height: 1.25; }
+.pilot { position: absolute; left: 0; top: 0; will-change: transform; display: flex; gap: 7px; align-items: baseline; white-space: nowrap; background: var(--paper-lit); color: var(--ink); padding: .13em .6em .2em; font-size: calc(15px * var(--grow, 1)); line-height: 1.25; }
 .pilot b { font-weight: 600; }
-.pilot small { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.pilot small { font-size: .87em; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
 .pilot::after { content: ''; position: absolute; left: calc(50% - 5px); top: 100%; border: 5px solid #0000; border-top-color: var(--paper-lit); border-bottom: 0; }
 
 .hint { pointer-events: none !important; position: absolute; left: 50%; bottom: 30px; opacity: 0; transform: translate(-50%, 24px); transition: opacity .5s, transform .5s var(--soft); background: var(--paper-lit); padding: 10px 20px 11px; filter: drop-shadow(0 4px 0 #17264d47); max-width: calc(100vw / var(--grow, 1) - 570px); zoom: var(--grow, 1); }
@@ -37,20 +39,18 @@
 .hint:empty { display: none; }
 .keyline { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
 .keyline span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-.keyline kbd + kbd { margin-right: 3px; }
-@media (max-width: 1420px) { .hint { padding-inline: 14px; } .keyline { gap: 6px 11px; font-size: 14px; } .keyline kbd { min-width: 20px; padding-inline: 5px; } }
-kbd { font: 600 13px/1 var(--type); min-width: 22px; padding: 4px 6px 5px; text-align: center; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink); margin-right: 3px; }
+.keyline .cap { --u: 26px; }
+.keyline span > b:first-child:not(.cap b) { font-weight: 700; }
+@media (max-width: 1420px) { .hint { padding-inline: 14px; } .keyline { gap: 6px 11px; font-size: 14px; } .keyline .cap { --u: 24px; } }
 
-/* Top right: who is in the sky, and the ways out. */
-.corner { position: absolute; right: 26px; top: 24px; display: flex; align-items: center; gap: 8px; z-index: 2; zoom: var(--grow, 1); transition: opacity .4s; }
+/* Top right: buttons in the hangar, and in flight a word on the keys that goes away. */
+.corner { position: absolute; right: 26px; top: 24px; display: flex; z-index: 2; zoom: var(--grow, 1); filter: drop-shadow(0 3px 0 #17264d47); transition: opacity .5s, translate .5s var(--soft); }
 .corner.bare { opacity: 0; pointer-events: none !important; }
-.corner .sky { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px 1px 11px; background: var(--paper-lit); font-weight: 500; filter: drop-shadow(0 3px 0 #17264d47); }
-.corner .sky .icon { width: 17px; height: 17px; color: var(--red); }
-.corner .sky.away .icon { color: var(--ink-soft); }
-.corner nav { display: flex; filter: drop-shadow(0 3px 0 #17264d47); transition: opacity .4s; }
-#ui .corner nav button { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; background: var(--paper-lit); font-weight: 500; transition: background .15s, color .15s; }
-#ui .corner nav button + button { border-left: 1px solid var(--rule); }
-#ui .corner nav button:hover { background: var(--ink); color: var(--paper-lit); }
-.corner.flying nav button span { display: none; }
-.corner.flying.idle nav { opacity: 0; }
-.corner.flying.idle:focus-within nav { opacity: 1; }
+#ui .corner button { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; background: var(--paper-lit); font-weight: 500; transition: background .15s, color .15s; }
+#ui .corner button + button { border-left: 1px solid var(--rule); }
+#ui .corner button:hover { background: var(--ink); color: var(--paper-lit); }
+.corner .by, .corner.flying .icon { display: none; }
+.corner.flying .by { display: block; }
+.corner .cap { --u: 25px; }
+#ui .corner.flying button { gap: 7px; padding: 0 11px; }
+.corner.flying.idle { opacity: 0; translate: 0 -8px; pointer-events: none !important; }

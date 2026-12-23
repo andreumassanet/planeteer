@@ -1,54 +1,65 @@
-/** The page of the settings where the keys are: a drawing of the board and a line for each thing they do. */
+/** The page of the settings where the keys are: a hand of keycaps on either side, and one for each thing besides. */
 import type { Game } from '../game.ts';
 import { type Action, ACTIONS, defaultKeys, type Keys } from '../plane/controls.ts';
-import { h, svg } from './dom.ts';
-import { choice, row } from './widgets.ts';
+import { COLOURS, decodeLook } from '../plane/look.ts';
+import { h } from './dom.ts';
+import { motion } from './plate.ts';
+import { choice, field, slider, type Scale } from './widgets.ts';
 import { keyName, onPrinted } from './words.ts';
 
 const NAMES: Record<Action, string> = {
   faster: 'Faster', slower: 'Slower', left: 'Turn left', right: 'Turn right', noseUp: 'Pull back', noseDown: 'Push forward', rollLeft: 'Roll left', rollRight: 'Roll right',
-  boost: 'Boost', view: 'Cockpit view', map: 'Map', photo: 'Photo', hide: 'Hide everything', home: 'Back to the hangar',
+  boost: 'Boost', view: 'Cockpit', hide: 'Hide it all', map: 'Map', photo: 'Photo', home: 'To the hangar', chat: 'Chat', pilots: 'Pilots online',
 };
-const HANDS: Partial<Record<Action, string>> = { faster: 'one', slower: 'one', left: 'one', right: 'one', boost: 'one', noseUp: 'two', noseDown: 'two', rollLeft: 'two', rollRight: 'two' };
-const ORDER: Action[] = ['faster', 'slower', 'left', 'right', 'boost', 'view', 'hide', 'noseDown', 'noseUp', 'rollLeft', 'rollRight', 'map', 'photo', 'home'];
-
-/** Rows of [code, wide], from where each row starts; a unit is a key. */
-const BOARD: [number, [string, number][]][] = [
-  [0, [['Tab', 1.5], ...'QWERTYUIOP'.split('').map((k): [string, number] => [`Key${k}`, 1]), ['BracketLeft', 1], ['BracketRight', 1]]],
-  [0, [['CapsLock', 1.8], ...'ASDFGHJKL'.split('').map((k): [string, number] => [`Key${k}`, 1]), ['Semicolon', 1], ['Quote', 1]]],
-  [0, [['ShiftLeft', 2.3], ...'ZXCVBNM'.split('').map((k): [string, number] => [`Key${k}`, 1]), ['Comma', 1], ['Period', 1], ['Slash', 1], ['ShiftRight', 1.2]]],
+const HANDS: [string, string, [up: Action, left: Action, down: Action, right: Action]][] = [
+  ['one', 'Left hand', ['faster', 'left', 'slower', 'right']], ['two', 'Right hand', ['noseDown', 'rollLeft', 'noseUp', 'rollRight']],
 ];
-const PAD = [['Numpad7', 'Numpad8', 'Numpad9'], ['Numpad4', 'Numpad5', 'Numpad6'], ['Numpad1', 'Numpad2', 'Numpad3']];
+const SIDES = ['up', 'left', 'down', 'right'];
+const REST: Action[] = ['boost', 'map', 'chat', 'view', 'photo', 'pilots', 'hide', 'home'];
+/** From a third to two and a half times, one near the middle. */
+const HAND: Scale = { value: at => 0.3 * (2.5 / 0.3) ** at, at: v => Math.log(v / 0.3) / Math.log(2.5 / 0.3), say: v => `${v.toFixed(1)}×` };
 
-export function createKeys(game: Game): { element: HTMLElement; /** True while a key is awaited: it takes the next one. */ take(e: KeyboardEvent): boolean; rest(): void } {
-  const { settings, sound } = game, plate = h('div', { class: 'board' }), lines = h('div', { class: 'actions' }), said = h('p', { class: 'word', 'aria-live': 'polite' });
-  let waiting: { action: Action; slot: number } | null = null;
+export function createKeys(game: Game): { element: HTMLElement; /** Every key that goes down here; true if one was awaited, and this is it. */ take(e: KeyboardEvent): boolean; rest(): void } {
+  const { settings, sound } = game, said = h('p', { class: 'word', 'aria-live': 'polite' });
+  const caps: { action: Action; slot: number; element: HTMLElement; face: HTMLElement }[] = [];
+  let waiting: { action: Action; slot: number } | null = null, frame = -1;
 
-  const nose = choice('Nose', [{ value: 0, label: 'Pull back to climb' }, { value: 1, label: 'Push forward to climb' }], v => { sound.ui('press'); settings.change({ invert: v === 1 }); });
-  const element = h('div', { class: 'page' }, plate, lines, said, row('Nose', nose.element),
-    h('button', { type: 'button', class: 'quiet', onclick: () => { waiting = null; sound.ui('press'); said.textContent = 'The keys are as they came.'; settings.change({ keys: defaultKeys(), invert: false }); } }, 'Put the keys back as they came'));
+  /** A cap that is pressed to give it another key. */
+  function cap(action: Action, slot: number, kind = ''): HTMLElement {
+    const face = h('b'), element = h('button', { type: 'button', class: `cap ${kind}`, onclick: () => {
+      const on = waiting?.action === action && waiting.slot === slot;
+      waiting = on ? null : { action, slot }; sound.ui('move');
+      said.textContent = on ? '' : `Press the key for “${NAMES[action]}”. Esc leaves it as it is, Delete takes it off.`; draw();
+    } }, face);
+    caps.push({ action, slot, element, face });
+    return element;
+  }
+  const pictures = new Map<Action, HTMLElement>();
+  const hand = ([kind, title, actions]: typeof HANDS[number]): HTMLElement => h('section', { class: `hand ${kind}`, 'aria-label': title }, h('h3', {}, title),
+    actions.flatMap((action, i) => { const picture = h('i'); pictures.set(action, picture); return [h('div', { class: `does ${SIDES[i]}` }, picture, h('span', {}, NAMES[action]), cap(action, 1, 'small')), h('div', { class: `at ${SIDES[i]}` }, cap(action, 0, `large ${kind === 'one' ? 'ink' : 'red'}`))]; }));
+
+  const change = (patch: Parameters<typeof settings.change>[0]): void => { sound.ui('press'); settings.change(patch); };
+  const climb = choice('To climb', [{ value: 0, label: 'Pull back' }, { value: 1, label: 'Push forward' }], v => change({ invert: v === 1 }));
+  const mouse = slider('Mouse', v => settings.change({ mouse: Math.round(v * 100) / 100 }), () => sound.ui('press'), HAND);
+  const look = choice('Mouse up', [{ value: 0, label: 'Looks up' }, { value: 1, label: 'Looks down' }], v => change({ flip: v === 1 }));
+  const element = h('div', { class: 'page keys' }, h('div', { class: 'hands' }, HANDS.map(hand)),
+    h('div', { class: 'rest' }, REST.map(action => h('div', {}, cap(action, 0), h('span', {}, NAMES[action], action === 'home' || action === 'pilots' ? h('small', {}, 'held') : null), cap(action, 1, 'small'))), h('div', {}, h('kbd', { class: 'cap long fixed' }, h('b', {}, 'Esc')), h('span', {}, 'Menu'))),
+    h('div', { class: 'fields' }, field('To climb', climb.element), field('Mouse', mouse.element), field('Mouse up', look.element)),
+    h('div', { class: 'foot' }, h('button', { type: 'button', class: 'quiet', onclick: () => { waiting = null; change({ keys: defaultKeys(), invert: false, mouse: 1, flip: false }); said.textContent = 'Everything here is as it came.'; } }, 'Put it all back as it came'), said));
 
   function draw(): void {
-    const { keys } = settings.value, doing = new Map<string, Action>(), U = 46, G = 4;
-    for (const action of ORDER) for (const code of keys[action]) doing.set(code, action);
-    const cap = (code: string, x: number, y: number, w: number): string => {
-      const action = doing.get(code), kind = action ? HANDS[action] ?? 'other' : '', wide = w * U - G;
-      return `<g class="cap ${kind}" data-code="${code}"><rect x="${x * U}" y="${y * (U - 6)}" width="${wide}" height="${U - 6 - G}"/><text x="${x * U + wide / 2}" y="${y * (U - 6) + 23.500}">${keyName(code).replace('Num ', '').replace('Right ', '').replace('<', '&lt;')}</text></g>`;
-    };
-    let out = '';
-    BOARD.forEach(([start, keysOf], j) => { let x = start; for (const [code, w] of keysOf) { out += cap(code, x, j, w); x += w; } });
-    PAD.forEach((line, j) => line.forEach((code, i) => { out += cap(code, 14 + i, j, 1); }));
-    plate.replaceChildren(svg(out, `0 0 ${17 * U - G} ${3 * (U - 6) - G}`));
-    const at = [...lines.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement);
-    lines.replaceChildren(...ORDER.map(action => h('div', { class: `action ${HANDS[action] ?? 'other'}`, onpointerenter: () => light(action, true), onpointerleave: () => light(action, false) }, h('span', {}, NAMES[action]),
-      [0, 1].map(slot => {
-        const code = keys[action][slot], on = waiting?.action === action && waiting.slot === slot;
-        return h('button', { type: 'button', class: `key${on ? ' waiting' : ''}${code ? '' : ' empty'}`, 'aria-label': `${NAMES[action]}, key ${slot + 1}: ${keyName(code) || 'none'}`, onclick: () => { waiting = on ? null : { action, slot }; sound.ui('move'); said.textContent = on ? '' : `Press the key for “${NAMES[action]}”. Esc leaves it, Delete clears it.`; draw(); } }, on ? 'Press…' : keyName(code) || '+');
-      }))));
-    if (at >= 0) lines.querySelectorAll('button')[at]?.focus({ preventScroll: true });
-    nose.set(settings.value.invert ? 1 : 0);
+    const { keys, invert, flip, mouse: speed, look: dress } = settings.value, plane = decodeLook(dress);
+    for (const { action, slot, element: key, face } of caps) {
+      const code = keys[action][slot], on = waiting?.action === action && waiting.slot === slot, text = on ? '…' : keyName(code) || (slot ? '+' : '–');
+      if (face.textContent !== text) face.textContent = text;
+      key.classList.toggle('long', text.length > 1); key.classList.toggle('empty', !code && !on); key.classList.toggle('waiting', on);
+      key.dataset['code'] = code ?? ''; key.setAttribute('aria-label', `${NAMES[action]}, ${slot ? 'second' : 'first'} key: ${keyName(code) || 'none'}`);
+    }
+    // Drawn with the pilot's own plane, in its own colours.
+    ['--body', '--wing', '--accent'].forEach((name, i) => element.style.setProperty(name, COLOURS[plane.colours[i]!]!.hex));
+    if (plane.frame !== frame) { frame = plane.frame; for (const [action, picture] of pictures) picture.replaceChildren(motion(action, frame)); }
+    climb.set(invert ? 1 : 0); look.set(flip ? 1 : 0); mouse.set(speed);
   }
-  const light = (action: Action, on: boolean): void => { for (const code of settings.value.keys[action]) plate.querySelector(`[data-code="${code}"]`)?.classList.toggle('lit', on); };
 
   /** A key can do one thing: the one that had it takes the key this one leaves. */
   function bind(action: Action, slot: number, code: string | null): void {
@@ -64,11 +75,15 @@ export function createKeys(game: Game): { element: HTMLElement; /** True while a
     if (code) keys[action][Math.min(slot, keys[action].length)] = code; else keys[action].splice(slot, 1);
     settings.change({ keys });
   }
+  /** The caps go down with the keys under the fingers. */
+  const sink = (code: string, on: boolean): void => { for (const { element: key } of caps) if (key.dataset['code'] === code) key.classList.toggle('down', on); };
+  addEventListener('keyup', e => sink(e.code, false));
+  addEventListener('blur', () => { for (const { element: key } of caps) key.classList.remove('down'); });
   settings.on(draw); onPrinted(draw);
   return {
     element,
     take(e) {
-      if (!waiting) return false;
+      if (!waiting) { if (e.code) sink(e.code, true); return false; }
       if (/^(Meta|OS|ContextMenu|F\d+$)/.test(e.code) || !e.code) return false;
       e.preventDefault(); e.stopImmediatePropagation();
       if (e.repeat) return true;

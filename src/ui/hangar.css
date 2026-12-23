@@ -47,7 +47,7 @@
 #ui .write { width: 100%; height: 36px; border: 0; border-bottom: 2px solid var(--ink); background: var(--paper); padding: 0 8px; font-weight: 500; font-size: 16px; user-select: text; }
 #ui .write:hover { background: var(--paper-shade); }
 #ui .write:focus { outline: none; background: #fff; box-shadow: inset 0 -2px 0 var(--red); }
-#ui .mark { width: 78px; font-weight: 700; letter-spacing: .06em; }
+#ui .mark { font-weight: 700; letter-spacing: .08em; }
 #ui .fly {
   display: flex; align-items: center; justify-content: center; gap: 14px; height: 66px; background: var(--red); color: var(--paper-lit); font-weight: 700; font-size: 30px; letter-spacing: .1em; text-transform: uppercase; margin-top: 2px;
   clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); transition: background .15s;
@@ -57,4 +57,28 @@
 #ui .fly:hover .icon { translate: 9px; }
 #ui .fly:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--gold); }
 #ui .fly:active { background: #8f2617; }
+
+/* The pilot's label, on a string from the plane. */
+.nametag { position: absolute; inset: 0; pointer-events: none !important; transition: opacity .35s, visibility 0s; }
+.nametag.away { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.nametag .string { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hung { position: absolute; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 4px 0 #17264d47); }
+.nametag label {
+  zoom: var(--grow, 1); translate: 0 -50%; display: flex; align-items: center; gap: 13px; height: 58px; padding: 0 18px 0 13px; background: var(--paper-lit); cursor: text; pointer-events: auto; transition: background .15s;
+  clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 calc(100% - 15px), 0 15px);
+}
+.nametag label:hover { background: #fff9ea; }
+.nametag label:focus-within { background: #fff; }
+.nametag .eyelet { position: static; margin: 0; width: 13px; height: 13px; box-shadow: 0 0 0 4px var(--red); flex: none; }
+.pilot-is { display: grid; }
+.pilot-is small { font-size: 13px; font-weight: 500; line-height: 1; color: var(--ink-soft); }
+.room { display: inline-grid; font-size: 23px; font-weight: 700; line-height: 1.2; border-bottom: 2px solid var(--rule); transition: border-color .15s; }
+.nametag label:hover .room { border-color: var(--ink); }
+.nametag label:focus-within .room { border-color: var(--red); }
+.room::after { content: attr(data-name); visibility: hidden; white-space: pre; padding-right: 3px; }
+.room > input, .room::after { grid-area: 1 / 1; min-width: 60px; }
+#ui .room input { width: 100%; border: 0; background: none; padding: 0; outline: none; box-shadow: none; user-select: text; font-weight: 700; line-height: 1.2; }
+.nametag .icon-pen { width: 17px; height: 17px; color: var(--ink-soft); transition: color .15s, translate .2s var(--soft); }
+.nametag label:hover .icon-pen { color: var(--red); translate: 0 -2px; }
+.nametag label:focus-within .icon-pen { color: var(--red); }
 @media (max-height: 760px) { .form .leaf { padding: 14px 24px 18px; } .frames svg { height: 44px; } #ui .fly { height: 54px; font-size: 26px; } .paints .dab { width: 25px; height: 25px; } .form legend { margin-bottom: 3px; } }

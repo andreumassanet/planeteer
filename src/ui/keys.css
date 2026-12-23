@@ -1,0 +1,59 @@
+/* A keycap: a lit top with its letter, the skirt round it, and the side that is in the shade. */
+.cap {
+  --u: 28px; --face: #fffaf0; --side: #dcc59d; --base: #ab96a6; --mark: var(--ink);
+  display: inline-grid; flex: none; min-width: var(--u); height: var(--u); padding: calc(var(--u) * .05) calc(var(--u) * .11) calc(var(--u) * .21); border-radius: calc(var(--u) * .2);
+  background: linear-gradient(var(--side) 0 80%, var(--base) 80%); color: var(--mark); font: 600 calc(var(--u) * .48)/1 var(--type); text-align: center;
+}
+.cap b { display: grid; place-items: center; min-width: 0; padding: 0 0 .1em; border-radius: calc(var(--u) * .13); background: var(--face); font-weight: 600; white-space: nowrap; transition: translate .08s, background .15s; }
+.cap.long b { padding-inline: .5em; font-size: .86em; }
+.cap.large { --u: 58px; }
+.cap.small { --u: 27px; }
+.cap.ink { --face: #35497f; --side: #22335f; --base: #131f42; --mark: var(--paper-lit); }
+.cap.red { --face: #e95a3f; --side: #bf3520; --base: #85264a; --mark: var(--paper-lit); }
+.cap.large b { font-size: .92em; }
+.cap.large.long b { font-size: .62em; }
+#ui button.cap:hover { --face: #fff; --side: #e9cf9f; }
+#ui button.cap.ink:hover { --face: #47609f; --side: #22335f; }
+#ui button.cap.red:hover { --face: #f4735a; --side: #bf3520; }
+#ui button.cap.down b, #ui button.cap:active b { translate: 0 calc(var(--u) * .1); }
+#ui button.cap.waiting { --face: #ffc45e; --side: #e08f22; --base: #a5552c; --mark: var(--ink); }
+#ui button.cap.waiting b { animation: await 1s ease-in-out infinite alternate; }
+@keyframes await { to { background: #ffe0a0; } }
+/* Where a second key could be. */
+#ui button.cap.empty { background: none; box-shadow: inset 0 0 0 1.5px var(--rule); padding: 0; color: var(--ink-soft); opacity: .4; transition: opacity .15s; }
+#ui button.cap.empty b { background: none; }
+#ui :is(.does, .rest > div):hover button.cap.empty, #ui button.cap.empty:focus-visible { opacity: 1; }
+#ui button.cap.empty:hover { box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }
+
+.page.keys { gap: 22px; }
+.hands { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.hand {
+  position: relative; display: grid; grid-template: 'a up up up b' 38px '. . u . .' auto 'lt l d r rt' auto 'c dn dn dn e' 38px / 1fr auto auto auto 1fr; gap: 6px; place-items: center; padding: 10px 14px; background: var(--paper);
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+}
+.hand h3 { position: absolute; bottom: 16px; font-size: 15px; font-weight: 600; color: var(--ink-soft); }
+.hand.one h3 { left: 18px; } .hand.two h3 { right: 18px; }
+.at.up { grid-area: u; } .at.left { grid-area: l; } .at.down { grid-area: d; } .at.right { grid-area: r; }
+.does { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; font-weight: 500; font-size: 15px; line-height: 1; }
+.does.up { grid-area: up; } .does.down { grid-area: dn; }
+.does.left { grid-area: 2 / 1 / 4 / 2; } .does.right { grid-area: 2 / 5 / 4 / 6; }
+.does:is(.left, .right) { flex-direction: column; gap: 7px; }
+.motion { display: block; width: 56px; height: 41px; }
+.does:is(.up, .down) .motion { width: 50px; height: 37px; }
+.rest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 30px; }
+.rest > div { display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: 11px; font-weight: 500; line-height: 1.1; }
+.rest .cap { --u: 35px; }
+.rest .cap.small { --u: 27px; }
+.rest .cap:first-child { justify-self: start; }
+.rest small { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+.rest .fixed { opacity: .75; }
+.fields { display: grid; grid-template-columns: auto 1fr auto; gap: 26px; align-items: end; border-top: 1px solid var(--rule); padding-top: 14px; }
+.field > span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.field .boxes span { padding: 5px 13px 6px; }
+.field .slider { grid-template-columns: 1fr 34px; gap: 12px; }
+.field .slider > span { display: none; }
+.field .slider input { height: 30px; }
+/* On the line of the sheet's own buttons. */
+.keys .foot { position: absolute; left: 38px; right: 250px; bottom: 24px; height: 43px; display: flex; align-items: center; gap: 22px; }
+.keys .word { line-height: 1.25; }
+.keys .quiet { flex: none; padding: 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }

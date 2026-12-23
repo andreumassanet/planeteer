@@ -6,7 +6,7 @@ import { choice } from './widgets.ts';
 import { placeUnder, plain } from './words.ts';
 
 const LONG = 2400, SHORT = 1600;
-export interface Photo { element: HTMLElement; open: boolean; take(): Promise<void>; hide(): void; key(e: KeyboardEvent): boolean }
+export interface Photo { element: HTMLElement; open: boolean; /** The picture is being taken. */ readonly busy: boolean; take(): Promise<void>; hide(): void; key(e: KeyboardEvent): boolean }
 
 export function createPhoto(game: Game): Photo {
   const { sound } = game, flash = h('div', { class: 'flash' }), poster = h('div', { class: 'print' }), word = h('p', { class: 'word', 'aria-live': 'polite' });
@@ -53,6 +53,7 @@ export function createPhoto(game: Game): Photo {
 
   const api: Photo = {
     element: h('div', { class: 'studio' }, flash, element), open: false,
+    get busy() { return busy; },
     async take() {
       if (busy || api.open) return;
       busy = true;

@@ -1,18 +1,16 @@
-/** What stands before the world: the painted hangar doors, and the cloud a journey goes through. */
+/** What stands before the world: the title picture, and the cloud a journey goes through. */
 import './curtain.css';
 import { calm, h, icon } from './dom.ts';
 
-export type Drop = 'doors' | 'cloud';
 export interface Curtain {
-  /** How far the loading is, 0 to 1. On the doors the note is what is being done; in the cloud, where the journey goes. */
+  /** How far the loading is, 0 to 1, and what is being done, or where the journey goes. */
   progress(value: number, note?: string): void;
-  /** Opens. The first time it waits for a hand on the doors, so that sound may start; `wait: false` opens at once. */
-  lift(options?: { wait?: boolean }): Promise<void>;
-  drop(kind: Drop, title?: string): Promise<void>;
+  /** Opens. The title waits for a hand first, so that sound may start. */
+  lift(): Promise<void>;
+  drop(title?: string): Promise<void>;
 }
 
-const DOOR = '<div class="mural"><i></i><i></i><i></i><i></i><i></i></div>';
-const SLIDE = 1500, ROLL = 1250, HEAVY = 'cubic-bezier(.62, .02, .22, 1)', AIR = 'cubic-bezier(.4, .1, .3, 1)';
+const ROLL = 1250, AIR = 'cubic-bezier(.4, .1, .3, 1)';
 
 /** A cloudbank with a round front and a round back, taller than the window. */
 function bank(lit: string, shade: string, seed: number): HTMLElement {
@@ -28,74 +26,80 @@ function bank(lit: string, shade: string, seed: number): HTMLElement {
   return holder;
 }
 
-export function createCurtain(root: HTMLElement): Curtain {
-  const found = root.querySelector<HTMLElement>('.curtain'), curtain = found ?? h('div', { class: 'curtain' });
-  if (!found) { for (let i = 0; i < 2; i++) { const door = h('div', { class: 'door' }); door.innerHTML = DOOR; curtain.append(door); } root.append(curtain); }
-  const doors = [...curtain.querySelectorAll<HTMLElement>('.door')];
-  const tag = h('button', { class: 'tag', disabled: true, 'aria-live': 'polite' });
-  curtain.append(tag);
-  const banks = [bank('#a9a3c6', '#9c96bd', 7), bank('#ecd2bd', '#dfc0b4', 41), bank('#fdf0d4', '#f8e4c4', 90)];
-  const title = h('strong'), voyage = h('div', { class: 'voyage' }, h('p', {}, 'Flying to'), title, h('div', { class: 'route' }, icon('plane')));
-  let kind: Drop = 'doors', touched = false, value = 0;
-
-  const show = (which: Drop): void => {
-    kind = which;
-    curtain.hidden = false;
-    for (const door of doors) door.hidden = which !== 'doors';
-    tag.hidden = which !== 'doors';
-    if (which === 'cloud') curtain.append(...banks, voyage); else for (const piece of [...banks, voyage]) piece.remove();
+/** The layers of the title answer the hand, each by its depth, until the picture is gone. */
+function deepen(title: HTMLElement): void {
+  let x = 0, y = 0, toX = 0, toY = 0;
+  const move = (e: PointerEvent): void => { toX = (e.clientX / innerWidth) * 2 - 1; toY = (e.clientY / innerHeight) * 2 - 1; };
+  addEventListener('pointermove', move, { passive: true });
+  const step = (): void => {
+    if (!title.isConnected) { removeEventListener('pointermove', move); return; }
+    x += (toX - x) * 0.05; y += (toY - y) * 0.05;
+    title.style.setProperty('--x', x.toFixed(3)); title.style.setProperty('--y', y.toFixed(3));
+    requestAnimationFrame(step);
   };
+  if (!calm()) step();
+}
+
+export function createCurtain(root: HTMLElement): Curtain {
+  const title = root.querySelector<HTMLElement>('.cover')!, tag = title.querySelector<HTMLButtonElement>('.tag')!, foot = title.querySelector<HTMLElement>('.foot')!;
+  const pictures = [...title.querySelectorAll('img')], cloud = h('div', { class: 'curtain', hidden: true });
+  for (const picture of pictures) void picture.decode().catch(() => undefined).then(() => picture.classList.add('here'));
+  deepen(title);
+  const banks = [bank('#a9a3c6', '#9c96bd', 7), bank('#ecd2bd', '#dfc0b4', 41), bank('#fdf0d4', '#f8e4c4', 90)];
+  const where = h('strong'), voyage = h('div', { class: 'voyage' }, h('p', {}, 'Flying to'), where, h('div', { class: 'route' }, icon('plane')));
+  cloud.append(...banks, voyage); root.append(cloud);
+
   const play = (element: HTMLElement, frames: Keyframe[], duration: number, easing: string, delay = 0): Promise<unknown> =>
     element.animate(calm() ? frames.map(({ transform: _, ...rest }) => rest) : frames, { duration: calm() ? 300 : duration, delay: calm() ? 0 : delay, easing, fill: 'both' }).finished.catch(() => undefined);
-  const fade = (away: boolean): Promise<unknown> => play(curtain, [{ opacity: away ? 1 : 0 }, { opacity: away ? 0 : 1 }], 300, 'ease');
+  const fade = (away: boolean): Promise<unknown> => play(cloud, [{ opacity: away ? 1 : 0 }, { opacity: away ? 0 : 1 }], 300, 'ease');
 
-  /** The doors stand still until somebody touches them, once. */
+  /** The picture stands until somebody touches it, once. */
   const hand = (): Promise<void> => new Promise(resolve => {
-    tag.disabled = false; tag.textContent = 'Open the doors';
+    foot.classList.add('ready'); tag.disabled = false; tag.textContent = 'Open the hangar';
     const done = (event: Event): void => {
       if (event instanceof KeyboardEvent && (event.ctrlKey || event.metaKey || event.altKey || /^(Shift|Control|Alt|Meta|Tab|F\d+)/.test(event.key))) return;
       event.preventDefault(); event.stopImmediatePropagation();
-      removeEventListener('keydown', done, true); curtain.removeEventListener('pointerup', done);
+      removeEventListener('keydown', done, true); title.removeEventListener('pointerup', done);
       tag.disabled = true;
       resolve();
     };
-    addEventListener('keydown', done, true); curtain.addEventListener('pointerup', done);
+    addEventListener('keydown', done, true); title.addEventListener('pointerup', done);
   });
+  /** The plane comes out of the picture past the eye, and the picture opens after it. */
+  const leave = async (): Promise<void> => {
+    const [far, name, near, flyer] = ['.far', '.letters', '.near', '.flyer'].map(k => title.querySelector<HTMLElement>(k)!);
+    void play(foot, [{ opacity: 1 }, { opacity: 0 }], 250, 'ease');
+    void play(flyer!, [{ transform: 'none' }, { transform: 'translate(8%, -6%) scale(1.06) rotate(-2deg)', offset: 0.22 }, { transform: 'translate(190%, 40%) scale(3.4) rotate(9deg)' }], 1150, 'cubic-bezier(.5, .05, .6, .9)');
+    void play(name!, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-60%) scale(1.12)', opacity: 0 }], 900, 'cubic-bezier(.5, 0, .7, .6)', 250);
+    void play(near!, [{ transform: 'scale(1.012)' }, { transform: 'translateY(9%) scale(1.5)' }], 1700, 'cubic-bezier(.5, 0, .5, 1)', 250);
+    void play(far!, [{ transform: 'none' }, { transform: 'scale(1.18)' }], 1700, 'cubic-bezier(.5, 0, .5, 1)', 250);
+    await play(title, [{ opacity: 1 }, { opacity: 0 }], 750, 'ease-in-out', 800);
+  };
 
   const curtains: Curtain = {
     progress(next, note) {
-      value = Math.min(Math.max(next, 0), 1);
-      curtain.style.setProperty('--progress', value.toFixed(3));
-      const said = kind === 'doors' ? tag : title;
+      const share = Math.min(Math.max(next, 0), 1).toFixed(3), said = title.isConnected ? tag : where;
+      title.style.setProperty('--progress', share); cloud.style.setProperty('--progress', share);
       if (note !== undefined && said.textContent !== note) said.textContent = note;
     },
-    async lift({ wait = true } = {}) {
-      if (curtain.hidden) return;
-      curtains.progress(1);
-      if (kind === 'doors') {
-        if (wait && !touched && !navigator.userActivation?.hasBeenActive) await hand();
-        touched = true;
-        tag.classList.add('gone');
-        if (calm()) await fade(true);
-        else await Promise.all(doors.map((door, i) => play(door, [{ transform: 'none' }, { transform: `translateX(${i ? 101 : -101}%)` }], SLIDE, HEAVY, 120)));
-      } else {
-        void play(voyage, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-9vw)' }], 420, 'ease-in');
-        if (calm()) await fade(true);
-        else await Promise.all(banks.map((piece, i) => play(piece, [{ transform: 'translateX(-60vh)' }, { transform: 'translateX(-425vh)' }], ROLL + (2 - i) * 260, AIR, 160)));
-      }
-      curtain.hidden = true;
-    },
-    async drop(which, name = '') {
-      show(which);
-      for (const animation of curtain.getAnimations({ subtree: true })) if (!(animation instanceof CSSAnimation) && !(animation instanceof CSSTransition)) animation.cancel();
-      curtains.progress(0);
-      if (which === 'doors') {
-        tag.textContent = ''; tag.classList.remove('gone');
-        if (calm()) await fade(false);
-        else await Promise.all(doors.map((door, i) => play(door, [{ transform: `translateX(${i ? 101 : -101}%)` }, { transform: 'none' }], SLIDE * 0.8, HEAVY)));
+    async lift() {
+      if (title.isConnected) {
+        curtains.progress(1);
+        if (!navigator.userActivation?.hasBeenActive) await hand();
+        await leave(); title.remove();
         return;
       }
-      title.textContent = name;
+      if (cloud.hidden) return;
+      curtains.progress(1);
+      void play(voyage, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-9vw)' }], 420, 'ease-in');
+      if (calm()) await fade(true);
+      else await Promise.all(banks.map((piece, i) => play(piece, [{ transform: 'translateX(-60vh)' }, { transform: 'translateX(-425vh)' }], ROLL + (2 - i) * 260, AIR, 160)));
+      cloud.hidden = true;
+    },
+    async drop(name = '') {
+      cloud.hidden = false;
+      for (const animation of cloud.getAnimations({ subtree: true })) if (!(animation instanceof CSSAnimation) && !(animation instanceof CSSTransition)) animation.cancel();
+      curtains.progress(0); where.textContent = name;
       void play(voyage, [{ opacity: 0, transform: 'translateX(9vw)' }, { opacity: 1, transform: 'none' }], 800, 'cubic-bezier(.2, .8, .3, 1)', 620);
       if (calm()) { await fade(false); return; }
       await Promise.all(banks.map((piece, i) => play(piece, [{ transform: 'translateX(105vw)' }, { transform: 'translateX(-60vh)' }], ROLL + i * 190, AIR)));

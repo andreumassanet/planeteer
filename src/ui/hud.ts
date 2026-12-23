@@ -5,7 +5,8 @@ import { latOf, lonOf } from '../planet/chart.ts';
 import { clamp, h, svg } from './dom.ts';
 import { createMinimap } from './minimap.ts';
 import type { Paper } from './paper.ts';
-import { distance, grouped, heightOf, heightUnit, keyName, KM_A_UNIT, placeAt, speedOf, speedUnit, type Place } from './words.ts';
+import { cap } from './widgets.ts';
+import { distance, grouped, heightOf, heightUnit, KM_A_UNIT, placeAt, speedOf, speedUnit, type Place } from './words.ts';
 
 const FLOWN = 'planeteer-flown', HELD = 5200, APART = 9000, AGAIN = 240000;
 
@@ -40,21 +41,25 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
   const seen = new Map<string, number>();
 
   /** Paper caps for the keys an action has, and what they do. */
-  const pair = (text: string, ...actions: Action[]): HTMLElement => h('span', {}, ...actions.map(a => h('kbd', {}, keyName(game.settings.value.keys[a][0]) || '–')), text);
+  const pair = (text: string, ...actions: Action[]): HTMLElement => h('span', {}, ...actions.map(a => cap(game.settings.value.keys[a][0])), text);
+  /** What the mouse does has no cap. */
+  const hand = (what: string, text: string): HTMLElement => h('span', {}, h('b', {}, what), text);
   const LESSONS = {
     off: () => [pair('hold it to take off', 'faster')],
     air: () => [pair('speed', 'faster', 'slower'), pair('turn', 'left', 'right'), pair('nose', 'noseDown', 'noseUp'), pair('roll', 'rollLeft', 'rollRight'), pair('boost', 'boost')],
-    more: () => [pair('map', 'map'), pair('photo', 'photo'), pair('cockpit', 'view'), pair('hide all this', 'hide')],
+    more: () => [hand('Mouse', 'looks round'), hand('Wheel', 'near and far'), pair('cockpit', 'view'), pair('hide all this', 'hide')],
     land: () => [pair('low over any water, let the engine go and it lands itself', 'slower')],
+    beach: () => [pair('hold it to back off the shore', 'slower')],
     hidden: () => [pair('brings everything back', 'hide')],
     home: () => [pair('hold it to go back to the hangar', 'home')],
   };
-  let moving = 0, lesson: keyof typeof LESSONS | null = null, said: keyof typeof LESSONS | null = null, until = 0;
+  let moving = 0, stuck = 0, lesson: keyof typeof LESSONS | null = null, said: keyof typeof LESSONS | null = null, until = 0;
   /** What the first flight needs, and only while it needs it. */
   function teach(now: number, on: boolean): void {
-    const { afloat, throttle } = game.flight;
+    const { afloat, throttle, speed: pace } = game.flight;
     if (!afloat || throttle > 0.05) moving = now;
-    const next = now < until ? said : !on || flown >= 75 || covered() ? null : afloat ? (flown < 1 || now - moving > 8000 ? 'off' : null) : flown < 35 ? 'air' : flown < 55 ? 'more' : 'land';
+    if (!on || !afloat || throttle < 0.2 || Math.abs(pace) > 4) stuck = now;
+    const next = now < until ? said : on && !covered() && now - stuck > 2500 ? 'beach' : !on || flown >= 75 || covered() ? null : afloat ? (flown < 1 || now - moving > 8000 ? 'off' : null) : flown < 35 ? 'air' : flown < 55 ? 'more' : 'land';
     if (next === lesson) return;
     lesson = next;
     if (next) keys.replaceChildren(h('p', { class: 'keyline' }, LESSONS[next]()));
@@ -64,7 +69,7 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
 
   function announce(place: Place, now: number): void {
     seen.set(place.key, now); shownAt = now; if (place.region) seen.set(`r${place.region}`, now); if (place.country) { seen.set(`c${place.country}`, now); land = place.country; } current = place.key;
-    title.replaceChildren(h('strong', { class: place.title.length > 20 ? 'long' : '' }, place.title), ...(place.under ? [h('span', {}, place.under)] : []));
+    title.replaceChildren(h('strong', { class: place.title.length > 16 ? 'long' : '' }, place.title), ...(place.under ? [h('span', {}, place.under)] : []));
     title.classList.remove('gone'); void title.offsetWidth; title.classList.add('shown');
     clearTimeout(leave);
     leave = window.setTimeout(() => title.classList.add('gone'), HELD);

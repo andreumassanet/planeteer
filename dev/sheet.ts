@@ -22,7 +22,7 @@ const query = new URLSearchParams(location.search), canvas = document.querySelec
 const renderer = new WebGLRenderer({ canvas, antialias: false });
 renderer.outputColorSpace = LinearSRGBColorSpace;
 renderer.autoClear = false;
-const scene = new Scene(), camera = new PerspectiveCamera(35, 1, 0.5, 40000), finish = createFinish(renderer), cast = createCast(renderer), sky = createSky();
+const scene = new Scene(), camera = new PerspectiveCamera(35, 1, 0.5, 40000), finish = createFinish(renderer), cast = createCast(renderer), sky = createSky(renderer);
 const material = solid(), stand = new Group();
 const view = { turn: 35, up: 14, far: 1, aim: 0.42, hour: 'midday', ...Object.fromEntries([...query].map(([k, v]) => [k, Number.isNaN(Number(v)) || v === '' ? v : Number(v)])) } as { turn: number; up: number; far: number; aim: number; hour: string; spin?: number };
 
@@ -51,7 +51,7 @@ scene.add(sky.mesh, floor, stand);
 // The sun and the colours of an hour, by the same clock as the game's; &mood= is a mood's number.
 const CLOCK: Record<string, number> = { dawn: 7, midday: 13.6, evening: 18.9, night: 23.5 }, weather = new Weather();
 const share = new Float32Array(18); share[Number(query.get('mood') ?? 0)] = 1; weather.drift(share, Infinity);
-const HOURS = Object.fromEntries(Object.entries(CLOCK).map(([name, clock]) => [name, () => sky.use(weather.set(clock, 40).light)]));
+const HOURS = Object.fromEntries(Object.entries(CLOCK).map(([name, clock]) => [name, () => { const seen = weather.set(clock, 40); sky.use(seen.light, seen.air); }]));
 let hour = '';
 const resize = (): void => {
   renderer.setSize(innerWidth, innerHeight, false); finish.resize(innerWidth, innerHeight);

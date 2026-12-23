@@ -2,6 +2,7 @@
 // Headless Chrome over CDP, using Node's built-in WebSocket client.
 // node shot.mjs --url URL [--size 1600x900] [--timeout MS] [steps...]
 // Steps, in order: --wait MS | --eval JS (awaits promises) | --shot FILE.png | --log
+//   | --down CODE | --up CODE | --press CODE (real keys: KeyW, Escape, Enter...) | --move X,Y | --click X,Y
 // CHROME_BIN can point to a Chrome or Chromium executable.
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -127,6 +128,18 @@ async function run() {
       const { data } = await send('Page.captureScreenshot', { format: 'png' }, sessionId);
       writeFileSync(file, Buffer.from(data, 'base64'));
       console.log('wrote', file);
+    } else if (argument === '--down' || argument === '--up' || argument === '--press') {
+      const code = args[++i], key = code.replace(/^(Key|Digit)/, '').replace(/^Shift.*/, 'Shift'), one = key.length === 1;
+      const vk = { Escape: 27, Enter: 13, Tab: 9, Space: 32, Shift: 16, Backspace: 8 }[key] ?? key.charCodeAt(0);
+      const event = { code, key: one ? key.toLowerCase() : key, windowsVirtualKeyCode: vk, ...(one ? { text: key.toLowerCase() } : key === 'Enter' ? { text: '\r' } : {}) };
+      if (argument !== '--up') await send('Input.dispatchKeyEvent', { type: event.text ? 'keyDown' : 'rawKeyDown', ...event }, sessionId);
+      if (argument !== '--down') await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event, text: undefined }, sessionId);
+    } else if (argument === '--move' || argument === '--click') {
+      const [x, y] = args[++i].split(',').map(Number), at = { x, y, button: 'left', clickCount: 1 };
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }, sessionId);
+      // A page without a window forgets the focus after a few seconds, and with it the right to the mouse.
+      if (argument === '--click') await send('Page.bringToFront', {}, sessionId);
+      if (argument === '--click') for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...at }, sessionId);
     } else if (argument === '--log') {
       console.log(logs.join('\n'));
       logs.length = 0;

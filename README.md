@@ -17,9 +17,12 @@ The relief, the woods, the fields, the towns and the coasts are the real ones. E
 | `M` | map: click a place to fly there |
 | `P` | print what you see as a poster |
 | `H` | hide everything |
+| `Enter` or `T` | say something to everybody |
+| `Tab`, held | who is in the sky, and where |
+| `Esc` | the menu, and the mouse back |
 | `R`, held | back to the hangar |
 
-Drag with the mouse to look around, wheel to stand back. Every key can be changed in the settings (`Esc`). It needs a computer with a keyboard and WebGL 2.
+The mouse looks around, the wheel stands back. Every key can be changed in the settings. It needs a computer with a keyboard and WebGL 2.
 
 ## Running it
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width">
   <title>planeteer</title>
   <meta name="description" content="A calm game about flying a small seaplane over the real Earth, painted like a 1930s travel poster, with other people in the same sky.">
-  <meta name="theme-color" content="#24699a">
+  <meta name="theme-color" content="#6f5a92">
   <meta property="og:type" content="website">
   <meta property="og:title" content="planeteer">
   <meta property="og:description" content="Fly a small seaplane over the real Earth, painted like a travel poster.">
@@ -16,11 +16,16 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preload" href="/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/title/far.webp" as="image" type="image/webp">
+  <link rel="preload" href="/title/near.webp" as="image" type="image/webp">
   <link rel="stylesheet" href="/src/ui/curtain.css">
 </head>
 <body>
   <canvas></canvas>
-  <div id="ui"><div class="curtain"><div class="door"><div class="mural"><i></i><i></i><i></i><i></i><i></i></div></div><div class="door"><div class="mural"><i></i><i></i><i></i><i></i><i></i></div></div></div></div>
+  <div id="ui"><div class="curtain cover">
+    <div class="scene"><img class="far" src="/title/far.webp" alt=""><div class="letters"></div><img class="near" src="/title/near.webp" alt=""><div class="flyer"><img src="/title/plane.webp" alt=""></div></div>
+    <div class="foot"><div class="route"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.6c1 0 1.6 1.2 1.6 2.7v4.3l8.2 3.2c.5.2.7.5.7 1v1.700l-8.900-1.300-.400 5 3 1.700v1.600L12 20.700l-4.200.800v-1.600l3-1.700-.400-5-8.900 1.300v-1.700c0-.500.200-.800.700-1l8.200-3.200V4.300c0-1.500.600-2.700 1.600-2.700z"/></svg></div><button class="tag" type="button" disabled aria-live="polite">Loading the world</button></div>
+  </div></div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

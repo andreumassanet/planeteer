@@ -4,7 +4,7 @@
  */
 import type { Game, Scene } from '../src/game.ts';
 import { LANDMARKS } from '../src/landmarks/index.ts';
-import type { Peer, Peers } from '../src/net/peers.ts';
+import type { Peer, Peers, Word } from '../src/net/peers.ts';
 import { Atlas } from '../src/planet/atlas.ts';
 import { xOf, zOf } from '../src/planet/chart.ts';
 import { Controls } from '../src/plane/controls.ts';
@@ -26,11 +26,20 @@ const lay = (): void => { canvas.width = innerWidth; canvas.height = innerHeight
 addEventListener('resize', lay); lay();
 
 const others = new Map<number, Peer>();
-['Velvet Puffin', 'Zoë', 'Wandering Albatross', 'Quiet Heron'].slice(0, Number(query.get('here') ?? 3)).forEach((name, i) => {
-  const pose = { x: xOf(lon + [0.4, -0.7, 28, -80][i]!), z: zOf(lat + [0.3, -0.4, 9, 2][i]!), alt: 200, yaw: i * 1.7, pitch: 0, bank: 0, speed: 60, afloat: false };
-  others.set(i + 2, { id: i + 2, name, look: encodeLook(randomLook()), live: i < 2, sample: () => pose });
+const NAMES = ['Velvet Puffin', 'Zoë', 'Wandering Albatross', 'Quiet Heron', 'Mellow Tern', 'Ana', 'Cobalt Gannet', 'WWWWWWWWWWWWWWWWWWWW'], here = Number(query.get('here') ?? 3), pilots = new Map<number, Peer>();
+Array.from({ length: here }, (_, i) => NAMES[i % NAMES.length]!).forEach((name, i) => {
+  const pose = { x: xOf(lon + ([0.4, -0.7, 28, -80][i] ?? i * 13)), z: zOf(lat + ([0.3, -0.4, 9, 2][i] ?? -i * 2.5)), alt: 200, yaw: i * 1.7, pitch: 0, bank: 0, speed: 60, afloat: i === 1 }, peer: Peer = { id: i + 2, name, look: encodeLook(randomLook()), live: i < 2, sample: () => pose };
+  pilots.set(peer.id, peer);
+  // The last one is still in the hangar.
+  if (i < 2 || i < here - 1) others.set(peer.id, peer);
 });
-const peers: Peers = { status: others.size ? 'online' : 'away', id: 1, count: others.size + 1, others, traffic: { sent: 0, sentBytes: 0, received: 0, receivedBytes: 0 }, send() {}, rename() {}, relook() {}, onChange: () => () => {}, close() {} };
+/** Everybody hears; `reply` decides what becomes of our own words. */
+let said: readonly Word[] = [], reply: 'said' | 'hushed' | 'lost' = 'said';
+const listeners = new Set<() => void>(), told = (id: number, text: string, ago = 0): void => { said = [...said, { id, name: pilots.get(id)?.name ?? settings.value.name, look: pilots.get(id)?.look ?? settings.value.look, text, at: performance.now() - ago }]; listeners.forEach(l => l()); };
+const peers: Peers = {
+  status: (query.get('status') as Peers['status'] | null) ?? 'online', id: 1, count: here + 1, others, pilots, get said() { return said; }, traffic: { sent: 0, sentBytes: 0, received: 0, receivedBytes: 0 },
+  async say(text) { await wait(60); if (reply === 'said') told(1, text); return reply; }, home() {}, wake() {}, send() {}, rename() {}, relook() {}, onChange(l) { listeners.add(l); return () => listeners.delete(l); }, close() {},
+};
 const sound = { volumes: { ...settings.value.volumes }, ready: Promise.resolve(), unlock() {}, update() {}, ui() {} } as unknown as Sound;
 let scene: Scene = (query.get('scene') as Scene | null) ?? 'hangar';
 const wait = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms));
@@ -38,11 +47,12 @@ const wait = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms));
 const game: Game = {
   get scene() { return scene; }, inside: false, progress: 1, clock: 14, flight, controls, atlas, landmarks: [...LANDMARKS.values()], peers, settings, sound,
   labels: () => [...others.values()].filter(p => p.live).map((p, i) => ({ id: p.id, name: p.name, x: 0.64 + i * 0.12, y: 0.24 + i * 0.1 + Math.sin(performance.now() / 900 + i) * 0.01, distance: 90 + i * 420 })),
+  tag: () => scene === 'hangar' ? { x: 0.63 + Math.sin(performance.now() / 2600) * 0.05, y: 0.42 } : null,
   fly() { scene = 'leaving'; setTimeout(() => { scene = 'flying'; }, 1200); },
   home() { scene = 'hangar'; },
   async travel(a, b) {
     scene = 'travelling';
-    await curtain.drop('cloud', atlas.around(a, b).sort((p, q) => Math.hypot(p.lat - a, p.lon - b) - Math.hypot(q.lat - a, q.lon - b))[0]?.name ?? '');
+    await curtain.drop(atlas.around(a, b).sort((p, q) => Math.hypot(p.lat - a, p.lon - b) - Math.hypot(q.lat - a, q.lon - b))[0]?.name ?? '');
     flight.place(xOf(b), 210, zOf(a), -0.7);
     for (let i = 0; i <= 5; i++) { curtain.progress(i / 5); await wait(200); }
     scene = 'flying';
@@ -55,5 +65,5 @@ for (const name of ['hangar', 'flying'] as const) { const b = document.createEle
 let last = performance.now();
 const frame = (now: number): void => { requestAnimationFrame(frame); const dt = Math.min((now - last) / 1000, 0.05); last = now; controls.enabled = !ui.open; ui.update(dt); };
 requestAnimationFrame(frame);
-if (query.has('doors')) { for (let i = 0; i <= 5; i++) { curtain.progress(i / 5, 'Unrolling the maps'); await wait(300); } void curtain.lift(); } else void curtain.lift({ wait: false });
-Object.assign(window, { bench: { game, ui, curtain, scene(s: Scene) { scene = s; }, press(code: string, key = code) { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true })); }, at(px: number, py: number) { const c = document.querySelector<HTMLCanvasElement>('.map > canvas')!; for (const type of ['pointerdown', 'pointerup']) { c.setPointerCapture = () => {}; c.dispatchEvent(new PointerEvent(type, { clientX: px, clientY: py, bubbles: true, pointerId: 1 })); } } } });
+if (query.has('doors')) { for (let i = 0; i <= 5; i++) { curtain.progress(i / 5, 'Unrolling the maps'); await wait(300); } void curtain.lift(); } else document.querySelector('.cover')!.remove();
+Object.assign(window, { bench: { game, ui, curtain, told, reply(how: typeof reply) { reply = how; }, scene(s: Scene) { scene = s; }, press(code: string, key = code) { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true })); }, at(px: number, py: number) { const c = document.querySelector<HTMLCanvasElement>('.map > canvas')!; for (const type of ['pointerdown', 'pointerup']) { c.setPointerCapture = () => {}; c.dispatchEvent(new PointerEvent(type, { clientX: px, clientY: py, bubbles: true, pointerId: 1 })); } } } });
