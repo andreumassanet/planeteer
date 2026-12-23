@@ -1,0 +1,79 @@
+/** Flies the plane without a world to look at and checks that it forgives. `node scripts/check-flight.ts` */
+import { across, EDGE_LATITUDE, scaleAt, WORLD, zOf } from '../src/planet/chart.ts';
+import type { Stick } from '../src/plane/controls.ts';
+import { Flight } from '../src/plane/flight.ts';
+
+const STILL: Stick = { pitch: 0, roll: 0, yaw: 0, throttle: 0, boost: false };
+const Z = zOf(40), SEA = (): number => -10;
+type Land = (x: number, z: number) => number;
+let failed = 0;
+function check(what: string, ok: boolean, flight: Flight, more = ''): void {
+  if (!ok) failed++;
+  const { y, speed, pitch, bank, yaw, afloat } = flight;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, ok ? '' : { y, speed, pitch, bank, yaw, afloat, more });
+}
+const make = (land: Land, water: (x: number, z: number) => boolean = (x, z) => land(x, z) < 0.2): Flight => new Flight({ height: land, isWater: water, top: () => 0 });
+function run(flight: Flight, stick: Partial<Stick>, seconds: number, each?: (f: Flight) => void, rate = 60): void {
+  for (let k = 0; k < seconds * rate; k++) { flight.step({ ...STILL, ...stick }, 1 / rate); each?.(flight); }
+}
+const level = (f: Flight): boolean => Math.abs(f.pitch) < 0.06 && Math.abs(f.bank) < 0.06;
+
+const f = make(SEA);
+f.place(1000, 100, Z, 0); run(f, {}, 10);
+check('hands off, it flies level', level(f) && Math.abs(f.y - 100) < 3, f);
+run(f, { roll: 1 }, 0.8); const before = f.yaw; run(f, {}, 0.5);
+check('a bank to the right turns right', f.bank > 0 && f.yaw < before, f);
+run(f, {}, 8); check('and comes back by itself', level(f), f);
+f.place(1000, 400, Z, 0); run(f, { pitch: 1 }, 9); run(f, {}, 9);
+check('out of a loop it finds the horizon', level(f) && f.y > 0, f);
+f.place(1000, 200, Z, 0); run(f, { roll: 1 }, 4); run(f, {}, 6);
+check('out of a roll it finds the horizon', level(f), f);
+f.place(1000, 100, Z, 0); run(f, { pitch: 1, boost: true }, 90);
+check('the sky has a ceiling', f.y < 3400, f);
+
+f.place(1000, 100, Z, 0); run(f, { pitch: -1 }, 8);
+check('a dive into the sea floats', f.y >= f.waterline - 0.1 && f.y < 60, f);
+f.place(1000, 0, Z, 0, true);
+let left = 0; run(f, { throttle: 1 }, 12, g => { if (g.touch === 'leave') left++; });
+check('full throttle leaves the water once', left === 1 && !f.afloat && f.y > f.waterline, f, `${left}`);
+
+/** The throttle back over water at some height over the sea, at a frame rate. */
+for (const [name, high, rate] of [['the sea', -0.5, 60], ['a lake in the Andes', 811, 60], ['a lake at 25 frames a second', 100, 25], ['the sea at 144', -0.5, 144]] as const) {
+  const g = make(() => high, () => true); let splashes = 0;
+  g.place(1000, Math.max(high, 0) + 60, Z, 0); run(g, { throttle: -1 }, 40, h => { if (h.touch === 'splash') splashes++; }, rate);
+  check(`throttle back over ${name}, it lands`, g.afloat && splashes === 1 && Math.abs(g.y - Math.max(high, 0) - g.waterline) < 0.05, g, `${splashes}`);
+}
+
+for (const [name, land] of [
+  ['a ridge at boost', (_x, z) => Math.max(0.5, 600 * Math.exp(-(((z - (Z - 4000)) / 900) ** 2)))],
+  ['a sheer cliff', (_x, z) => Math.max(0.5, Math.min(250, (Z - 1500 - z) * 6))],
+] as [string, Land][]) {
+  const g = make(land); let low = Infinity;
+  g.place(1000, 60, Z, 0); run(g, { boost: name.includes('boost') }, 40, h => { low = Math.min(low, h.y - land(h.x, h.z)); });
+  check(`${name} is flown over`, low > 2 && g.z < Z - 2000, g, `${low}`);
+}
+
+{
+  const beach = make((_x, z) => (z < Z - 200 ? 3 : -5));
+  beach.place(1000, 0, Z, 0, true); run(beach, { throttle: 0.2 }, 60);
+  check('a beach only stops it', Number.isFinite(beach.y) && beach.y < 20, beach);
+}
+{
+  const g = make(SEA); let gone = 0, most = 0;
+  g.place(WORLD - 400, 100, Z, -Math.PI / 2);
+  run(g, {}, 20, h => { gone += h.moved.x; most = Math.max(most, Math.abs(h.moved.x)); }, 47);
+  check('over the date line nothing jumps', g.x < WORLD / 2 && most < 3 && Math.abs(gone / scaleAt(g.z) - across(g.x, WORLD - 400)) < 1, g, `${gone} ${most}`);
+}
+for (const south of [false, true]) {
+  const g = make(SEA), end = zOf(south ? -EDGE_LATITUDE : EDGE_LATITUDE);
+  g.place(1000, 100, end + (south ? -500 : 500), south ? Math.PI : 0); run(g, { boost: true }, 20);
+  check(`the ${south ? 'south' : 'north'} ends quietly`, Math.abs(g.z - end) < 1, g);
+}
+{
+  let broken = false;
+  const g = make(() => (broken ? NaN : -10));
+  g.place(1000, 100, Z, 0.3); run(g, {}, 1); broken = true; run(g, {}, 1); broken = false; run(g, {}, 2);
+  check('ground that is not a number does not break it', Number.isFinite(g.x + g.y + g.z + g.turn.w) && g.y > 50, g);
+}
+console.log(failed ? `${failed} failed` : 'all good');
+process.exit(failed ? 1 : 0);

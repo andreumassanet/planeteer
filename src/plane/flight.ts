@@ -1,0 +1,185 @@
+import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
+import { across, EDGE_LATITUDE, scaleAt, WORLD, wrap, zOf } from '../planet/chart.ts';
+import type { Stick } from './controls.ts';
+
+const { damp, clamp, smoothstep } = MathUtils;
+const SLOW = 30, FAST = 118, BOOST = 250, LIFT = 40, CEILING = 3300, CLEAR = 3.4;
+const LIMIT = zOf(EDGE_LATITUDE);
+
+/** What the plane needs to know of the world under it. */
+export interface Ground {
+  height(x: number, z: number): number;
+  isWater(x: number, z: number): boolean;
+  /** Units that stand on the ground there: roofs, crowns, spires. */
+  top(x: number, z: number): number;
+}
+
+/** A forgiving seaplane: hands off is level, a bank is a turn, the ground lifts it, any water takes it. */
+export class Flight {
+  /** On the chart, in map units. */
+  x = 0;
+  z = 0;
+  /** Units above the sea. */
+  y = 0;
+  readonly turn = new Quaternion();
+  yaw = 0; pitch = 0; bank = 0;
+  speed = 62;
+  /** Where the throttle stands, 0 to 1. */
+  throttle = 0.4;
+  boost = 0;
+  load = 0;
+  afloat = false;
+  /** Set for one frame when the floats meet the water or leave it. */
+  touch: 'none' | 'splash' | 'leave' = 'none';
+  /** Smoothed stick, for the control surfaces. */
+  readonly stick = { pitch: 0, roll: 0, yaw: 0 };
+  /** Height of the centre when the plane sits on the water. */
+  waterline = 2.4;
+  /** Units moved in the last frame, for whatever is left behind in the air. */
+  readonly moved = new Vector3();
+  private readonly nose = new Vector3();
+  private readonly side = new Vector3();
+  private readonly spin = new Quaternion();
+  private readonly euler = new Euler(0, 0, 0, 'YXZ');
+
+  private readonly ground: Ground;
+
+  constructor(ground: Ground) { this.ground = ground; }
+
+  place(x: number, y: number, z: number, yaw: number, afloat = false): void {
+    this.x = wrap(x); this.z = z; this.y = afloat ? this.waterline : y; this.yaw = yaw; this.pitch = this.bank = 0;
+    this.afloat = afloat; this.speed = afloat ? 0 : 62; this.throttle = afloat ? 0 : 0.4; this.boost = 0;
+    this.stick.pitch = this.stick.roll = this.stick.yaw = 0;
+    this.turn.setFromEuler(this.euler.set(0, yaw, 0));
+  }
+
+  forward(out: Vector3): Vector3 { return out.set(0, 0, -1).applyQuaternion(this.turn); }
+
+  /** Thin air carries it faster, so crossing an ocean is a climb away. */
+  private get wind(): number { return 1 + clamp(this.y - 250, 0, CEILING) / 1500; }
+
+  /** Flies a frame, in steps small enough for the ground never to be missed. */
+  step(stick: Stick, dt: number): void {
+    const { x, y, z, yaw } = this, steps = Math.max(Math.ceil(dt * 60 - 0.1), 1);
+    this.touch = 'none';
+    for (let i = 0; i < steps; i++) this.advance(stick, dt / steps);
+    if (!Number.isFinite(this.x + this.y + this.z + this.speed + this.turn.w)) this.place(x, y, z, yaw);
+    const scale = scaleAt(this.z);
+    this.moved.set(across(this.x, x) * scale, this.y - y, (this.z - z) * scale);
+  }
+
+  private advance(stick: Stick, dt: number): void {
+    this.throttle = clamp(this.throttle + stick.throttle * 0.5 * dt, 0, 1);
+    this.boost = damp(this.boost, stick.boost ? 1 : 0, 2.2, dt);
+    for (const k of ['pitch', 'roll', 'yaw'] as const) this.stick[k] = damp(this.stick[k], stick[k], stick[k] ? 3.6 : 5, dt);
+    if (this.afloat) this.taxi(dt); else this.fly(dt);
+    const scale = scaleAt(this.z);
+    this.x = wrap(this.x + (this.nose.x * this.speed * dt) / scale);
+    this.z = clamp(this.z + (this.nose.z * this.speed * dt) / scale, LIMIT, WORLD - LIMIT);
+    this.settle(dt);
+  }
+
+  private fly(dt: number): void {
+    const { stick } = this, inverted = Math.cos(this.bank) < 0;
+    const want = (SLOW + (FAST - SLOW) * this.throttle) * (1 - this.boost) + BOOST * this.boost;
+    this.speed = damp(this.speed, Math.max(want * this.wind - Math.sin(this.pitch) * 26, SLOW * 0.8), 1.1, dt);
+    const grip = clamp(this.speed / 60, 0.7, 1.15);
+
+    // The stick turns the plane about its own axes; let go, and it finds the horizon again.
+    const rollBack = Math.abs(stick.roll) > 0.08 ? 0 : -(inverted ? Math.sign(this.bank) * 1.5 : this.bank * 0.95) * (1 - Math.abs(stick.pitch) * 0.55);
+    const levelling = Math.abs(stick.pitch) > 0.08 ? 0 : -this.pitch * 0.6;
+    this.rotate(this.side.set(0, 0, -1), (stick.roll * 1.65 * grip + stick.yaw * 0.55 * (1 - Math.min(Math.abs(this.bank) / 0.5, 1)) + rollBack) * dt);
+    this.rotate(this.side.set(1, 0, 0), stick.pitch * 0.62 * grip * dt);
+    this.rotate(this.side.set(0, 1, 0), -stick.yaw * 0.34 * dt);
+    this.forward(this.nose);
+    this.world(this.level(), levelling * dt);
+    // A bank is a turn, about the world's own upright.
+    const turning = inverted ? 0 : Math.sin(this.bank) * 0.74 * (62 / Math.max(this.speed / this.wind, 62)) ** 0.4 * Math.cos(this.pitch);
+    this.world(this.side.set(0, 1, 0), -turning * dt);
+    this.load = Math.abs(turning) + Math.abs(stick.pitch) * 0.5 + Math.abs(stick.roll) * 0.2;
+    this.read();
+
+    // Look ahead: a slope lifts the nose long before it would stop it.
+    const need = this.need();
+    if (need > this.pitch) {
+      this.world(this.level(), Math.min((need - this.pitch) * 4.5, 2.6) * dt);
+      if (need > 0.8) this.speed = damp(this.speed, SLOW * 1.2, 1.6, dt);
+      if (Math.abs(this.bank) > 1.1) this.rotate(this.side.set(0, 0, -1), -Math.sign(this.bank) * 1.6 * dt);
+      this.read();
+    }
+    // The air gives out: up there it can only be flown level.
+    const thin = smoothstep(this.y, CEILING - 500, CEILING);
+    this.y += this.nose.y * (this.nose.y > 0 ? 1 - thin : 1) * this.speed * dt;
+    if (thin > 0 && this.pitch > 0) { this.world(this.level(), -this.pitch * 1.6 * thin * dt); this.read(); }
+    // Slow over water with the engine back, it lets itself down.
+    const over = this.y - Math.max(this.ground.height(this.x, this.z), 0);
+    if (over < 160 && this.throttle < 0.25 && stick.pitch < 0.1 && this.ground.isWater(this.x, this.z)) this.y -= (0.25 - this.throttle) * (22 + over * 0.25) * dt;
+  }
+
+  /** The pitch that clears what is coming; negative, and out of the way, over open water. */
+  private need(): number {
+    const reach = Math.max(this.speed * 2.3, 90), flat = Math.max(Math.hypot(this.nose.x, this.nose.z), 0.3);
+    let most = -1.5;
+    for (const share of [0.16, 0.33, 0.55, 0.78, 1]) {
+      const d = reach * share;
+      most = Math.max(most, Math.atan2(this.floor((this.nose.x / flat) * d, (this.nose.z / flat) * d, 2.6) - this.y, d));
+    }
+    return Math.min(most, 1.15);
+  }
+
+  private at(dx: number, dz: number): [number, number] { const s = scaleAt(this.z); return [this.x + dx / s, this.z + dz / s]; }
+  /** The lowest the centre may be over a place, in units off the plane; over land, so many times the clearance. */
+  private floor(dx: number, dz: number, clear = 1): number {
+    const [x, z] = this.at(dx, dz), h = Math.max(this.ground.height(x, z), 0);
+    return this.ground.isWater(x, z) ? h + this.waterline : h + this.ground.top(x, z) + CLEAR * clear;
+  }
+
+  private settle(dt: number): void {
+    const low = this.floor(0, 0);
+    if (this.afloat) {
+      if (this.ground.isWater(this.x, this.z)) { this.y = damp(this.y, low, 12, dt); return; }
+      // Run up on a beach: the shore turns it round rather than breaking it.
+      this.speed = damp(this.speed, 0, 6, dt); this.y = Math.max(this.y, low - CLEAR + this.waterline);
+      const back = this.side.set(-this.nose.x, 0, -this.nose.z).multiplyScalar(36 * dt);
+      [this.x, this.z] = this.at(back.x, back.z);
+      return;
+    }
+    if (this.y > low) return;
+    this.y = low;
+    if (this.ground.isWater(this.x, this.z) && this.pitch < 0.12) { this.afloat = true; this.touch = 'splash'; }
+  }
+
+  private taxi(dt: number): void {
+    const { stick } = this, want = this.throttle * 78 * (1 - this.boost) + 110 * this.boost;
+    this.speed = damp(this.speed, want, want > this.speed ? 0.42 : 0.65, dt);
+    const grip = clamp(this.speed / 9, 0, 1) * (1 - 0.55 * smoothstep(this.speed, 20, 60));
+    this.yaw -= (clamp(stick.yaw + stick.roll, -1, 1) * 0.75 * Math.max(grip, this.throttle > 0.02 ? 0.25 : 0.12)) * dt;
+    const planing = smoothstep(this.speed, 10, 45);
+    this.pitch = damp(this.pitch, 0.05 * planing * (1 - planing * 0.6) * 2 + Math.max(stick.pitch, 0) * 0.09 * planing, 3, dt);
+    this.bank = damp(this.bank, stick.yaw * 0.07 * planing, 3, dt);
+    this.turn.setFromEuler(this.euler.set(this.pitch, this.yaw, -this.bank));
+    this.forward(this.nose); this.nose.y = 0;
+    this.load = 0;
+    if (this.speed > LIFT && (stick.pitch > 0.3 || this.speed > LIFT * 1.45) && stick.pitch > -0.3) {
+      this.afloat = false; this.touch = 'leave'; this.y += 0.4;
+      this.world(this.level(), 0.13);
+      this.read();
+    }
+  }
+
+  /** The level line to the right of the nose: turning about it lifts the nose. */
+  private level(): Vector3 { return this.side.set(-this.nose.z, 0, this.nose.x).normalize(); }
+  private rotate(axis: Vector3, angle: number): void { this.turn.multiply(this.spin.setFromAxisAngle(axis, angle)); }
+  private world(axis: Vector3, angle: number): void { this.turn.premultiply(this.spin.setFromAxisAngle(axis, angle)); }
+  private read(): void {
+    this.turn.normalize();
+    this.forward(this.nose);
+    const up = this.side.set(0, 1, 0).applyQuaternion(this.turn), flat = Math.hypot(this.nose.x, this.nose.z);
+    this.pitch = Math.asin(clamp(this.nose.y, -1, 1));
+    if (flat > 0.02) this.yaw = Math.atan2(-this.nose.x, -this.nose.z);
+    const rx = -this.nose.z / Math.max(flat, 0.02), rz = this.nose.x / Math.max(flat, 0.02);
+    // Bank to the right leans the plane's up towards the level right.
+    const along = up.x * rx + up.z * rz;
+    this.bank = Math.atan2(along, up.y / Math.max(Math.cos(this.pitch), 0.05));
+  }
+}
