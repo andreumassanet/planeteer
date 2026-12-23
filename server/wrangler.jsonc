@@ -1,0 +1,12 @@
+// The sky relay: one Worker and one Durable Object holding every pilot's socket.
+// Deployed apart from the site, which knows it only as `VITE_SKY_URL`.
+{
+  "name": "planeteer-sky",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "durable_objects": {
+    "bindings": [{ "name": "SKY", "class_name": "Sky" }]
+  },
+  // The free plan only runs SQLite-backed objects. Nothing is stored in this one.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sky"] }]
+}
