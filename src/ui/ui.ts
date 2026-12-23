@@ -85,8 +85,10 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       if (is('chat', code)) { e.preventDefault(); chat.show(); }
       else if (is('hide', code)) { hud.hidden = !hud.hidden; hud.say('hidden', hud.hidden ? 3200 : 0); sound.ui('move'); }
       else if (is('home', code)) hold(code);
-    } else if (scene === 'hangar' && (!target || target === document.body || target.matches('input[type=radio]'))) {
-      if (code === 'Enter') hangar.fly(); else if (is('chat', code)) { e.preventDefault(); chat.show(); }
+    } else if (scene === 'hangar') {
+      // Enter belongs to the button it stands on, if there is one.
+      if (code === 'Enter') { if (!target || target === document.body || target.matches('input[type=radio]')) hangar.fly(); }
+      else if (is('chat', code)) { e.preventDefault(); chat.show(); }
     }
   }, { capture: true });
   addEventListener('keyup', e => { if (is('pilots', e.code) && !pinned) pilots.show(false); });
