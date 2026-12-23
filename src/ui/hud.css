@@ -43,14 +43,9 @@
 .keyline span > b:first-child:not(.cap b) { font-weight: 700; }
 @media (max-width: 1420px) { .hint { padding-inline: 14px; } .keyline { gap: 6px 11px; font-size: 14px; } .keyline .cap { --u: 24px; } }
 
-/* Top right: buttons in the hangar, and in flight a word on the keys that goes away. */
-.corner { position: absolute; right: 26px; top: 24px; display: flex; z-index: 2; zoom: var(--grow, 1); filter: drop-shadow(0 3px 0 #17264d47); transition: opacity .5s, translate .5s var(--soft); }
-.corner.bare { opacity: 0; pointer-events: none !important; }
-#ui .corner button { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; background: var(--paper-lit); font-weight: 500; transition: background .15s, color .15s; }
-#ui .corner button + button { border-left: 1px solid var(--rule); }
-#ui .corner button:hover { background: var(--ink); color: var(--paper-lit); }
-.corner .by, .corner.flying .icon { display: none; }
-.corner.flying .by { display: block; }
-.corner .cap { --u: 25px; }
-#ui .corner.flying button { gap: 7px; padding: 0 11px; }
-.corner.flying.idle { opacity: 0; translate: 0 -8px; pointer-events: none !important; }
+/* Top right: the way to everything else. In flight it is a word on the key, and goes away. */
+#ui .corner { position: absolute; right: 26px; top: 24px; display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 15px 0 11px; z-index: 2; zoom: var(--grow, 1); background: var(--paper-lit); font-weight: 600; filter: drop-shadow(0 3px 0 #17264d47); transition: opacity .5s, translate .5s var(--soft), background .15s, color .15s; }
+#ui .corner:hover { background: var(--ink); color: var(--paper-lit); }
+.corner .cap { --u: 26px; }
+#ui .corner.bare { opacity: 0; pointer-events: none !important; }
+#ui .corner.flying.idle { opacity: 0; translate: 0 -8px; pointer-events: none !important; }

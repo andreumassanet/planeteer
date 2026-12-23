@@ -9,9 +9,9 @@ The relief, the woods, the fields, the towns and the coasts are the real ones. E
 | | |
 |---|---|
 | `W` `S` | throttle |
-| `A` `D` | rudder |
+| `A` `D` | turn |
 | `I` `K` or numpad `5` `2` | nose down, nose up |
-| `J` `L` or numpad `1` `3` | roll |
+| `J` `L` or numpad `1` `3` | roll, all the way round if held |
 | `Shift` | boost |
 | `V` | cockpit |
 | `M` | map: click a place to fly there |
@@ -19,6 +19,7 @@ The relief, the woods, the fields, the towns and the coasts are the real ones. E
 | `H` | hide everything |
 | `Enter` or `T` | say something to everybody |
 | `Tab`, held | who is in the sky, and where |
+| `O` | settings |
 | `Esc` | the menu, and the mouse back |
 | `R`, held | back to the hangar |
 

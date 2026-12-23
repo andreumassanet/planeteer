@@ -22,10 +22,10 @@
 /* Where a second key could be. */
 #ui button.cap.empty { background: none; box-shadow: inset 0 0 0 1.5px var(--rule); padding: 0; color: var(--ink-soft); opacity: .4; transition: opacity .15s; }
 #ui button.cap.empty b { background: none; }
-#ui :is(.does, .rest > div):hover button.cap.empty, #ui button.cap.empty:focus-visible { opacity: 1; }
+#ui :is(.does, .rest .key):hover button.cap.empty, #ui button.cap.empty:focus-visible { opacity: 1; }
 #ui button.cap.empty:hover { box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }
 
-.page.keys { gap: 22px; }
+.page.keys { gap: 17px; }
 .hands { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .hand {
   position: relative; display: grid; grid-template: 'a up up up b' 38px '. . u . .' auto 'lt l d r rt' auto 'c dn dn dn e' 38px / 1fr auto auto auto 1fr; gap: 6px; place-items: center; padding: 10px 14px; background: var(--paper);
@@ -40,8 +40,9 @@
 .does:is(.left, .right) { flex-direction: column; gap: 7px; }
 .motion { display: block; width: 56px; height: 41px; }
 .does:is(.up, .down) .motion { width: 50px; height: 37px; }
-.rest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 30px; }
-.rest > div { display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: 11px; font-weight: 500; line-height: 1.1; }
+.rest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.rest > div { display: grid; gap: 8px; align-content: start; }
+.rest .key { display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: 11px; font-weight: 500; line-height: 1.1; }
 .rest .cap { --u: 35px; }
 .rest .cap.small { --u: 27px; }
 .rest .cap:first-child { justify-self: start; }

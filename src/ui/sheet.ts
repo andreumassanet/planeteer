@@ -5,7 +5,7 @@ import { h } from './dom.ts';
 import { createKeys } from './keys.ts';
 import { choice, row, slider } from './widgets.ts';
 
-export interface Sheet { element: HTMLElement; open: boolean; show(): void; hide(): void; /** One step back: to the menu in flight, else to the hangar. */ back(): void; key(e: KeyboardEvent): boolean }
+export interface Sheet { element: HTMLElement; open: boolean; /** `from` the menu, there is a way back to it. */ show(from?: 'menu'): void; hide(): void; back(): void; key(e: KeyboardEvent): boolean }
 
 const CHANNELS = [['master', 'Everything'], ['engine', 'Engine'], ['world', 'Wind and sea'], ['music', 'Music']] as const;
 const HOURS: [Settings['time'], string][] = [['moving', 'Moving'], ['dawn', 'Dawn'], ['midday', 'Midday'], ['evening', 'Evening'], ['night', 'Night']];
@@ -38,13 +38,13 @@ export function createSheet(game: Game, menu: () => void): Sheet {
     units.set(s.units); time.set(s.time); detail.set(s.detail); minimap.set(s.minimap ? 'yes' : 'no'); names.set(s.names ? 'yes' : 'no'); chat.set(s.chat ? 'yes' : 'no');
   });
   turn(0);
+  let menued = false;
   const api: Sheet = {
     element, open: false,
-    show() {
+    show(from) {
       if (api.open) return;
       api.open = true; element.hidden = false; sound.ui('open');
-      const flying = game.scene === 'flying';
-      back.hidden = !flying; resume.textContent = flying ? 'Fly on' : 'Done';
+      menued = from === 'menu'; back.hidden = !menued; resume.textContent = game.scene === 'flying' ? 'Fly on' : 'Done';
       void element.offsetWidth; element.classList.add('shown'); element.querySelector<HTMLElement>('.sheet')!.focus({ preventScroll: true });
     },
     hide() {
@@ -53,7 +53,7 @@ export function createSheet(game: Game, menu: () => void): Sheet {
       element.classList.remove('shown'); (document.activeElement as HTMLElement | null)?.blur();
       setTimeout(() => { if (!api.open) element.hidden = true; }, 260);
     },
-    back() { api.hide(); if (game.scene === 'flying') menu(); },
+    back() { api.hide(); if (menued) menu(); },
     key: e => keys.take(e),
   };
   return api;

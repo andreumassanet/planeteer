@@ -9,13 +9,14 @@ import { keyName, onPrinted } from './words.ts';
 
 const NAMES: Record<Action, string> = {
   faster: 'Faster', slower: 'Slower', left: 'Turn left', right: 'Turn right', noseUp: 'Pull back', noseDown: 'Push forward', rollLeft: 'Roll left', rollRight: 'Roll right',
-  boost: 'Boost', view: 'Cockpit', hide: 'Hide it all', map: 'Map', photo: 'Photo', home: 'To the hangar', chat: 'Chat', pilots: 'Pilots online',
+  boost: 'Boost', view: 'Cockpit', hide: 'Hide it all', map: 'Map', photo: 'Photo', home: 'To the hangar', settings: 'Settings', chat: 'Chat', pilots: 'Pilots online',
 };
 const HANDS: [string, string, [up: Action, left: Action, down: Action, right: Action]][] = [
   ['one', 'Left hand', ['faster', 'left', 'slower', 'right']], ['two', 'Right hand', ['noseDown', 'rollLeft', 'noseUp', 'rollRight']],
 ];
 const SIDES = ['up', 'left', 'down', 'right'];
-const REST: Action[] = ['boost', 'map', 'chat', 'view', 'photo', 'pilots', 'hide', 'home'];
+/** Three columns: the plane, the eye and the others, the ways out. */
+const REST: Action[][] = [['boost', 'view', 'hide'], ['map', 'photo', 'chat', 'pilots'], ['settings', 'home']];
 /** From a third to two and a half times, one near the middle. */
 const HAND: Scale = { value: at => 0.3 * (2.5 / 0.3) ** at, at: v => Math.log(v / 0.3) / Math.log(2.5 / 0.3), say: v => `${v.toFixed(1)}×` };
 
@@ -43,7 +44,8 @@ export function createKeys(game: Game): { element: HTMLElement; /** Every key th
   const mouse = slider('Mouse', v => settings.change({ mouse: Math.round(v * 100) / 100 }), () => sound.ui('press'), HAND);
   const look = choice('Mouse up', [{ value: 0, label: 'Looks up' }, { value: 1, label: 'Looks down' }], v => change({ flip: v === 1 }));
   const element = h('div', { class: 'page keys' }, h('div', { class: 'hands' }, HANDS.map(hand)),
-    h('div', { class: 'rest' }, REST.map(action => h('div', {}, cap(action, 0), h('span', {}, NAMES[action], action === 'home' || action === 'pilots' ? h('small', {}, 'held') : null), cap(action, 1, 'small'))), h('div', {}, h('kbd', { class: 'cap long fixed' }, h('b', {}, 'Esc')), h('span', {}, 'Menu'))),
+    h('div', { class: 'rest' }, REST.map((column, i) => h('div', {}, i === 2 ? h('div', { class: 'key' }, h('kbd', { class: 'cap long fixed' }, h('b', {}, 'Esc')), h('span', {}, 'Menu')) : null,
+      column.map(action => h('div', { class: 'key' }, cap(action, 0), h('span', {}, NAMES[action], action === 'home' || action === 'pilots' ? h('small', {}, 'held') : null), cap(action, 1, 'small')))))),
     h('div', { class: 'fields' }, field('To climb', climb.element), field('Mouse', mouse.element), field('Mouse up', look.element)),
     h('div', { class: 'foot' }, h('button', { type: 'button', class: 'quiet', onclick: () => { waiting = null; change({ keys: defaultKeys(), invert: false, mouse: 1, flip: false }); said.textContent = 'Everything here is as it came.'; } }, 'Put it all back as it came'), said));
 

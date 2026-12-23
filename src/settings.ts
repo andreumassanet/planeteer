@@ -1,5 +1,5 @@
 /** What the pilot has chosen, kept in the browser. */
-import { defaultKeys, type Keys } from './plane/controls.ts';
+import { type Action, defaultKeys, type Keys } from './plane/controls.ts';
 
 export interface Settings {
   name: string;
@@ -56,6 +56,9 @@ export class Store {
     try { kept = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { kept = null; }
     const first = fresh(look);
     this.value = merged(first, kept);
+    // A key that is new here does not take one the pilot has given to something else.
+    const own = (kept as { keys?: Partial<Keys> } | null)?.keys ?? {}, taken = new Set(Object.values(own).flat());
+    for (const action of Object.keys(first.keys) as Action[]) if (!own[action]) this.value.keys[action] = first.keys[action].filter(code => !taken.has(code));
     for (const key of ['units', 'time', 'detail'] as const) if (!(CHOICES[key] as readonly string[]).includes(this.value[key])) Object.assign(this.value, { [key]: first[key] });
     this.value.mouse = Math.min(Math.max(this.value.mouse, 0.3), 2.5);
     this.save();

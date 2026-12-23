@@ -1,48 +1,57 @@
-/** The way out of the flight: one sheet with everything the mouse is needed for. The plane flies on behind it. */
+/** The menu, in flight and in the hangar: the ways out, and beside them who else is there. The plane flies on behind it. */
 import type { Game } from '../game.ts';
 import { latOf, lonOf } from '../planet/chart.ts';
+import type { Muted } from './chat.ts';
 import { h, icon, type Icon } from './dom.ts';
+import { createRoster } from './pilots.ts';
 import { cap } from './widgets.ts';
 import { placeAt } from './words.ts';
 
-export interface Pause { element: HTMLElement; open: boolean; show(): void; hide(): void; key(e: KeyboardEvent): boolean }
-export interface Ways { map(): void; photo(): void; settings(): void; home(): void }
+export interface Ways { map(): void; photo(): void; settings(): void; home(): void; chat(): void }
+export interface Pause { element: HTMLElement; open: boolean; show(): void; hide(): void; key(e: KeyboardEvent): boolean; update(now: number): void }
 
-export function createPause(game: Game, ways: Ways): Pause {
-  const { settings, sound } = game, title = h('h2'), under = h('p'), keys = new Map<'map' | 'photo' | 'home', HTMLElement>();
-  const way = (name: keyof Ways, face: Icon, text: string): HTMLElement => {
-    const key = h('span', { class: 'by' });
-    if (name !== 'settings') keys.set(name, key);
-    return h('button', { type: 'button', class: 'way', onclick: () => { api.hide(); ways[name](); } }, icon(face), h('span', {}, text), key);
-  };
-  const on = h('button', { type: 'button', class: 'stamp', onclick: () => api.hide() }, 'Fly on', icon('plane'));
-  const list = h('nav', { 'aria-label': 'Menu' }, on, way('map', 'map', 'Map'), way('photo', 'photo', 'Photo'), way('settings', 'settings', 'Settings'), way('home', 'home', 'Back to the hangar'));
-  const element = h('div', { class: 'over pause', hidden: true, onpointerdown: (e: Event) => { if (e.target === element) api.hide(); } },
-    h('section', { class: 'sheet', role: 'dialog', tabindex: -1, 'aria-label': 'Menu' }, h('div', { class: 'leaf lined' }, h('header', {}, title, under), list)));
+export function createPause(game: Game, muted: Muted, ways: Ways): Pause {
+  const { settings, sound } = game, title = h('h2'), under = h('p'), caps = new Map<'map' | 'photo' | 'settings' | 'home' | 'chat' | 'pilots', HTMLElement>();
+  const by = (name: typeof caps extends Map<infer K, unknown> ? K : never): HTMLElement => { const key = h('span', { class: 'by' }); caps.set(name, key); return key; };
+  const go = (name: keyof Ways): void => { api.hide(); ways[name](); };
+  const way = (name: keyof Ways, face: Icon, text: string): HTMLElement => h('button', { type: 'button', class: 'way', onclick: () => go(name) }, icon(face), h('span', {}, text), by(name));
+  const word = h('span'), on = h('button', { type: 'button', class: 'stamp', onclick: () => api.hide() }, word, icon('plane'));
+  const all = { map: way('map', 'map', 'Map'), photo: way('photo', 'photo', 'Photo'), settings: way('settings', 'settings', 'Settings'), home: way('home', 'home', 'Back to the hangar') };
+  const list = h('nav', { 'aria-label': 'Menu' }, on, Object.values(all));
+  const talk = h('span', {}, by('chat'), 'talks to everybody'), roster = createRoster(game, muted, h('p', { class: 'tell' }, h('span', {}, by('pilots'), 'held, shows this'), talk));
+  const element = h('div', { class: 'over pause', hidden: true, onpointerdown: (e: Event) => { if (!(e.target as Element).closest('.leaf')) api.hide(); } },
+    h('div', { class: 'sheet', role: 'dialog', tabindex: -1, 'aria-label': 'Menu' }, h('div', {}, h('section', { class: 'leaf lined ways' }, h('header', {}, title, under), list)), h('div', {}, roster.element)));
 
-  settings.on(({ keys: now }) => { for (const [action, key] of keys) key.replaceChildren(cap(now[action][0])); });
+  settings.on(({ keys, chat }) => { for (const [action, key] of caps) key.replaceChildren(cap(keys[action][0])); talk.hidden = !chat; });
   const api: Pause = {
     element, open: false,
     show() {
       if (api.open) return;
-      const { flight, atlas, landmarks, clock } = game, place = placeAt(atlas, landmarks, latOf(flight.z), lonOf(flight.x), 2), minutes = Math.floor(clock * 60) % 1440;
-      title.textContent = place?.title ?? 'Open water'; title.classList.toggle('long', title.textContent.length > 16);
+      const { flight, atlas, landmarks, clock } = game, flying = game.scene === 'flying', place = placeAt(atlas, landmarks, latOf(flight.z), lonOf(flight.x), 2), minutes = Math.floor(clock * 60) % 1440;
+      title.textContent = flying ? place?.title ?? 'Open water' : 'The hangar'; title.classList.toggle('long', title.textContent.length > 16);
       under.textContent = [place?.under, `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`].filter(Boolean).join(' · ');
-      api.open = true; element.hidden = false; sound.ui('open');
+      word.textContent = flying ? 'Fly on' : 'Back to the plane'; all.photo.hidden = all.home.hidden = !flying;
+      api.open = true; element.hidden = false; sound.ui('open'); roster.show(true);
       void element.offsetWidth; element.classList.add('shown'); on.focus({ preventScroll: true });
     },
     hide() {
       if (!api.open) return;
-      api.open = false; sound.ui('close');
+      api.open = false; sound.ui('close'); roster.show(false);
       element.classList.remove('shown'); (document.activeElement as HTMLElement | null)?.blur();
       setTimeout(() => { if (!api.open) element.hidden = true; }, 260);
     },
     key(e) {
-      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, all = [...list.children] as HTMLElement[];
-      if (!step) return false;
-      e.preventDefault(); all[(all.indexOf(document.activeElement as HTMLElement) + step + all.length) % all.length]!.focus();
+      if (e.ctrlKey || e.metaKey || e.altKey) return false;
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, open = ([...list.children] as HTMLElement[]).filter(b => !b.hidden);
+      if (step) { e.preventDefault(); open[(open.indexOf(document.activeElement as HTMLElement) + step + open.length) % open.length]!.focus(); return true; }
+      // Every key that is printed here does here what it says; Enter and Tab are the page's own.
+      if (e.repeat || /^(Enter|NumpadEnter|Tab|Space|Escape)$/.test(e.code)) return false;
+      const { keys, chat } = settings.value, name = (Object.keys(all) as (keyof typeof all)[]).find(k => !all[k].hidden && keys[k].includes(e.code)) ?? (chat && keys.chat.includes(e.code) ? 'chat' : null);
+      if (!name) return false;
+      e.preventDefault(); go(name);
       return true;
     },
+    update(now) { if (api.open) roster.update(now); },
   };
   return api;
 }

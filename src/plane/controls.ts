@@ -2,7 +2,7 @@
 export const ACTIONS = {
   faster: ['KeyW'], slower: ['KeyS'], left: ['KeyA'], right: ['KeyD'],
   noseDown: ['KeyI', 'Numpad5'], noseUp: ['KeyK', 'Numpad2'], rollLeft: ['KeyJ', 'Numpad1'], rollRight: ['KeyL', 'Numpad3'],
-  boost: ['ShiftLeft'], view: ['KeyV'], map: ['KeyM'], photo: ['KeyP'], hide: ['KeyH'], home: ['KeyR'], chat: ['Enter', 'KeyT'], pilots: ['Tab'],
+  boost: ['ShiftLeft'], view: ['KeyV'], map: ['KeyM'], photo: ['KeyP'], hide: ['KeyH'], home: ['KeyR'], settings: ['KeyO'], chat: ['Enter', 'KeyT'], pilots: ['Tab'],
 } as const satisfies Record<string, readonly string[]>;
 export type Action = keyof typeof ACTIONS;
 export type Keys = Record<Action, string[]>;

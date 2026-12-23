@@ -20,13 +20,18 @@
 .sheet footer { display: flex; justify-content: flex-end; gap: 14px; padding-top: 12px; }
 .word { font-size: 14px; color: var(--red-deep); }
 
-/* The menu of the flight: where one is, and the ways out. */
-.pause .sheet { width: 372px; zoom: var(--grow, 1); }
-.pause .leaf { height: auto; display: block; padding: 28px 30px 26px; }
-.pause header { display: block; padding-bottom: 12px; margin-bottom: 16px; }
-.pause h2 { font-size: 32px; line-height: 1; padding: 0; overflow-wrap: break-word; text-wrap: balance; }
-.pause h2.long { font-size: 25px; line-height: 1.06; }
-.pause header p { margin-top: 6px; color: var(--ink-soft); }
+/* The menu: where one is and the ways out, and beside it who else is there. */
+.pause .sheet { width: 812px; zoom: var(--fit, 1); display: grid; grid-template-columns: 372px 1fr; gap: 18px; }
+.pause .sheet > div { display: grid; position: relative; }
+.pause .leaf { height: auto; }
+.pause .ways { display: block; padding: 28px 30px 26px; min-height: 404px; }
+/* The list is as tall as the menu, however many there are. */
+.pause .roster { position: absolute; inset: 0; }
+.ways header { display: block; padding-bottom: 12px; margin-bottom: 16px; }
+.pause h2 { padding: 0; }
+.ways h2 { font-size: 32px; line-height: 1; overflow-wrap: break-word; text-wrap: balance; }
+.ways h2.long { font-size: 25px; line-height: 1.06; }
+.ways header p { margin-top: 6px; color: var(--ink-soft); }
 .pause nav { display: grid; }
 #ui .pause .stamp { height: 56px; margin-bottom: 8px; font-size: 21px; gap: 12px; }
 #ui .pause .stamp:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--gold); }
