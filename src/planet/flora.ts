@@ -12,6 +12,8 @@ import { createUpload } from './upload.ts';
 import { grove, HABITS, KINDS } from './trees.ts';
 
 const PACKS = [1, 8, 16] as const, FAR_PACK = 16, GRID = 16, GROW_SECONDS = 1.6, SHEET = 32;
+/** Corners of trees a frame has room for. */
+const PLENTY = 7e6;
 
 /** The trees of a kind in a square, by rank; `steps[i]` of them have a rank under i / 16. */
 interface Stand { kind: number; start: number; count: number; steps: Uint16Array }
@@ -34,7 +36,7 @@ export interface Flora {
   /** Units from the ground to the tallest crown round there. */
   top(x: number, z: number): number;
   /** Squares and trees standing, trees drawn, and the longest a square has taken to sow and to seat, in ms. */
-  stats: { squares: number; trees: number; drawn: number; sow: number; seat: number };
+  stats: { squares: number; trees: number; drawn: number; sow: number; seat: number; corners: number };
 }
 
 /** `taken` keeps the ground clear for what is built, `verge` finds a tree its place in a town; both must answer the same whenever they are asked. */
@@ -44,9 +46,9 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
   const send = createUpload(renderer, 'numbers', WIDE, SHEET, 8);
   const used = new Uint8Array(ROWS), planter = new Planter(layers, atlas, moods, taken, verge);
   const uniforms = { uPlants: { value: map }, uSide: { value: 1 }, uWood: { value: new Color() }, uWoodDeep: { value: new Color() }, uSnow: { value: new Color() }, uWhite: { value: 0 } };
-  const bands = [[0, NEAR], [NEAR, MIDDLE], [MIDDLE, 1e9]] as const, group = new Group(), plain = new Group(), draws: (Draw | undefined)[] = [];
+  const bands: [number, number][] = [[0, NEAR], [NEAR, MIDDLE], [MIDDLE, 1e9]], group = new Group(), plain = new Group(), draws: (Draw | undefined)[] = [];
   group.add(plain);
-  const stats = { squares: 0, trees: 0, drawn: 0, sow: 0, seat: 0 };
+  const stats = { squares: 0, trees: 0, drawn: 0, sow: 0, seat: 0, corners: 0 };
 
   const draw = (kind: number, level: 0 | 1 | 2): Draw => {
     const known = draws[kind * 3 + level];
@@ -60,13 +62,14 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
       uniforms: { ...shared, ...uniforms, uBand: { value: bands[level] }, uLeaf: { value: habit.leaf.map(c => new Color(c)) }, uBark: { value: new Color(habit.bark) }, uLocal: { value: habit.local } },
       vertexShader: VERTEX + PLACE, fragmentShader: paintOf(level === 2),
     }));
-    mesh.frustumCulled = false; (level === 1 ? group : plain).add(mesh);
+    // Painted before the land, so no ground is paid for under a crown.
+    mesh.frustumCulled = false; mesh.renderOrder = -4; (level === 1 ? group : plain).add(mesh);
     return (draws[kind * 3 + level] = { mesh, at, count: 0 });
   };
 
   // --- planting
 
-  const tally = new Uint16Array(KINDS.length * 256 + 1), order = new Uint16Array(MOST), stepX = new Float32Array(MOST), stepZ = new Float32Array(MOST), high = new Float32Array(MOST);
+  const tally = new Uint16Array(KINDS.length * 256 + 1), order = new Uint16Array(MOST);
   const room = (rows: number): number => {
     for (let r = 0, run = 0; r < ROWS; r++) { run = used[r] ? 0 : run + 1; if (run === rows) { used.fill(1, r - rows + 1, r + 1); return r - rows + 1; } }
     return -1;
@@ -116,17 +119,36 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
     stats.sow = Math.max(stats.sow, performance.now() - began);
   }
 
+  /** The land as it is drawn: heights at points ever farther apart, 8 map units to 128, joined by triangles. */
+  const nets = [0, 1, 2, 3, 4].map(k => ({ apart: 8 << k, dx: new Float32Array(0), dz: new Float32Array(0), high: new Float32Array(0), size: 0 }));
+  function survey(chunk: Chunk<Wood>): void {
+    for (const net of nets) {
+      const side = Math.max(chunk.size / net.apart, 1) + 1;
+      if (net.size !== chunk.size) {
+        net.size = chunk.size; net.dx = Float32Array.from({ length: side * side }, (_, i) => (i % side) * net.apart); net.dz = Float32Array.from({ length: side * side }, (_, i) => Math.floor(i / side) * net.apart); net.high = new Float32Array(side * side);
+      }
+      layers.heightsFrom(chunk.x, chunk.z, chunk.size, net.dx, net.dz, side * side, net.high);
+    }
+  }
+  function drawn(k: number, chunk: Chunk<Wood>, x: number, z: number): number {
+    const { apart, high } = nets[k]!, side = Math.max(chunk.size / apart, 1) + 1, u = x / apart, v = z / apart, i = Math.min(Math.floor(u), side - 2), j = Math.min(Math.floor(v), side - 2), f = u - i, g = v - j, o = j * side + i;
+    const a = high[o]!, b = high[o + 1]!, c = high[o + side]!, d = high[o + side + 1]!;
+    if ((chunk.x / apart + chunk.z / apart + i + j) % 2) return f + g < 1 ? a + (b - a) * f + (c - a) * g : d + (c - d) * (1 - f) + (b - d) * (1 - g);
+    return g > f ? a + (c - a) * g + (d - c) * f : a + (b - a) * f + (d - b) * g;
+  }
+
   /** Sets every root on the ground as it is drawn now. */
   function seat(wood: Wood, chunk: Chunk<Wood>): void {
     const began = performance.now(), { size } = chunk;
-    let k = 0, low = HIGH, top = 0;
-    for (const s of wood.stands) for (let i = 0, o = s.start * 4; i < s.count; i++, o += 4, k++) { const r = plants[o]!; stepX[k] = ((r & 65535) / 65535) * size; stepZ[k] = ((r >>> 16) / 65535) * size; }
-    layers.heightsFrom(chunk.x, chunk.z, size, stepX, stepZ, k, high);
-    k = 0;
-    for (const s of wood.stands) for (let i = 0, o = s.start * 4 + 1; i < s.count; i++, o += 4) {
-      const y = Math.min(Math.max(high[k++]!, 0), HIGH - 1);
+    let low = HIGH, top = 0;
+    survey(chunk);
+    for (const s of wood.stands) for (let i = 0, o = s.start * 4; i < s.count; i++, o += 4) {
+      const r = plants[o]!, x = ((r & 65535) / 65535) * size, z = ((r >>> 16) / 65535) * size, own = drawn(0, chunk, x, z), y = Math.min(Math.max(own, 0), HIGH - 1);
       low = Math.min(low, y); top = Math.max(top, y);
-      plants[o] = (plants[o]! & 0xffff0000) | Math.round((y / HIGH) * 65535);
+      plants[o + 1] = (plants[o + 1]! & 0xffff0000) | Math.round((y / HIGH) * 65535);
+      let drops = 0;
+      for (let k = 1; k < 5; k++) drops |= Math.min(Math.max(Math.round((Math.max(drawn(k, chunk, x, z), 0) - y) * 2) + 128, 0), 255) << ((k - 1) * 8);
+      plants[o + 3] = drops;
     }
     chunk.low = Math.min(low, top); chunk.high = top + 24;
     wood.blend = layers.blend(chunk.x, chunk.z, size);
@@ -162,7 +184,8 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
 
   // --- drawing; every shape is made while the curtain is down
 
-  let made = 0;
+  /** How far off trees keep their shape, as a share of the whole: less in a wood so dense that it would hold the frame up. */
+  let made = 0, near = NEAR, middle = MIDDLE, share = 1;
   const ahead = new Vector3();
   const push = (d: Draw, x: number, z: number, at: number, age: number): void => {
     const o = d.count * 4, a = d.at.array;
@@ -171,7 +194,7 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
   };
   /** At hand every tree is asked for by itself. */
   function nearby(stand: Stand, { x, z }: Vector3, side: number, eye: Vector3, age: number): void {
-    const d = draw(stand.kind, 0), reach = (NEAR * 1.09) ** 2;
+    const d = draw(stand.kind, 0), reach = (near * 1.09) ** 2;
     for (let i = 0, o = stand.start * 4; i < stand.count; i++, o += 4) {
       const r = plants[o]!, dx = x + ((r & 65535) / 65535) * side - eye.x, dz = z + ((r >>> 16) / 65535) * side - eye.z;
       if (dx * dx + dz * dz < reach && dx * ahead.x + dz * ahead.z > -70) push(d, x, z, stand.start + i, age);
@@ -207,19 +230,26 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
         for (const stand of wood.stands) {
           const { kind, start } = stand, count = stand.steps[step]!;
           if (!count) continue;
-          if (least < NEAR * 1.08) nearby(stand, at, side, eye, age);
-          if (least < MIDDLE * 1.08) { const d = draw(kind, 1); for (let i = 0; i < count; i += PACKS[1]) push(d, at.x, at.z, start + i, age); }
-          if (most > MIDDLE * 0.92) { const d = draw(kind, 2); for (let i = 0; i < count; i += FAR_PACK) push(d, at.x, at.z, start + i, age); }
+          if (least < near * 1.08) nearby(stand, at, side, eye, age);
+          if (least < middle * 1.08) { const d = draw(kind, 1); for (let i = 0; i < count; i += PACKS[1]) push(d, at.x, at.z, start + i, age); }
+          if (most > middle * 0.92) { const d = draw(kind, 2); for (let i = 0; i < count; i += FAR_PACK) push(d, at.x, at.z, start + i, age); }
         }
       }
+      let corners = 0;
       stats.drawn = 0; stats.squares = chunks.live.size;
       for (let i = 0; i < draws.length; i++) {
         const d = draws[i];
         if (!d) continue;
         d.mesh.visible = d.count > 0; d.mesh.geometry.instanceCount = d.count;
         stats.drawn += d.count * PACKS[(i % 3) as 0 | 1 | 2];
+        corners += d.count * d.mesh.geometry.index!.count;
         if (d.count) { d.at.clearUpdateRanges(); d.at.addUpdateRange(0, d.count * 4); d.at.needsUpdate = true; }
       }
+      stats.corners = corners;
+      if (corners > PLENTY) share = Math.max(share - dt * 0.5, 0.45);
+      else if (corners < PLENTY * 0.7) share = Math.min(share + dt * 0.1, 1);
+      near = NEAR * (0.4 + 0.6 * share); middle = MIDDLE * share;
+      bands[0]![1] = bands[1]![0] = near; bands[1]![1] = bands[2]![0] = middle;
     },
     top(x, z) {
       if (!chunks.size) return 0;

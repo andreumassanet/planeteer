@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Icosah
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Tree } from '../moods/mood.ts';
 
-export const KINDS: readonly Tree[] = ['pine', 'oak', 'olive', 'cypress', 'palm', 'fir', 'birch', 'acacia', 'jungle', 'cactus', 'bamboo', 'maple', 'blossom', 'eucalyptus'];
+export const KINDS: readonly Tree[] = ['pine', 'oak', 'olive', 'cypress', 'palm', 'fir', 'birch', 'acacia', 'jungle', 'cactus', 'bamboo', 'maple', 'blossom', 'eucalyptus', 'snag', 'bent', 'ceiba'];
 
 export interface Habit {
   /** Units its shape is enlarged by, and the height of the shape itself. */
@@ -15,7 +15,7 @@ export interface Habit {
 }
 export const HABITS: Record<Tree, Habit> = {
   pine: { size: 10, tall: 1.25, leaf: ['#336e4a', '#4f8450', '#6b994f'], bark: '#8c5c45', local: 0.3 },
-  oak: { size: 10, tall: 0.95, leaf: ['#2b5e4a', '#437048', '#668547'], bark: '#75543f', local: 0.42 },
+  oak: { size: 10, tall: 1.1, leaf: ['#2b5e4a', '#437048', '#668547'], bark: '#75543f', local: 0.42 },
   olive: { size: 6.5, tall: 0.9, leaf: ['#7f9666', '#96a56c', '#adb373'], bark: '#8a7560', local: 0.12 },
   cypress: { size: 8, tall: 1.75, leaf: ['#1f4d40', '#295741', '#386642'], bark: '#6e5040', local: 0.2 },
   palm: { size: 8.5, tall: 1.6, leaf: ['#478047', '#639049', '#8aa34f'], bark: '#a88763', local: 0.15 },
@@ -28,6 +28,9 @@ export const HABITS: Record<Tree, Habit> = {
   maple: { size: 9.5, tall: 1.05, leaf: ['#a83f35', '#d8703a', '#edb04a'], bark: '#6b4a40', local: 0.06 },
   blossom: { size: 7.5, tall: 1, leaf: ['#e28fa4', '#f3b3bd', '#fbd8d6'], bark: '#6d4a4c', local: 0 },
   eucalyptus: { size: 11, tall: 1.5, leaf: ['#5f8a7c', '#7b9f88', '#a0b392'], bark: '#e6d5c1', local: 0.14 },
+  snag: { size: 9, tall: 1.1, leaf: ['#a99a8c', '#a99a8c', '#a99a8c'], bark: '#b3a497', local: 0 },
+  bent: { size: 8.5, tall: 0.95, leaf: ['#2c6249', '#437a4c', '#66924c'], bark: '#7d5845', local: 0.25 },
+  ceiba: { size: 15, tall: 2.05, leaf: ['#2b7048', '#4f9148', '#a3bf55'], bark: '#d8c8b0', local: 0.12 },
 };
 
 /** `leaf` is 0 on wood, and on a crown 1 at its foot to 2 at its top. */
@@ -101,27 +104,77 @@ const blade = (long: number, wide: number, parts: number, bend: (t: number) => n
   return mergeGeometries([front, back])!;
 };
 
+/** Leaves in handfuls over the lumps of a crown, so that its outline is a brush's and not a ball's: how many on the first lump, and how large. */
+function dabs(lobes: Lobe[], many: number, size: number, one = 0.3): BufferGeometry {
+  const points: number[] = [], normals: number[] = [], leaf: number[] = [], index: number[] = [], n = new Vector3(), a = new Vector3(), b = new Vector3(), at = new Vector3(), w = new Vector3();
+  let low = Infinity, high = -Infinity;
+  for (const [r, , y, , f] of lobes) { low = Math.min(low, y - r * f); high = Math.max(high, y + r * f); }
+  lobes.forEach(([r, x, y, z, flat], l) => {
+    const count = Math.round((many * r * r) / (lobes[0]![0] * lobes[0]![0]));
+    for (let i = 0; i < count; i++) {
+      // Evenly over the lump by the golden angle, but for its underside.
+      const up = 1 - ((i + 0.5) / count) * 1.55, turn = i * 2.39996 + l * 1.7, side = Math.sqrt(Math.max(1 - up * up, 0)), wild = Math.sin(i * 12.9898 + l * 4.1) * 43758.5453, u = wild - Math.floor(wild);
+      n.set(Math.cos(turn) * side, up, Math.sin(turn) * side);
+      at.set(x + n.x * r * 0.97, y + n.y * r * flat * 0.97, z + n.z * r * 0.97);
+      if (lobes.some(([R, X, Y, Z, F], m) => m !== l && ((at.x - X) / R) ** 2 + ((at.y - Y) / (R * F)) ** 2 + ((at.z - Z) / R) ** 2 < 0.8)) continue;
+      a.set(-n.z, 0, n.x).normalize(); if (a.lengthSq() < 0.1) a.set(1, 0, 0);
+      b.crossVectors(n, a); a.applyAxisAngle(n, u * 6.28); b.applyAxisAngle(n, u * 6.28);
+      const s = size * (0.7 + 0.6 * u), v = points.length / 3;
+      // Each handful looks its own way, so some catch the light and some do not.
+      const v2 = (u * 7.13) % 1, v3 = (u * 13.7) % 1;
+      w.set(at.x, (at.y - (low + high) / 2) * 1.2, at.z).normalize(); w.lerp(n, 1 - one); w.x += (u - 0.5) * 0.9; w.y += (v2 - 0.5) * 0.9; w.z += (v3 - 0.5) * 0.9; w.normalize();
+      for (const [p, q, out] of [[-0.6, 0, 0.06], [0, -0.48, 0.2], [0, 0.48, 0.2], [0.85, 0, 0.42]] as const) {
+        points.push(at.x + (a.x * p + b.x * q + n.x * out) * s, at.y + (a.y * p + b.y * q + n.y * out) * s, at.z + (a.z * p + b.z * q + n.z * out) * s);
+        normals.push(w.x, w.y, w.z); leaf.push(1 + Math.min(Math.max((at.y - low) / (high - low), 0), 1));
+      }
+      index.push(v, v + 1, v + 2, v + 1, v + 3, v + 2, v, v + 2, v + 1, v + 1, v + 2, v + 3);
+    }
+  });
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(points), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3)); g.setAttribute('leaf', new BufferAttribute(new Float32Array(leaf), 1)); g.setIndex(index);
+  return g;
+}
+/** Boughs round the hem of a tier. */
+function boughs(r: number, h: number, y: number, many: number, low: number, high: number): BufferGeometry {
+  const points: number[] = [], normals: number[] = [], leaf: number[] = [], index: number[] = [], fall = -0.08 * h;
+  for (let i = 0; i < many; i++) for (const tier of [0, 1]) {
+    const a = ((i + tier * 0.5) / many) * Math.PI * 2 + y * 5, c = Math.cos(a), s = Math.sin(a), out = r * (1 - tier * 0.36), at = y + h * tier * 0.36 + fall * Math.sin(a * 3 + y * 9) * (1 - tier), wide = (out * 2.6) / many, v = points.length / 3;
+    for (const [d, q, drop] of [[0.72, 0, 0.12 * h], [0.98, 1, 0], [0.98, -1, 0], [1.26 + 0.12 * Math.sin(i * 7), 0, -0.13 * h]] as const) {
+      points.push(c * out * d - s * wide * q, at + drop, s * out * d + c * wide * q); normals.push(c * 0.8, 0.55, s * 0.8); leaf.push(1 + Math.min(Math.max((at - low) / (high - low), 0), 1));
+    }
+    index.push(v, v + 1, v + 2, v + 1, v + 3, v + 2, v, v + 2, v + 1, v + 1, v + 2, v + 3);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(points), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3)); g.setAttribute('leaf', new BufferAttribute(new Float32Array(leaf), 1)); g.setIndex(index);
+  return g;
+}
+
 const LOBES: Partial<Record<Tree, Lobe[]>> = {
   pine: [[0.62, 0, 0.95, 0, 0.42], [0.4, 0.42, 0.84, 0.16, 0.45], [0.38, -0.36, 0.86, -0.25, 0.45]],
-  oak: [[0.55, 0, 0.45, 0, 0.82], [0.38, 0.38, 0.34, 0.2, 0.85], [0.36, -0.3, 0.36, -0.3, 0.9]],
+  oak: [[0.52, 0, 0.68, 0, 0.72], [0.37, 0.4, 0.52, 0.2, 0.78], [0.35, -0.32, 0.55, -0.3, 0.8], [0.28, -0.12, 0.42, 0.42, 0.8]],
   olive: [[0.4, 0.04, 0.58, 0, 0.72], [0.26, -0.24, 0.48, 0.14, 0.8]],
-  birch: [[0.34, 0, 0.92, 0, 1.45], [0.27, 0.17, 0.66, 0.1, 1.15], [0.25, -0.16, 0.74, -0.12, 1.2]],
+  birch: [[0.3, 0, 1.02, 0, 1.4], [0.25, 0.18, 0.7, 0.1, 1.1], [0.24, -0.17, 0.8, -0.12, 1.15], [0.19, -0.05, 0.62, 0.22, 1]],
   acacia: [[0.7, 0, 0.82, 0, 0.17], [0.42, 0.42, 0.7, 0.24, 0.2], [0.4, -0.42, 0.74, -0.2, 0.2]],
   jungle: [[0.52, 0, 1.08, 0, 0.66], [0.46, 0.3, 0.68, 0.22, 0.66], [0.42, -0.32, 0.78, -0.22, 0.68], [0.3, 0.3, 1.0, -0.28, 0.6]],
   maple: [[0.5, 0, 0.62, 0, 0.8], [0.34, 0.34, 0.48, 0.14, 0.8], [0.33, -0.25, 0.5, 0.28, 0.8], [0.3, -0.12, 0.52, -0.36, 0.85]],
   blossom: [[0.44, 0, 0.72, 0, 0.6], [0.34, 0.42, 0.58, 0.1, 0.62], [0.33, -0.36, 0.6, 0.22, 0.62], [0.3, -0.05, 0.62, -0.42, 0.62]],
   eucalyptus: [[0.36, 0.06, 1.24, 0, 0.62], [0.3, 0.32, 0.94, 0.14, 0.62], [0.29, -0.3, 1.02, -0.1, 0.62], [0.24, -0.06, 0.74, 0.28, 0.62]],
+  bent: [[0.46, 0.5, 0.78, 0, 0.36], [0.36, 0.86, 0.68, 0.12, 0.38], [0.3, 0.2, 0.7, -0.16, 0.4]],
+  ceiba: [[0.52, 0, 1.78, 0, 0.36], [0.36, 0.44, 1.64, 0.2, 0.36], [0.36, -0.4, 1.68, -0.14, 0.36], [0.28, 0.04, 1.62, -0.44, 0.4]],
   bamboo: [[0.2, 0, 0.8, 0, 3.4], [0.15, 0.2, 0.68, 0.06, 3.7], [0.15, 0, 0.66, 0.2, 3.5], [0.15, -0.19, 0.7, 0.08, 3.8], [0.14, -0.12, 0.62, -0.17, 3.5], [0.14, 0.13, 0.64, -0.17, 3.6]],
 };
 
+/** Handfuls of leaves on the first lump of a crown, and their size. */
+const DABS: Partial<Record<Tree, [number, number]>> = { oak: [64, 0.17], olive: [40, 0.13], birch: [52, 0.11], acacia: [60, 0.13], jungle: [54, 0.17], maple: [60, 0.16], blossom: [56, 0.14], eucalyptus: [38, 0.14], pine: [60, 0.15], bent: [54, 0.13], ceiba: [54, 0.14], cypress: [60, 0.085] };
+
 /** `far` is 0 at hand, 1 across a valley, 2 on the horizon. */
 function shape(kind: Tree, far: 0 | 1 | 2): BufferGeometry[] {
-  const lobes = LOBES[kind], detail = (i: number): number => (far === 0 ? (i ? 1 : 2) : far === 1 ? (i ? 0 : 1) : 0);
-  const round = (count = 2, one?: number): BufferGeometry[] => crown(far === 2 ? lobes!.slice(0, count) : lobes!, detail, one);
+  const lobes = LOBES[kind], detail = (i: number): number => (far === 0 ? 1 : far === 1 ? (i ? 0 : 1) : 0);
+  const round = (count = 2, one?: number): BufferGeometry[] => [...crown(far === 2 ? lobes!.slice(0, count) : lobes!, detail, one), ...(far ? [] : [dabs(lobes!, ...(DABS[kind] ?? [30, 0.26]), one)])];
   const wood = (...parts: BufferGeometry[]): BufferGeometry[] => (far === 0 ? parts : far === 1 ? parts.slice(0, 1) : []);
   switch (kind) {
     case 'pine': return [...wood(trunk(0.08, 0.85)), ...round()];
-    case 'oak': return round();
+    case 'oak': return [...wood(trunk(0.1, 0.5), limb(0.045, [0, 0.2, 0], [0.34, 0.45, 0.16])), ...round(3)];
     case 'olive': return [...wood(trunk(0.08, 0.45)), ...round(1)];
     case 'birch': return [...wood(trunk(0.045, 0.9)), ...round(1)];
     case 'acacia': return [...wood(trunk(0.06, 0.5), limb(0.035, [0, 0.42, 0], [0.4, 0.68, 0.22]), limb(0.035, [0, 0.42, 0], [-0.4, 0.7, -0.18])), ...round(2, 0.1)];
@@ -129,10 +182,13 @@ function shape(kind: Tree, far: 0 | 1 | 2): BufferGeometry[] {
     case 'maple': return [...wood(trunk(0.07, 0.4)), ...round()];
     case 'blossom': return [...wood(trunk(0.07, 0.45), limb(0.035, [0, 0.3, 0], [0.38, 0.55, 0.1]), limb(0.035, [0, 0.3, 0], [-0.33, 0.55, 0.2])), ...round()];
     case 'eucalyptus': return [...wood(trunk(0.05, 1.15), limb(0.028, [0, 0.5, 0], [0.3, 0.9, 0.13]), limb(0.028, [0, 0.6, 0], [-0.28, 0.98, -0.1])), ...round(2, 0.1)];
-    case 'cypress': return crown([[0.2, 0, 0.82, 0, 4.1]], () => (far === 2 ? 0 : 1), 0);
+    case 'cypress': return [...crown([[0.2, 0, 0.82, 0, 4.1]], () => (far === 2 ? 0 : 1), 0), ...(far ? [] : [dabs([[0.2, 0, 0.82, 0, 4.1]], ...DABS.cypress!, 0)])];
+    case 'bent': return [...wood(limb(0.06, [-0.1, -0.15, 0], [0.42, 0.72, 0], 0.12), limb(0.035, [0.2, 0.44, 0], [0.82, 0.62, 0.1])), ...round(2, 0.15)];
+    case 'ceiba': return [...(far === 2 ? [trunk(0.05, 1.6, 3)] : [trunk(0.075, 1.65), ...wood(limb(0.035, [0, 1.3, 0], [0.42, 1.58, 0.18]), limb(0.035, [0, 1.3, 0], [-0.38, 1.6, -0.12]))]), ...round(2, 0.12)];
+    case 'snag': return far === 2 ? [trunk(0.07, 1, 3)] : [trunk(0.07, 1.05), limb(0.035, [0, 0.45, 0], [0.34, 0.85, 0.1], 0.06), limb(0.03, [0, 0.62, 0], [-0.28, 0.92, -0.12], 0.05), ...wood(limb(0.02, [0, 0.8, 0], [0.12, 1.05, -0.26], 0.03), limb(0.018, [0.2, 0.66, 0.06], [0.42, 0.7, 0.26], 0.03))];
     case 'fir': {
-      const sides = [9, 7, 5][far]!, tiers: [number, number, number][] = far === 2 ? [[0.46, 1.0, 0.1], [0.3, 0.85, 0.85]] : [[0.5, 0.75, 0.12], [0.4, 0.7, 0.5], [0.28, 0.62, 0.95], ...(far ? [] : [[0.16, 0.42, 1.34] as [number, number, number]])];
-      return [...wood(trunk(0.06, 0.3)), ...tiers.map(([r, h, y]) => spire(r, h, y, sides, 0.1, 1.5))];
+      const sides = [7, 7, 5][far]!, tiers: [number, number, number][] = far === 2 ? [[0.46, 1.0, 0.1], [0.3, 0.85, 0.85]] : [[0.5, 0.75, 0.12], [0.4, 0.7, 0.5], [0.28, 0.62, 0.95], ...(far ? [] : [[0.16, 0.42, 1.34] as [number, number, number]])];
+      return [...wood(trunk(0.06, 0.3)), ...tiers.map(([r, h, y]) => spire(r, h, y, sides, 0.1, 1.5)), ...(far ? [] : tiers.map(([r, h, y], i) => boughs(r, h, y, 9 - i, 0.1, 1.5)))];
     }
     case 'palm': {
       const n = [9, 6, 5][far]!, bend = (t: number): number => 0.2 * Math.sin(t * 2.6) - 0.36 * t * t;

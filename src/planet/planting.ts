@@ -46,7 +46,7 @@ const choose = (table: Table, u: number): number => {
   for (let k = 0; k < KINDS.length; k++) if (at < table[k]!) return k;
   return -1;
 };
-const PALM = KINDS.indexOf('palm'), JUNGLE = KINDS.indexOf('jungle'), ACACIA = KINDS.indexOf('acacia'), CACTUS = KINDS.indexOf('cactus');
+const PALM = KINDS.indexOf('palm'), JUNGLE = KINDS.indexOf('jungle'), ACACIA = KINDS.indexOf('acacia'), CACTUS = KINDS.indexOf('cactus'), PINE = KINDS.indexOf('pine'), BENT = KINDS.indexOf('bent'), SNAG = KINDS.indexOf('snag'), CEIBA = KINDS.indexOf('ceiba');
 
 export class Planter {
   private readonly shares: Float32Array;
@@ -132,6 +132,11 @@ export class Planter {
             else if (b[0]! > 0.5) { if (dice < 0.008) { kind = choose(this.woods, like); grown = 0.7; } }
             else if (dice < 0.012 + 0.15 * smooth(0.5, 0.85, patch)) { kind = choose(this.woods, like); grown = 0.85; }
             if (kind >= 0 && a[1]! > 0.08 && a[1]! <= 0.4) { spot.x = px; spot.z = pz; if (this.verge(spot)) { px = spot.x; pz = spot.z; } else kind = -1; }
+            // The wind off the sea bends pines, giants stand out of the jungle, and some have been dead a while.
+            const odd = (h3 >>> 16) & 255;
+            if (kind === PINE && coast < 70 && a[1]! < 0.1) kind = BENT;
+            else if (kind === JUNGLE && wooded && odd < 9) { kind = CEIBA; grown = 1; }
+            else if (kind >= 0 && kind !== PALM && kind !== CACTUS && a[1]! < 0.1 && a[2]! < 0.3 && odd < (ground > line - 140 ? 22 : wooded ? 2 : 9)) kind = SNAG;
             if (kind >= 0 && this.taken(px, pz)) kind = -1;
           }
         }
@@ -139,7 +144,7 @@ export class Planter {
         if (old && old !== kind + 1) this.put(old - 1, px - x, pz - z, 0.85, h >>> 24, h3, 0.5, LEAVING, 0);
         if (kind >= 0) {
           const tone = 0.62 * lumps(px * broad * 0.8 + 40, pz * broad * 0.8, 9) + 0.38 * ((h3 >>> 8) & 255) / 255;
-          this.put(kind, px - x, pz - z, grown, h >>> 24, h3, tone, wooded | (old === kind + 1 ? 0 : FRESH), Math.min(Math.max(b[1]! * 2.6, (ground - line + 110) / 100), 1));
+          this.put(kind, px - x, pz - z, grown, h >>> 24, h3, tone, wooded | (old === kind + 1 ? 0 : FRESH), Math.min(Math.max(b[1]! * 2.6, (ground - line + 45) / 80), 1));
         }
       }
     }

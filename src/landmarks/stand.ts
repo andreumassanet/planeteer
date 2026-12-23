@@ -41,6 +41,8 @@ export class Stand {
     geometry.setAttribute('normal', new BufferAttribute(built.normal, 3));
     geometry.setAttribute('tint', new BufferAttribute(built.tint, 4));
     const mesh = new Mesh(geometry, this.material);
+    // Before the ground, which then is not painted where they stand.
+    mesh.renderOrder = -4;
     mesh.frustumCulled = false;
     mesh.rotation.y = (-stood.landmark.turn * Math.PI) / 180;
     stood.mesh = mesh; stood.built = built; stood.high = built.high;
@@ -66,6 +68,12 @@ export class Stand {
 
   /** Keeps a round of ground clear for something that is not a landmark. */
   reserve(x: number, z: number, units: number): void { this.kept.push([x, z, units / scaleAt(z)]); }
+
+  /** Rounds of ground kept clear about a place, four at most: where on the chart, and map units. */
+  rounds(x: number, z: number): [number, number, number][] {
+    const near = (this.cells.get(this.key(x, z)) ?? []).map((s): [number, number, number] => [s.x, s.z, s.landmark.keep / s.scale]);
+    return [...this.kept, ...near].filter(([a, b, r]) => Math.hypot(across(a, x), b - z) < r + 600).sort((p, q) => Math.hypot(across(p[0], x), p[1] - z) - Math.hypot(across(q[0], x), q[1] - z)).slice(0, 4);
+  }
 
   /** Whether a place belongs to a landmark, so nothing else is put there. */
   taken(x: number, z: number): boolean {
