@@ -26,6 +26,8 @@ export interface Game {
   readonly clock: number;
   /** The pilots in sight, on the screen from 0 to 1. */
   labels(): readonly { id: number; name: string; x: number; y: number; distance: number }[];
+  /** Above the plane in the hangar, a little to the right, on the screen from 0 to 1; nothing while there is no plane to name. */
+  tag(): { x: number; y: number } | null;
   /** Out of the hangar and onto the water. */
   fly(): void;
   /** Back to the hangar. */
