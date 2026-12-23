@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { CatmullRomCurve3, Vector3 } from 'three';
 import type { Landmark } from './landmark.ts';
-import { mesh, spread, Stage } from './parts.ts';
+import { along, mesh, spread, Stage } from './parts.ts';
 
 const BRICK = '#dcb98a', PALE = '#f6deae', SHADE = '#b58f77', DARK = '#574866', TILE = '#8d8a9c';
 const WIDE = 3.8, HIGH = 14, DEEP = 34;
@@ -53,4 +53,4 @@ function build(): BufferGeometry {
   return m.build();
 }
 
-export default { name: 'Great Wall', place: 'Badaling', lat: 40.357, lon: 116.015, turn: 0, keep: 70, build } satisfies Landmark;
+export default { name: 'Great Wall', place: 'Badaling', lat: 40.357, lon: 116.015, turn: 0, keep: 16, clear: RIDGE.slice(1).flatMap(([x, , z], i) => along([RIDGE[i]![0], RIDGE[i]![2]], [x, z], 16)), ground: { base: 169, beds: [{ line: RIDGE.map(([x, y, z]) => [x, y + 3, z] as const), flat: 9, skirt: 70 }] }, build } satisfies Landmark;

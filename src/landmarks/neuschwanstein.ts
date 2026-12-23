@@ -25,7 +25,7 @@ function block(m: Stage, x0: number, x1: number, z: number, d: number, y: number
 function build(): BufferGeometry {
   const m = new Stage();
   const plan = oval(24, 48, 17, 0.1, 7);
-  m.crag(ROCK, plan, [[-46, 2], [-34, 1.75], [-22, 1.4], [-10, 1.34], [0, 1.12], [5, 1.02], [9, 1.02], [12, 0.94]], 4.4, 12);
+  m.crag(ROCK, plan, [[-14, 1.5], [-2, 1.2], [5, 1.04], [9, 1.02], [12, 0.94]], 4.4, 12);
   m.at(0, 11.5, 0, 0, () => {
     m.box(SHADE, 80, 8, 20, 0, -7, 0);
     // The Palas: five storeys, its gable and balconies to the west.
@@ -53,9 +53,7 @@ function build(): BufferGeometry {
     m.at(38.7, 0, 0.6, PI / 2, () => { m.pane(LIME, 5, 6.6, 0, 0, 0, 0, 'round', 0.7).window(GLASS, 3.4, 5.4, 0, 0, 0.45, 0, 'round'); for (const x of [-4, -1.4, 1.4, 4]) m.window(GLASS, 0.9, 2, x, 8.6, 0, 0, 'round', LIME); m.box(LIME, 12.6, 0.5, 0.5, 0, 7.4, 0.1); });
     for (const z of [-6.2, 7.4]) { m.post(BRICK, 2.2, 2.2, 15.6, 38, 0, z, 14).post(LIME, 2.2, 2.7, 0.9, 38, 15.6, z, 14).post(LIME, 2.7, 2.7, 1.2, 38, 16.5, z, 14); for (const a of around(8)) m.box(LIME, 1, 1.1, 0.6, 38 + Math.cos(a) * 2.4, 17.7, z + Math.sin(a) * 2.4, { y: PI / 2 - a }); m.spire(ROOF, 2, 4, 38, 17.6, z, 14); }
   });
-  // Firs on the ledges of the north face.
-  for (let i = 0; i < 34; i++) { const x = -46 + i * 2.7 + (i % 3), low = i % 2; m.fir(x, low ? -33 : -21, -(low ? 29 : 23.5) * Math.sqrt(Math.max(0.1, 1 - (x / 84) ** 2)), 8 + (i % 4) * 1.6, i % 3 ? '#2f6658' : '#3f7a58'); }
   return m.build();
 }
 
-export default { name: 'Neuschwanstein', place: 'Bavaria', lat: 47.55755, lon: 10.74953, turn: 339, keep: 46, lift: 3, build } satisfies Landmark;
+export default { name: 'Neuschwanstein', place: 'Bavaria', lat: 47.55755, lon: 10.74953, turn: 339, keep: 46, ground: { base: 223, beds: [{ line: [[-38, 4, 0], [40, 6, 0]], flat: 22, skirt: 40 }] }, build } satisfies Landmark;

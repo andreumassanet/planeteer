@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three';
+import type { Bed } from '../planet/mould.ts';
 
 /** A building worth crossing a country for. Its model stands on y = 0, facing -z (north) before `turn`. */
 export interface Landmark {
@@ -15,6 +16,8 @@ export interface Landmark {
   clear?: readonly (readonly [x: number, z: number, units: number])[];
   /** Units it is raised over the ground; negative sinks it. */
   lift?: number;
+  /** The ground is shaped to carry it: units over the sea of the model's y = 0, and beds in the model's axes. */
+  ground?: { base: number; beds: readonly Bed[] };
   /** Stands in water: on the sea, or on a lake's surface. */
   afloat?: boolean;
   build(): BufferGeometry;

@@ -52,7 +52,7 @@ export class Stand {
     this.seat(stood);
   }
 
-  private seat(stood: Stood): void { stood.y = (stood.landmark.afloat ? 0 : Math.max(this.layers.height(stood.x, stood.z), 0)) + (stood.landmark.lift ?? 0); }
+  private seat(stood: Stood): void { const { ground, afloat, lift = 0 } = stood.landmark; stood.y = ground?.base ?? (afloat ? 0 : Math.max(this.layers.height(stood.x, stood.z), 0)) + lift; }
 
   update(x: number, z: number, dt: number): void {
     const scale = scaleAt(z), slow = (this.wait -= dt) <= 0;

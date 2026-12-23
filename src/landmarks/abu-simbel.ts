@@ -1,8 +1,8 @@
 import type { BufferGeometry } from 'three';
 import type { Landmark } from './landmark.ts';
-import { cut, loft, oval, random, slab, spread, Stage } from './parts.ts';
+import { cut, loft, oval, random, spread, Stage } from './parts.ts';
 
-const STONE = '#eeb46f', PALE = '#ffd595', SHADE = '#cf8d58', ROCK = '#dc9f62', DARK = '#5a3a50', SAND = '#f5cf8c';
+const STONE = '#eeb46f', PALE = '#ffd595', SHADE = '#cf8d58', ROCK = '#dc9f62', DARK = '#5a3a50';
 
 /** Ramesses enthroned, 21 high, his back to z = 0. `broken` has lost all above the lap. */
 function king(m: Stage, x: number, broken = false): void {
@@ -36,7 +36,6 @@ function standing(m: Stage, x: number, queen: boolean): void {
 
 function build(): BufferGeometry {
   const m = new Stage(), roll = random(6);
-  m.add(slab(oval(22, 78, 34, 0.08, 4), 7), SAND, -14, -6, -26);
   m.crag(ROCK, oval(19, 44, 26, 0.08, 6), [[-8, 1.12], [10, 1.02], [24, 0.93], [36, 0.8], [43, 0.52], [46, 0.2]], 2.4, 4, 0, 0, 27);
   m.crag(ROCK, oval(17, 34, 20, 0.08, 9), [[-8, 1.12], [8, 1.02], [16, 0.9], [24, 0.66], [28, 0.3]], 2, 8, -66, 0, 21);
   // The great front: a leaning pylon cut from the hill, a row of baboons along its cornice.
@@ -62,4 +61,4 @@ function build(): BufferGeometry {
   return m.build();
 }
 
-export default { name: 'Abu Simbel', place: 'Nubia', lat: 22.3372, lon: 31.6258, turn: 100, keep: 80, lift: 1, build } satisfies Landmark;
+export default { name: 'Abu Simbel', place: 'Nubia', lat: 22.3372, lon: 31.6258, turn: 100, keep: 80, ground: { base: 49, beds: [{ line: [[-150, 9, 74], [-66, 13, 44], [0, 16, 48], [120, 8, 84]], flat: 22, skirt: 50, dry: 'bare' }, { line: [[-66, 0.4, -18], [36, 0.4, -18]], flat: 32, skirt: 22, dry: 'bare' }] }, build } satisfies Landmark;

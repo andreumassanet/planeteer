@@ -14,6 +14,7 @@ import { useGround } from './ground.ts';
 import { createFog } from './fog.ts';
 import { createLand } from './land.ts';
 import { Layers } from './layers.ts';
+import { mouldsOf } from './mould.ts';
 import { createMotes } from './motes.ts';
 import { createSea } from './sea.ts';
 import { createSky } from './sky.ts';
@@ -43,7 +44,7 @@ export interface Planet {
 }
 
 export function createPlanet(renderer: WebGLRenderer, atlas: Atlas, base: string): Planet {
-  const layers = new Layers(renderer, base), weather = new Weather(), stand = new Stand(layers);
+  const layers = new Layers(renderer, base, [...LANDMARKS.values()].flatMap(mouldsOf)), weather = new Weather(), stand = new Stand(layers);
   const sky = createSky(renderer), land = createLand(), sea = createSea(), clouds = createClouds((x, z) => layers.height(x, z), createShade(renderer)), fog = createFog(sky.sheet, (x, z) => layers.height(x, z)), group = new Group(), taken = (x: number, z: number): boolean => stand.taken(x, z), towns = createTowns(layers, atlas, taken), flora = createFlora(renderer, layers, atlas, MOODS, taken, towns.verge), grass = createGrass(renderer, layers), motes = createMotes(), falls = createFalls(layers), shares = new Float32Array(MOODS.length), life = createLife(layers, atlas, (x, z) => !taken(x, z) && !towns.built(x, z));
   group.add(sky.mesh, land.mesh, stand.group, flora.group, grass.group, sea.mesh, clouds.group, fog.mesh);
   group.add(towns.group, life.group, motes.mesh, falls.group);

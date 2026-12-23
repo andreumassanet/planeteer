@@ -57,4 +57,4 @@ function build(): BufferGeometry {
   return m.build();
 }
 
-export default { name: 'The Treasury', place: 'Petra', lat: 30.3222, lon: 35.4515, turn: 72, keep: 58, lift: 1, build } satisfies Landmark;
+export default { name: 'The Treasury', place: 'Petra', lat: 30.3222, lon: 35.4515, turn: 72, keep: 58, ground: { base: 236, beds: [{ line: [[-150, 40, 74], [-84, 52, 52], [0, 58, 50], [84, 54, 52], [150, 44, 80]], flat: 20, skirt: 32 }, { line: [[-30, -0.4, -26], [30, -0.4, -26]], flat: 16, skirt: 34 }] }, build } satisfies Landmark;

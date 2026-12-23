@@ -3,6 +3,7 @@ import { DataArrayTexture, FloatType, HalfFloatType, LinearFilter, Mesh, Orthogr
 import { LAYERS, shared } from '../render/glsl.ts';
 import { across, FINEST_ZOOM, scaleAt, TILE, wrap } from './chart.ts';
 import type { Ask, Finished } from './tiles.worker.ts';
+import type { Mould } from './mould.ts';
 import { createUpload, type Upload } from './upload.ts';
 
 const SIDE = 256, HELD = 4, WIDE = SIDE * HELD;
@@ -49,7 +50,7 @@ export class Layers {
   private asked = '';
   private beat = 0;
 
-  constructor(private readonly renderer: WebGLRenderer, base: string) {
+  constructor(private readonly renderer: WebGLRenderer, base: string, moulds: Mould[]) {
     this.weightMap = arrayOf(UnsignedByteType, RedFormat, GRID, this.weights);
     this.floats = createUpload(renderer, 'floats', SIDE, SIDE);
     this.bytes = createUpload(renderer, 'bytes', SIDE, SIDE, 8);
@@ -60,7 +61,7 @@ export class Layers {
     shared.uPlanet.value = 1;
     shared.uLayer.value.forEach((v, l) => v.set(0, 0, 1 / ((TILE * HELD) * 2 ** l)));
     this.bake = this.baker();
-    this.ask({ kind: 'open', base: new URL(base, location.href).href });
+    this.ask({ kind: 'open', base: new URL(base, location.href).href, moulds });
     this.worker.onmessage = ({ data }: MessageEvent<Finished>) => void this.arrived.push(data);
   }
 

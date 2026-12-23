@@ -2,7 +2,7 @@ import type { BufferGeometry } from 'three';
 import type { Landmark } from './landmark.ts';
 import { cut, oval, random, slab, spread, stairs, Stage, type P2 } from './parts.ts';
 
-const STONE = '#e6d6b8', PALE = '#fbeccb', SHADE = '#b39c8d', GRASS = '#9cc25c', DEEP = '#6da352', THATCH = '#d9a45c', ROCK = '#8c8f86', DARK = '#4d4a68';
+const STONE = '#e6d6b8', PALE = '#fbeccb', SHADE = '#b39c8d', GRASS = '#9cc25c', DEEP = '#6da352', THATCH = '#d9a45c', DARK = '#4d4a68';
 
 /** A roofless house: two gables, two low walls, the doors in one of them. */
 function house(m: Stage, x: number, y: number, z: number, w: number, d: number, yaw: number, roofed: boolean): void {
@@ -18,7 +18,6 @@ function build(): BufferGeometry {
   const m = new Stage(), roll = random(12), plan = oval(26, 27, 66, 0.07, 8);
   const at = (k: number, dx = 0): P2[] => plan.map(([x, z]) => [x * k + dx + (x > 0 ? (k - 1) * 22 : 0), z * (1 + (k - 1) * 0.42)] as const);
   // The ridge falls away in walled terraces, the eastern side wider.
-  m.crag(ROCK, at(1.95), [[-130, 2.7], [-62, 1.5], [-44, 1.14], [-30, 0.98]], 3, 2);
   for (let i = 12; i >= 1; i--) { const y = -i * 2.5; m.add(slab(at(1 + i * 0.075), 3), i % 2 ? STONE : SHADE, 0, y - 3, 0).add(slab(at(0.988 + i * 0.075), 0.4), i % 3 ? GRASS : DEEP, 0, y - 0.1, 0); }
   m.add(slab(at(1), 4), STONE, 0, -4, 0).add(slab(at(0.98), 0.4), GRASS, 0, -0.1, 0);
   // West side: the sacred plaza and the stepped hill of the Intihuatana.
@@ -40,13 +39,14 @@ function build(): BufferGeometry {
   m.box(STONE, 20, 16.7, 9, -6, -1, 60).box(GRASS, 19.4, 0.3, 8.4, -6, 15.6, 60);
   house(m, -5, 16, 60, 6.5, 4.6, 0, true);
   stairs(m, PALE, 1.8, 16, 25, 26, 10, 0, 31.5);
-  // Huayna Picchu stands over the north end.
-  const horn = oval(15, 25, 22, 0.14, 11);
-  m.crag(DEEP, horn, [[-110, 2.9], [-50, 2], [-16, 1.42], [4, 1.05], [22, 0.74], [38, 0.44], [49, 0.17], [53, 0.05]], 3.4, 7, 4, 0, -92);
-  m.crag(ROCK, oval(11, 15, 12, 0.12, 3), [[-6, 1.7], [16, 1.35], [32, 0.95], [43, 0.4]], 2.6, 9, 10, 0, -84);
-  m.crag(DEEP, oval(11, 15, 13, 0.12, 5), [[-46, 2.1], [-8, 1.25], [12, 0.8], [21, 0.12]], 2.6, 4, -20, 0, -82);
   for (let i = 0; i < 70; i++) { const a = roll() * 6.28, k = 1.05 + roll() * 0.8, x = Math.cos(a) * 27 * k + (Math.cos(a) > 0 ? (k - 1) * 22 : 0), z = Math.sin(a) * 66 * (1 + (k - 1) * 0.42); m.tree(x, -((k - 1) / 0.075) * 2.5 + (k > 1.9 ? -4 : 0), z, 1.5 + roll() * 1.2, i % 2 ? '#4f8c50' : '#6ba24f'); }
   return m.build();
 }
 
-export default { name: 'Machu Picchu', place: 'Cusco', lat: -13.1615, lon: -72.5455, turn: 349, keep: 95, lift: 13, build } satisfies Landmark;
+/** The saddle the city stands on, Huayna Picchu over its north end and the small peak at its shoulder. */
+const GROUND: Landmark['ground'] = { base: 556, beds: [
+  { line: [[8, -33, -44], [8, -33, 48]], flat: 54, skirt: 120 },
+  { line: [[6, 88, -136]], flat: 2, skirt: 74 }, { line: [[-34, 16, -112]], flat: 2, skirt: 40 },
+] };
+
+export default { name: 'Machu Picchu', place: 'Cusco', lat: -13.1615, lon: -72.5455, turn: 349, keep: 95, ground: GROUND, build } satisfies Landmark;

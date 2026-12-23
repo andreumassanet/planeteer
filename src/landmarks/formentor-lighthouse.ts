@@ -28,7 +28,7 @@ function light(m: Stage): void {
 /** Grey limestone tilted to the sea. */
 function build(): BufferGeometry {
   const m = new Stage(), next = random(12);
-  m.crag(PALE, oval(20, 27, 24, 0.12, 6), [[-52, 1.5], [-28, 1.28], [-12, 1.1], [-2, 1], [4, 0.86], [6.4, 0.72]], 3, 5);
+  m.crag(PALE, oval(20, 27, 24, 0.12, 6), [[-10, 1.08], [-2, 1], [4, 0.86], [6.4, 0.72]], 3, 5);
   m.crag(SCRUB, oval(20, 24, 20, 0.08, 4), [[2, 1.1], [6.2, 1], [7.2, 0.86]], 1, 19);
   m.at(0, 9.6, -1, 0, () => light(m), 1.25);
   // Steps down to the end of the road on the ridge behind.
@@ -37,4 +37,4 @@ function build(): BufferGeometry {
   return m.build();
 }
 
-export default { name: 'Far de Formentor', place: 'Mallorca', lat: 39.9596, lon: 3.2104, turn: 40, keep: 30, lift: 3, build } satisfies Landmark;
+export default { name: 'Far de Formentor', place: 'Mallorca', lat: 39.9596, lon: 3.2104, turn: 40, keep: 30, ground: { base: 34, beds: [{ line: [[0, 5, -4], [0, 4, 30]], flat: 20, skirt: 26, dry: 'scrub' }] }, build } satisfies Landmark;

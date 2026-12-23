@@ -1,5 +1,6 @@
 /** Fetches relief and cover, and hands each tile over ready for the layers. */
 import { FINEST_ZOOM, latOf, lift, WORLD } from './chart.ts';
+import { mould, type Mould } from './mould.ts';
 import { BARE, BUILT, coverTile, FIELDS, GRASS, MARSH, NONE, openCover, SCRUB, sheetTile, SNOW, WATER, WOODS } from './cover.ts';
 
 const SIDE = 256, REACH = 64, WIDE = SIDE + REACH * 2;
@@ -11,11 +12,11 @@ const PATIENCE = 12000;
 
 export type TileKey = string;
 export interface Finished { key: TileKey; heights: Float32Array; a: Uint8Array; b: Uint8Array; first: boolean }
-export type Ask = { kind: 'open'; base: string } | { kind: 'want'; keys: TileKey[] };
+export type Ask = { kind: 'open'; base: string; moulds: Mould[] } | { kind: 'want'; keys: TileKey[] };
 
 interface Raw { metres: Float32Array; cover: Uint8Array }
 const raws = new Map<TileKey, Raw>(), sent = new Map<TileKey, number>(), busy = new Set<TileKey>(), failed = new Map<TileKey, number>();
-let wanted: TileKey[] = [], opened: Promise<void> | undefined, turn = 0;
+let moulds: Mould[] = [], wanted: TileKey[] = [], opened: Promise<void> | undefined, turn = 0;
 const again = new Set<TileKey>();
 
 const parse = (key: TileKey): [number, number, number] => key.split('/').map(Number) as [number, number, number];
@@ -69,7 +70,7 @@ async function load(key: TileKey): Promise<void> {
       if (classes[i] === NONE) classes[i] = heights[i]! > 2 ? (lat > 58 ? SNOW : BARE) : WATER;
     }
   }
-  if (z > 7) levelled(heights, classes);
+  if (z > 7) { levelled(heights, classes); mould(moulds, [z, x, y], heights, classes); }
   raws.set(key, { metres: heights, cover: classes });
   if (raws.size > KEPT) for (const old of raws.keys()) {
     if (raws.size <= KEPT) break;
@@ -203,7 +204,7 @@ setInterval(() => {
 }, 60);
 
 self.onmessage = async ({ data }: MessageEvent<Ask>) => {
-  if (data.kind === 'open') { opened = openCover(data.base).catch(() => undefined); return; }
+  if (data.kind === 'open') { moulds = data.moulds; opened = openCover(data.base).catch(() => undefined); return; }
   await opened;
   // A tile that left the layers and comes back has to be sent again.
   const keep = new Set(data.keys);

@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { Landmark } from './landmark.ts';
-import { loft, oval, random, slab, spread, stairs, Stage } from './parts.ts';
+import { loft, oval, slab, spread, stairs, Stage } from './parts.ts';
 
 const SOAP = '#f6ead0', FOLD = '#d9c9b8', STONE = '#c9ad86', PALE = '#efdcb2', ROCK = '#9c8a7d', DARK = '#554c70';
 
@@ -24,8 +24,8 @@ function figure(m: Stage): void {
 }
 
 function build(): BufferGeometry {
-  const m = new Stage(), roll = random(9), plan = oval(18, 21, 27, 0.1, 6);
-  m.crag(ROCK, plan, [[-46, 2.3], [-26, 1.65], [-10, 1.2], [-1.2, 1.02], [0, 0.98]], 2.4, 5);
+  const m = new Stage(), plan = oval(18, 21, 27, 0.1, 6);
+  m.crag(ROCK, plan, [[-14, 1.2], [-5, 1.08], [-1.2, 1.02], [0, 0.98]], 2.4, 5);
   m.add(slab(plan.map(([x, z]) => [x * 0.96, z * 0.96] as const), 1.3), PALE, 0, -0.4, 0).add(slab(plan.map(([x, z]) => [x * 0.7, z * 0.7] as const), 1.2), STONE, 0, 0.7, 0);
   const rim = plan.map(([x, z]) => [x * 0.94, z * 0.94] as const);
   rim.forEach((a, i) => { m.wall(PALE, a, rim[(i + 1) % rim.length]!, 0.8, 1.2, 0.6); m.box(SOAP, 1, 1.8, 1, a[0], 0.7, a[1]); });
@@ -35,8 +35,7 @@ function build(): BufferGeometry {
   m.lit(() => { for (const y of [0, Math.PI]) m.pane('#ffd890', 2.4, 4, 0, 3.4, y ? -4.2 : 4.2, y, 'round'); });
   for (const x of spread(4, 8)) for (const z of [-4.35, 4.35]) m.box(PALE, 0.9, 6.4, 0.5, x, 3, z);
   m.lit(() => m.at(0, 11, 0, 0, () => figure(m)), 0.4);
-  for (let i = 0; i < 60; i++) { const a = roll() * 6.28, k = roll(), r = 24 + k * 24; if (Math.abs(Math.sin(a) + 1) > 0.05) m.tree(Math.cos(a) * r * 0.85, -4 - k * 27, Math.sin(a) * r, 2.2 + roll() * 2, i % 3 ? '#4f8f55' : '#6fa552'); }
   return m.build();
 }
 
-export default { name: 'Christ the Redeemer', place: 'Rio de Janeiro', lat: -22.9519, lon: -43.2122, turn: 85, keep: 40, lift: 1, build } satisfies Landmark;
+export default { name: 'Christ the Redeemer', place: 'Rio de Janeiro', lat: -22.9519, lon: -43.2122, turn: 85, keep: 28, ground: { base: 152, beds: [{ line: [[0, -4, 0]], flat: 20, skirt: 52 }] }, build } satisfies Landmark;

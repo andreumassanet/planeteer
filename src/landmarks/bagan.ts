@@ -63,4 +63,4 @@ function build(): BufferGeometry {
   return m.build();
 }
 
-export default { name: 'Temples of Bagan', place: 'Bagan', lat: 21.1717, lon: 94.8585, turn: 0, keep: 128, build } satisfies Landmark;
+export default { name: 'Temples of Bagan', place: 'Bagan', lat: 21.1717, lon: 94.8585, turn: 0, keep: 128, ground: { base: 17, beds: [{ line: [[-40, -0.2, 0], [40, -0.2, 0]], flat: 106, skirt: 40, dry: 'grass' }] }, build } satisfies Landmark;
