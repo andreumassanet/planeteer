@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { Landmark } from './landmark.ts';
-import { spread, Stage, type P3 } from './parts.ts';
+import { along, ramp, spread, Stage, type P3 } from './parts.ts';
 
 const STEEL = '#8d9bb4', LIGHT = '#b4bfce', DEEP = '#66718f', STONE = '#f0d5a4', PALE = '#ffecc6', ROAD = '#75728c', LAMP = '#ffd58a', RED = '#e8603c';
 const HALF = 31, WIDE = 4.4, DECK = 13;
@@ -21,8 +21,8 @@ function build(): BufferGeometry {
       if (i < n) { const b = z(i + 1); m.beam(DEEP, [-WIDE, high(a), a], [WIDE, high(b), b], 0.26).beam(DEEP, [WIDE, high(a), a], [-WIDE, high(b), b], 0.26); }
     }
   }, 0.18);
-  m.box(STEEL, 10.6, 0.9, 128, 0, DECK - 0.8, 0).box(ROAD, 9.8, 0.4, 128, 0, DECK, 0); for (const x of [-5.1, 5.1]) m.box(LIGHT, 0.2, 1, 128, x, DECK + 0.1, 0); for (const x of [-2.4, 0, 2.4]) m.box(PALE, 0.14, 0.15, 128, x, DECK + 0.38, 0);
-  for (const x of [-4.8, 4.8]) for (const q of spread(16, 122)) m.lit(() => m.box(LAMP, 0.4, 0.4, 0.4, x, DECK + 2.4, q)).box(DEEP, 0.14, 2.3, 0.14, x, DECK + 0.2, q);
+  m.box(STEEL, 10.6, 0.9, 80, 0, DECK - 0.8, 0).box(ROAD, 9.8, 0.4, 80, 0, DECK, 0); for (const x of [-5.1, 5.1]) m.box(LIGHT, 0.2, 1, 80, x, DECK + 0.1, 0); for (const x of [-2.4, 0, 2.4]) m.box(PALE, 0.14, 0.15, 80, x, DECK + 0.38, 0);
+  for (const x of [-4.8, 4.8]) for (const q of spread(10, 76)) m.lit(() => m.box(LAMP, 0.4, 0.4, 0.4, x, DECK + 2.4, q)).box(DEEP, 0.14, 2.3, 0.14, x, DECK + 0.2, q);
   // Granite pylons in pairs at the ends of the arch, on one broad abutment.
   for (const s of [-1, 1]) {
     m.taper(STONE, 16.5, 7.4, 15.4, 6.6, 18.2, 0, -8, s * 34.8).box(PALE, 16, 0.6, 7.2, 0, 9.8, s * 34.8);
@@ -30,10 +30,8 @@ function build(): BufferGeometry {
       m.taper(STONE, 4, 6.2, 3.1, 5, 20, 0, 5, 0).box(PALE, 3.9, 0.8, 5.8, 0, 20, 0).taper(STONE, 2.8, 4.4, 2.3, 3.6, 2.2, 0, 24.6, 0).box(PALE, 2.8, 0.5, 4.2, 0, 26.6, 0);
       for (const e of [-1, 1]) m.pane(DEEP, 0.9, 5, 0, 13.4, e * 2.62, e > 0 ? 0 : Math.PI, 'flat', 0.25).pane(DEEP, 1.4, 3, e * 1.62, 14, 0, (e * Math.PI) / 2, 'round', 0.25);
     });
-    // Approach spans on tapering stone piers.
-    for (const q of [43.5, 50, 56.5, 63]) { m.taper(STONE, 10.6, 2.4, 9.4, 1.6, DECK + 13.2, 0, -14, s * q); }
-    for (const x of [-4, 4]) for (let i = 0; i < 9; i++) { const a = s * (38 + i * 2.9), b = s * (38 + (i + 1) * 2.9), up = i % 2; m.beam(STEEL, [x, up ? DECK - 0.8 : DECK - 3, a], [x, up ? DECK - 3 : DECK - 0.8, b], 0.34); }
-    for (const x of [-4, 4]) m.box(STEEL, 0.5, 0.5, 26, x, DECK - 3.2, s * 51);
+    // The approaches come down to the streets, sooner on the north shore.
+    m.at(0, 0, 0, (-s * Math.PI) / 2, () => ramp(m, s > 0 ? [[38, 13.4], [52, 12.4], [92, 6.6]] : [[38, 13.4], [48, 12.6], [82, 6.4]], 11, STONE, PALE, ROAD, DEEP));
   }
   // Flags at the crown, and climbers on their way up to them.
   for (const x of [-2.2, 2.2]) m.box(PALE, 0.16, 4.4, 0.16, x, high(0), 0).box(x < 0 ? '#3a5fa8' : RED, 0.15, 1.3, 2.2, x, high(0) + 3, 1.1);
@@ -41,4 +39,4 @@ function build(): BufferGeometry {
   return m.build();
 }
 
-export default { name: 'Harbour Bridge', place: 'Sydney', lat: -33.8523, lon: 151.2108, turn: 20, keep: 34, afloat: true, build } satisfies Landmark;
+export default { name: 'Harbour Bridge', place: 'Sydney', lat: -33.8523, lon: 151.2108, turn: 20, keep: 34, clear: [...along([0, -92], [0, -40], 11), ...along([0, 40], [0, 100], 11)], afloat: true, build } satisfies Landmark;

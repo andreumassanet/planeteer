@@ -11,7 +11,7 @@ import { coats, lampMaterial, shades } from './kit-paint.ts';
 import type { Layers } from './layers.ts';
 import type { Verge } from './planting.ts';
 import { avenue, coreAt, createQuarters, DISTRICT, type District, green, nearOf, reached, strides, SURVEY, tallAt } from './quarters.ts';
-import { bridge, farmyard, lamp, market, park, pier, quay } from './scenes.ts';
+import { bridge, farmyard, lamp, market, park, pier, quay, rampOf } from './scenes.ts';
 import { filler, tower } from './skylines.ts';
 import { type Home, raise, type Style } from './styles.ts';
 import { shared } from '../render/glsl.ts';
@@ -169,12 +169,15 @@ export function createTowns(layers: Layers, atlas: Atlas, taken: (x: number, z: 
             const h = ground[0]!;
             if (ground[4]! > 0.4 && ground[1]! > 2) { water = h; continue; }
             const long = t - bank;
-            if (long > 7 && long < 72 && ground[2]! > 0.25) {
+            if (long > 7 && long < 72 && ground[2]! > 0.25 && Math.abs(h - bankY) < 5) {
               const mid = (t + bank) / 2, [qx, qz] = across_ ? on(m * each, mid) : on(mid, m * each), far = across_ ? on(m * each, bank) : on(bank, m * each);
               if (qx >= 0 && qz >= 0 && qx < side && qz < side && inside(px, pz) > 0 && inside(far[0], far[1]) > 0 && !taken(wrap(X + qx), Z + qz)) {
-                const y = Math.max(h, bankY, water + 1.8) + 0.3;
+                const y = Math.max(h, bankY, water + 1.8) + 0.3, falls: [number, number] = [y - bankY, y - h];
+                // A ramp that would end in the water is no way over it.
+                const foot = (at: number, fall: number, way: number): boolean => { const [fx, fz] = across_ ? on(m * each, at + way * (3.5 + rampOf(fall))) : on(at + way * (3.5 + rampOf(fall)), m * each); return !sample(fx, fz) || ground[4]! < 0.4 || ground[1]! < 2; };
+                if (!foot(bank, falls[0], -1) || !foot(t, falls[1], 1)) { bank = t; bankY = h; continue; }
                 put.at(qx * scale, y, qz * scale, across_ ? -d.turn - Math.PI / 2 : -d.turn, 0, 2400, 0.5);
-                bridge(put, style, long + 2, across_ ? 5 : 6.4, y - water);
+                bridge(put, style, long + 2, across_ ? 5 : 6.4, y - water, falls);
                 low = Math.min(low, water); high = Math.max(high, y + 3);
               }
             }

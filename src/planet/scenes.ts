@@ -63,14 +63,18 @@ export function pier(p: Put, long: number, grand: boolean, r: Dice): void {
   if (grand || end < 0.35) p.mass(0, 0.7, long, 3.6, 2.6, 3, PEAK, 1.8, { wall: pick([WHITE, 0x4f86a0, 0xd9705a], end * 2.8), look: SMALL, top: 0x5f7f8c, cover: SHAKES, trim: WHITE, marks: BOARDS });
   else lamp(p, w / 2 + 1, long + 1.6);
 }
-/** A bridge `long` from bank to bank along x, its road where the builder stands and the water `deep` under it. */
-export function bridge(p: Put, s: Style, long: number, wide: number, deep: number): void {
+/** Units a ramp takes to come down so far. */
+export const rampOf = (fall: number): number => fall > 0.2 ? 3 + fall * 3.6 : 0;
+/** A bridge `long` from bank to bank along x, its road where the builder stands, the water `deep` under it and the ground at either end `falls` under it. */
+export function bridge(p: Put, s: Style, long: number, wide: number, deep: number, falls: readonly [number, number]): void {
   const spans = Math.max(Math.round(long / 11), 1), each = long / spans, stone = blend(s.pave[1], STONE, 0.4), under = Math.max(deep, 1.6) + 1.4, wood = s.farm === 'court' && long < 24;
   // It is built up from the bed of the river.
   p.y -= under;
   for (let i = 0; i < spans; i++) p.plate(((i + 0.5) / spans - 0.5) * long, 0, 0, each + 0.02, under, wide, SPAN, wood ? 0xb5503c : stone, stone, ASHLAR);
   p.bit(0, under, 0, long + 5, 0.3, wide + 0.5, s.pave[0], PAVED, stone);
   for (const z of [-1, 1]) p.bit(0, under + 0.3, (z * wide) / 2, long + 5, 0.95, 0.5, wood ? 0xc64a36 : stone, wood ? RAIL : BARE, 0x6d4c42);
+  // Down to the lower bank by a ramp.
+  falls.forEach((fall, i) => { const drop = fall + 0.3, run = rampOf(fall); if (run) p.bit((i ? 1 : -1) * (long / 2 + 2.5 + run / 2), under - fall - 1.6, 0, wide + 0.5, drop + 1.6, run, s.pave[0], PAVED, stone, 460, drop, (i ? 1 : -1) * Math.PI / 2); });
   if (!p.details()) return;
   for (let i = 0; i <= spans; i++) for (const z of [-1, 1]) {
     const x = (i / spans - 0.5) * long;

@@ -236,6 +236,20 @@ export function slab(plan: readonly P2[], h: number): BufferGeometry {
 export function cut(line: readonly P2[], d: number): BufferGeometry {
   return new ExtrudeGeometry(new Shape(line.map(([x, y]) => new Vector2(x, y))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
 }
+/** A road on masonry from the end of a bridge down into the ground: from the origin along +x, by points of [x, height of the road]. */
+export function ramp(m: Stage, line: readonly P2[], wide: number, stone: string, pale: string, road: string, shade: string): void {
+  const end = line.at(-1)![0], high = (x: number): number => { const i = Math.max(line.findIndex(p => p[0] >= x), 1), [a, b] = line[i - 1]!, [c, d] = line[i]!; return b + ((x - a) / (c - a)) * (d - b); };
+  const strip = (low: number, top: number, d: number, colour: string, z = 0): void => { m.add(cut([...line.map(([x, y]): P2 => [x, y + low]), ...line.map(([x, y]): P2 => [x, y + top]).reverse()], d), colour, 0, 0, z); };
+  m.add(cut([[line[0]![0], -9], [end, -9], ...line.map(([x, y]): P2 => [x, y - 0.2]).reverse()], wide), stone);
+  strip(-0.2, 0, wide - 1, road); strip(0, 0.06, 0.24, pale);
+  for (const s of [-1, 1]) {
+    strip(-0.7, 0.9, 0.6, pale, (s * wide) / 2);
+    // Blind arches, as deep as the ground lets them show.
+    for (let x = line[0]![0] + 3.4; x < end - 3; x += 5.6) if (high(x + 1.7) > 2) m.pane(shade, 3.4, high(x + 1.7) + 3.8, x, -5, (s * wide) / 2, s > 0 ? 0 : Math.PI, 'round', 0.12);
+  }
+}
+/** Rounds of ground, for `clear`, along a line in the model. */
+export const along = ([ax, az]: P2, [bx, bz]: P2, r: number): P3[] => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / r); return Array.from({ length: n + 1 }, (_, i): P3 => [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n, r]); };
 /** A round line through points. */
 export const cord = (points: readonly P3[], r: number, sides = 6, steps = points.length * 4): BufferGeometry =>
   new TubeGeometry(new CatmullRomCurve3(points.map(p => new Vector3(...p))), steps, r, sides);

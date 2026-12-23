@@ -1,9 +1,10 @@
 import type { BufferGeometry } from 'three';
 import type { Landmark } from './landmark.ts';
-import { cord, loft, spread, Stage, type P3 } from './parts.ts';
+import { along, cord, loft, spread, Stage, type P3 } from './parts.ts';
 
 const RED = '#e8512f', DEEP = '#bd3a2c', LIGHT = '#ff7a4d', STONE = '#ecd2a2', ROAD = '#6d6a86', LAMP = '#ffd27a';
-const DECK = 20, TOP = 62, HALF = 67, WIDE = 5, NORTH = -146, SOUTH = 116;
+/** The road runs on at its height until the hills on both shores come up to it. */
+const DECK = 20, TOP = 62, HALF = 67, WIDE = 5, NORTH = -252, SOUTH = 226;
 
 function tower(m: Stage, z: number): void {
   m.at(0, 0, z, 0, () => {
@@ -27,12 +28,16 @@ function tower(m: Stage, z: number): void {
   });
 }
 function build(): BufferGeometry {
-  const m = new Stage(), long = SOUTH - NORTH, mid = (SOUTH + NORTH) / 2;
+  const m = new Stage(), long = SOUTH - NORTH, parts = 10, part = long / parts;
   tower(m, -HALF); tower(m, HALF);
-  m.box(ROAD, 9, 0.5, long, 0, DECK + 0.2, mid).box(RED, 10, 0.6, long, 0, DECK - 0.5, mid).box(DEEP, 8.6, 0.5, long, 0, DECK - 3, mid);
-  for (const x of [-2.2, 0, 2.2]) m.box(STONE, 0.18, 0.2, long, x, DECK + 0.62, mid);
+  // In lengths, so that it bends with the planet.
+  for (let i = 0; i < parts; i++) {
+    const mid = NORTH + (i + 0.5) * part;
+    m.box(ROAD, 9, 0.5, part, 0, DECK + 0.2, mid).box(RED, 10, 0.6, part, 0, DECK - 0.5, mid).box(DEEP, 8.6, 0.5, part, 0, DECK - 3, mid);
+    for (const x of [-2.2, 0, 2.2]) m.box(STONE, 0.18, 0.2, part, x, DECK + 0.62, mid);
+    for (const x of [-WIDE, WIDE]) m.box(LIGHT, 0.4, 1.1, part, x, DECK, mid).box(RED, 0.5, 0.5, part, x, DECK - 3, mid);
+  }
   for (const x of [-WIDE, WIDE]) {
-    m.box(LIGHT, 0.4, 1.1, long, x, DECK, mid).box(RED, 0.5, 0.5, long, x, DECK - 3, mid);
     const n = Math.round(long / 4.2), step = long / n;
     for (let i = 0; i < n; i++) { const z = NORTH + i * step, up = i % 2; m.beam(RED, [x, DECK - (up ? 0.4 : 2.8), z], [x, DECK - (up ? 2.8 : 0.4), z + step], 0.42); }
     // The main cable and its hangers.
@@ -51,4 +56,4 @@ function build(): BufferGeometry {
   return m.build();
 }
 
-export default { name: 'Golden Gate Bridge', place: 'San Francisco', lat: 37.82, lon: -122.4785, turn: 355.6, keep: 60, afloat: true, build } satisfies Landmark;
+export default { name: 'Golden Gate Bridge', place: 'San Francisco', lat: 37.82, lon: -122.4785, turn: 355.6, keep: 60, clear: [...along([0, -262], [0, -66], 14), ...along([0, 66], [0, 240], 14)], afloat: true, build } satisfies Landmark;

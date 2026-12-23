@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { Landmark } from './landmark.ts';
-import { around, random, spread, Stage } from './parts.ts';
+import { around, ramp, random, spread, Stage } from './parts.ts';
 
 const THATCH = '#b98a62', DARK = '#96694f', BRICK = '#cf6a48', WHITE = '#fff0d2', SAIL = '#f7dfb0', GLASS = '#46507a', GREEN = '#3f7f64', WATER = '#74b7b6', LIGHT = '#b4dccb', GRASS = '#88a868', REED = '#c9b562', PATH = '#e6cf9c', TILE = '#dd7350', RED = '#d8492f';
 const PI = Math.PI;
@@ -45,7 +45,7 @@ function build(): BufferGeometry {
   for (const x of [-70, -30, 11, 52]) m.box(DARK, 1.6, 0.4, 5, x, 1.1, -8.4).at(x + 4, 0.7, -6, 0.2, () => m.hip(TILE, 5, 0.9, 1.7, 3.4, 0, 1, 0, { x: PI }).box(WHITE, 3, 0.25, 1.2, 0, 0.7, 0));
   for (let i = 0; i < 22; i++) { const x = (next() - 0.5) * 200, s = i % 2 ? 36 : -36; m.tree(x, 0.4, s, 2.2 + next(), i % 3 ? '#6f9f56' : '#4f8a50'); }
   // The white drawbridge over the canal.
-  m.at(-103, 0, 0, 0, () => { m.box(PATH, 4, 0.6, 20, 0, 2.2, 0); for (const z of [-3.4, 3.4]) m.box(DARK, 4.4, 3.4, 1, 0, -0.6, z); for (const e of [-1.9, 1.9]) m.box(WHITE, 0.6, 9, 0.6, e, 2.4, 3.6).beam(WHITE, [e, 11.4, 8.6], [e, 10.6, -4], 0.55).beam(WHITE, [e, 10.8, -3.6], [e, 2.9, -3.6], 0.2).box(WHITE, 0.3, 1.2, 20, e, 2.8, 0); m.box(WHITE, 4.6, 0.7, 0.7, 0, 10.8, 3.6).box(WHITE, 4.4, 1, 1.4, 0, 10.8, 8.4); });
+  m.at(-103, 0, 0, 0, () => { m.box(PATH, 4, 0.6, 20, 0, 2.2, 0); for (const s of [-1, 1]) m.at(0, 0, 0, (s * PI) / 2, () => ramp(m, [[9.9, 2.8], [21, 0.3]], 4.6, BRICK, WHITE, PATH, DARK)); for (const z of [-3.4, 3.4]) m.box(DARK, 4.4, 3.4, 1, 0, -0.6, z); for (const e of [-1.9, 1.9]) m.box(WHITE, 0.6, 9, 0.6, e, 2.4, 3.6).beam(WHITE, [e, 11.4, 8.6], [e, 10.6, -4], 0.55).beam(WHITE, [e, 10.8, -3.6], [e, 2.9, -3.6], 0.2).box(WHITE, 0.3, 1.2, 20, e, 2.8, 0); m.box(WHITE, 4.6, 0.7, 0.7, 0, 10.8, 3.6).box(WHITE, 4.4, 1, 1.4, 0, 10.8, 8.4); });
   for (const a of around(5)) m.ball('#fff8e6', 0.55, 30 + Math.cos(a) * 5, 1, Math.sin(a) * 3, [1.4, 0.8, 0.8]);
   for (const x of spread(6, 180)) m.box('#fff8e6', 1.7, 1, 0.9, x + 9, 1.2, -32 + (x % 3)).box('#6d5668', 0.6, 0.7, 0.7, x + 10, 1.7, -32 + (x % 3));
   return m.build();

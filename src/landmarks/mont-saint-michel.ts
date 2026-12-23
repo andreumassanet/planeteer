@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { Landmark } from './landmark.ts';
-import { around, oval, random, spread, Stage, type P2 } from './parts.ts';
+import { along, around, oval, ramp, random, spread, Stage, type P2 } from './parts.ts';
 
 const STONE = '#eccd9c', PALE = '#fbe7c0', DARK = '#c79f7c', ROOF = '#8794a0', GLASS = '#46507a', ROCK = '#b79a86', SAND = '#ecd6a4', WET = '#d9bd8c', WOOD = '#4c8653', DEEP = '#2f6658', GOLD = '#f3b53c', RED = '#cf7a5a';
 const PI = Math.PI;
@@ -78,7 +78,8 @@ function build(): BufferGeometry {
   m.at(-2, 41, -1, 0, () => abbey(m));
   // The footbridge comes in over the sand from the south.
   for (let i = 0; i < 8; i++) { const x = -8 + i * i * 0.16, z = 54 + i * 4.4, q = -8 + (i + 1) ** 2 * 0.16; m.wall(PALE, [x, z], [q, z + 4.4], 2.3, 0.6, 3.6); for (const s of [-1.2, 1.2]) m.column(DARK, 0.3, 6, x + s, -3, z, 5); }
+  m.at(2.24, 0, 89.2, -1.071, () => ramp(m, [[-0.2, 4.2], [8, 4], [38, 1.2]], 2.6, PALE, PALE, '#d9c39c', DARK));
   return m.build();
 }
 
-export default { name: 'Mont-Saint-Michel', place: 'Normandy', lat: 48.63597, lon: -1.51141, turn: 351, keep: 88, afloat: true, build } satisfies Landmark;
+export default { name: 'Mont-Saint-Michel', place: 'Normandy', lat: 48.63597, lon: -1.51141, turn: 351, keep: 88, clear: along([2, 89], [26, 132], 9), afloat: true, build } satisfies Landmark;

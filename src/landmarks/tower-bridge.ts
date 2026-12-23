@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { Landmark } from './landmark.ts';
-import { spread, Stage, type P3 } from './parts.ts';
+import { along, ramp, spread, Stage, type P3 } from './parts.ts';
 
 const STONE = '#f0d2a0', PALE = '#fdeac4', DARK = '#c99f78', GLASS = '#3d4a72', SLATE = '#a3a39c', BLUE = '#3f93c9', SKY = '#a9dbe6', GOLD = '#f2b63f', ROAD = '#8a7f8f';
 const PI = Math.PI, DECK = 5.4;
@@ -44,7 +44,11 @@ function truss(m: Stage, top: P3[], low: P3[], thick: number): void {
 function build(): BufferGeometry {
   const m = new Stage();
   // The approaches; the river itself is the map's, narrow at this scale, and runs between the towers.
-  for (const s of [-1, 1]) m.box(STONE, 28, 14, 11, s * 66, -9.4, 0).box(ROAD, 28.2, 0.4, 8, s * 66, 4.5, 0);
+  for (const s of [-1, 1]) {
+    m.box(STONE, 28, 14, 11, s * 66, -9.4, 0).box(ROAD, 28.2, 0.4, 8, s * 66, 4.5, 0);
+    // Down to the streets, which lie lower on the west bank.
+    m.at(0, 0, 0, s > 0 ? 0 : PI, () => ramp(m, s > 0 ? [[79.9, 4.9], [102, 2.4]] : [[79.9, 4.9], [90, 3.9], [121, -0.6]], 11, STONE, PALE, ROAD, DARK));
+  }
   for (const s of [-1, 1]) m.at(s * 21, 0, 0, 0, () => tower(m));
   for (const s of [-1, 1]) {
     m.at(s * 59, 0, 0, 0, () => gate(m));
@@ -69,4 +73,4 @@ function build(): BufferGeometry {
   return m.build();
 }
 
-export default { name: 'Tower Bridge', place: 'London', lat: 51.50552, lon: -0.07536, turn: 293, keep: 78, lift: 2, build } satisfies Landmark;
+export default { name: 'Tower Bridge', place: 'London', lat: 51.50552, lon: -0.07536, turn: 293, keep: 78, clear: [...along([-130, 0], [-80, 0], 11), ...along([80, 0], [111, 0], 11)], lift: 2, build } satisfies Landmark;
