@@ -8,7 +8,7 @@ import type { Landmark } from './landmark.ts';
 
 const GRID = 64, NEAR = 7000, CELL = 2 ** 13;
 
-interface Stood { slug: string; landmark: Landmark; x: number; z: number; scale: number; /** On the chart, in map units. */ rounds: [number, number, number][]; mesh: Mesh | null; asked: boolean; built: Built | null; y: number; high: number }
+interface Stood { slug: string; landmark: Landmark; x: number; z: number; scale: number; mesh: Mesh | null; asked: boolean; built: Built | null; y: number; high: number }
 
 /** The landmarks near the plane, on their ground. */
 export class Stand {
@@ -17,25 +17,28 @@ export class Stand {
   private readonly worker = new Worker(new URL('./build.worker.ts', import.meta.url), { type: 'module' });
   private readonly all: Stood[] = [];
   private readonly cells = new Map<number, Stood[]>();
-  private readonly kept: [number, number, number][] = [];
+  /** Rounds of ground kept clear, by cell: where on the chart, and map units. */
+  private readonly kept = new Map<number, [number, number, number][]>();
   private wait = 0;
 
   constructor(private readonly layers: Layers) {
     for (const [slug, landmark] of LANDMARKS) {
       const x = xOf(landmark.lon), z = zOf(landmark.lat), scale = scaleAt(z), a = (landmark.turn * Math.PI) / 180, c = Math.cos(a) / scale, n = Math.sin(a) / scale;
-      const rounds = [[0, 0, landmark.keep] as const, ...landmark.clear ?? []].map(([u, v, r]): [number, number, number] => [x + u * c - v * n, z + u * n + v * c, r / scale]);
-      const stood: Stood = { slug, landmark, x, z, scale, rounds, mesh: null, asked: false, built: null, y: 0, high: 0 };
+      const clear = [[0, 0, landmark.keep] as const, ...landmark.clear ?? []], stood: Stood = { slug, landmark, x, z, scale, mesh: null, asked: false, built: null, y: 0, high: 0 };
+      for (const [u, v, r] of clear) this.reserve(x + u * c - v * n, z + u * n + v * c, r);
       this.all.push(stood);
-      const r = Math.ceil((landmark.keep + 200 + Math.max(0, ...(landmark.clear ?? []).map(([u, v]) => Math.hypot(u, v)))) / scale / CELL);
-      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
-        const key = this.key(x + i * CELL, z + j * CELL), list = this.cells.get(key);
-        if (list) list.push(stood); else this.cells.set(key, [stood]);
-      }
+      this.file(this.cells, stood, x, z, (200 + Math.max(...clear.map(([u, v, r]) => Math.hypot(u, v) + r))) / scale);
     }
     this.worker.onmessage = ({ data }: MessageEvent<Built>) => this.raise(data);
   }
 
   private key(x: number, z: number): number { return Math.floor(z / CELL) * 1024 + (((Math.floor(x / CELL) % 512) + 512) % 512); }
+
+  /** Puts a thing in every cell within reach of it. */
+  private file<T>(cells: Map<number, T[]>, thing: T, x: number, z: number, reach: number): void {
+    const n = Math.ceil(reach / CELL);
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const key = this.key(x + i * CELL, z + j * CELL), list = cells.get(key); if (list) list.push(thing); else cells.set(key, [thing]); }
+  }
 
   private raise(built: Built): void {
     const stood = this.all.find(s => s.slug === built.slug)!, geometry = new BufferGeometry();
@@ -68,19 +71,17 @@ export class Stand {
     }
   }
 
-  /** Keeps a round of ground clear for something that is not a landmark. */
-  reserve(x: number, z: number, units: number): void { this.kept.push([x, z, units / scaleAt(z)]); }
+  /** Keeps a round of ground clear, so that nothing else is put there. */
+  reserve(x: number, z: number, units: number): void { const r = units / scaleAt(z); this.file(this.kept, [x, z, r], x, z, r + 600); }
 
   /** Rounds of ground kept clear about a place, four at most: where on the chart, and map units. */
   rounds(x: number, z: number): [number, number, number][] {
-    const near = (this.cells.get(this.key(x, z)) ?? []).flatMap(s => s.rounds);
-    return [...this.kept, ...near].filter(([a, b, r]) => Math.hypot(across(a, x), b - z) < r + 600).sort((p, q) => Math.hypot(across(p[0], x), p[1] - z) - Math.hypot(across(q[0], x), q[1] - z)).slice(0, 4);
+    return (this.kept.get(this.key(x, z)) ?? []).filter(([a, b, r]) => Math.hypot(across(a, x), b - z) < r + 600).sort((p, q) => Math.hypot(across(p[0], x), p[1] - z) - Math.hypot(across(q[0], x), q[1] - z)).slice(0, 4);
   }
 
   /** Whether a place belongs to a landmark, so nothing else is put there. */
   taken(x: number, z: number): boolean {
-    for (const [a, b, r] of this.kept) if (Math.hypot(across(a, x), b - z) < r) return true;
-    for (const s of this.cells.get(this.key(x, z)) ?? []) for (const [a, b, r] of s.rounds) if (Math.hypot(across(a, x), b - z) < r) return true;
+    for (const [a, b, r] of this.kept.get(this.key(x, z)) ?? []) if (Math.hypot(across(a, x), b - z) < r) return true;
     return false;
   }
 

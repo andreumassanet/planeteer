@@ -16,8 +16,10 @@ interface Fall { x: number; z: number; wide: number; many: number; mesh: Mesh | 
 
 export interface Falls { group: Group; update(x: number, z: number, dt: number): void }
 
-export function createFalls(layers: Layers): Falls {
+/** `reserve` keeps trees and houses off the ground about a fall. */
+export function createFalls(layers: Layers, reserve: (x: number, z: number, units: number) => void): Falls {
   const group = new Group(), all: Fall[] = PLACES.map(([lat, lon, wide, many]) => ({ x: xOf(lon), z: zOf(lat), wide, many, mesh: null, grade: 99 }));
+  for (const { x, z, wide, many } of all) reserve(x, z, 14 + wide * many * 0.5);
   const material = new ShaderMaterial({
     uniforms: shared, side: DoubleSide, transparent: true, depthWrite: false,
     vertexShader: /* glsl */ `${VERTEX} attribute vec4 run; varying vec4 vRun; void main(){ vRun = run; vNormalW = normal; vec3 w = (modelMatrix * vec4(position, 1.)).xyz;
