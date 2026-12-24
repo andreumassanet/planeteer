@@ -9,6 +9,7 @@ import { GRAINS, headsOf, type Kind, SHAPES } from './cloud-shapes.ts';
 import type { Sculpted } from './clouds.worker.ts';
 import type { Blot, Shade } from './overcast.ts';
 import { stream } from './random.ts';
+import { createShowers, type Showers } from './showers.ts';
 
 /** Cells each way round the plane; one cloud and its scraps may stand in each. */
 const HALF = 9, SIDE = HALF * 2, SLOTS = SIDE * SIDE * 2, MOST = 220;
@@ -17,16 +18,17 @@ const FINE = 7, FAIR = 20;
 /** Units a second the wind carries them east. */
 const WIND = 16;
 
-interface Slot extends Blot { cx: number; cz: number; own: number; px: number; pz: number; shape: number; tall: number; seed: number; low: number; grown: number; wish: number }
-export interface Clouds { group: Group; use(light: LightPaint, air: Air): void; update(x: number, z: number, camera: PerspectiveCamera, dt: number, fresh: boolean): void }
+interface Slot extends Blot { cx: number; cz: number; own: number; px: number; pz: number; shape: number; tall: number; seed: number; low: number; grown: number; wish: number; /** How readily it rains. */ rain: number }
+export interface Clouds { group: Group; showers: Showers; use(light: LightPaint, air: Air): void; update(x: number, z: number, camera: PerspectiveCamera, dt: number, fresh: boolean): void }
 
 const of = (kind: Kind): number[] => SHAPES.flatMap(([k], i) => (k === kind ? [i] : []));
 const BY_KIND = { scrap: of('scrap'), heap: of('heap'), bank: of('bank'), tower: of('tower') };
 
 /** Cumulus to fly to, round and through: a lattice of the chart that drifts, where the weather lets each cloud grow or thin away. */
 export function createClouds(ground: (x: number, z: number) => number, shade: Shade): Clouds {
-  const group = new Group(), paint = colours({ uLight: '#000', uMiddle: '#000', uShade: '#000', uStreak: '#000', uDisc: '#000' }), dusk = { value: 0 };
-  const material = new ShaderMaterial({ uniforms: { ...shared, ...paint, uDusk: dusk }, vertexShader: CLOUD_VERTEX, fragmentShader: CLOUD_FRAGMENT });
+  const group = new Group(), paint = colours({ uLight: '#000', uMiddle: '#000', uShade: '#000', uStreak: '#000', uDisc: '#000' }), dusk = { value: 0 }, showers = createShowers(paint);
+  group.add(showers.group);
+  const material = new ShaderMaterial({ uniforms: { ...shared, ...paint, uDusk: dusk, uFlash: showers.flash }, vertexShader: CLOUD_VERTEX, fragmentShader: CLOUD_FRAGMENT });
   const skins = SHAPES.flatMap(() => GRAINS.map(() => {
     const geometry = new InstancedBufferGeometry(), place = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4), turn = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
     place.usage = turn.usage = DynamicDrawUsage;
@@ -43,7 +45,7 @@ export function createClouds(ground: (x: number, z: number) => number, shade: Sh
     if (!--waiting) worker.terminate();
   };
 
-  const slots = Array.from({ length: SLOTS }, (): Slot => ({ cx: -1, cz: -1, own: 0, px: 0, pz: 0, x: 0, y: 0, z: 0, size: 0, tall: 1, angle: 0, shape: 0, seed: 0, low: 0, grown: 0, wish: 0, shown: 0 }));
+  const slots = Array.from({ length: SLOTS }, (): Slot => ({ cx: -1, cz: -1, own: 0, px: 0, pz: 0, x: 0, y: 0, z: 0, size: 0, tall: 1, angle: 0, shape: 0, seed: 0, low: 0, grown: 0, wish: 0, shown: 0, rain: 0 }));
   const frustum = new Frustum(), matrix = new Matrix4(), ball = new Sphere(), heads = SHAPES.map(([kind, seed]) => headsOf(kind, seed));
   let air: Air | null = null, step = 4096, turn = 0, young = 0, travelled = 0, wasX = 0, wasZ = 0;
 
@@ -61,6 +63,7 @@ export function createClouds(ground: (x: number, z: number) => number, shade: Sh
     s.size = { scrap: 60 + 90 * grade, heap: 140 + 240 * grade * (0.5 + big), bank: 340 + 420 * grade * (0.4 + big), tower: 380 + 340 * grade }[kind];
     s.tall = kind === 'scrap' ? 0.8 : 0.85 + 0.4 * next();
     s.low = (scrap ? 210 : tower ? 330 : 290) + 330 * low * low; s.y = base(s);
+    s.rain = tower && next() < 0.5 ? 1 : kind === 'bank' && next() < 0.45 * (air?.towers ?? 0) ? 0.75 : 0;
   };
   const weather = (s: Slot, scrap: boolean): void => {
     const here = patch(s.px, s.pz, 20, 13000), want = (air?.heaps ?? 0) * (0.3 + 1.7 * here * here) * (scrap ? 0.75 : 1);
@@ -69,7 +72,7 @@ export function createClouds(ground: (x: number, z: number) => number, shade: Sh
   };
 
   return {
-    group,
+    group, showers,
     use({ cloud, sky, sun }, now) {
       const set = (k: string, c: Color): void => void paint[k]!.value.copy(c);
       set('uLight', cloud.light); set('uMiddle', cloud.middle); set('uShade', cloud.shade); set('uStreak', sky.streak); set('uDisc', sun.disc);
@@ -80,7 +83,7 @@ export function createClouds(ground: (x: number, z: number) => number, shade: Sh
       // Cells of one size on the ground, near enough: they double where the chart has shrunk to half, and none stands on that line.
       const level = Math.log2(2900 / scale), wide = 2 ** Math.floor(level), line = Math.min(Math.abs(level - Math.round(level)) * 60, 1);
       if (wide !== step) { step = wide; fresh = true; }
-      travelled += Math.hypot(across(x, wasX), z - wasZ) * scale; wasX = x; wasZ = z;
+      const goneX = across(wasX, x) * scale, goneZ = (z - wasZ) * scale; travelled += Math.hypot(goneX, goneZ); wasX = x; wasZ = z;
       const cells = WORLD / step, drift = ((Date.now() / 1000) * WIND) % WORLD, gx = Math.floor((x - drift) / step), gz = Math.floor(z / step), reach = (HALF - 0.6) * step * scale;
       if (fresh) { slots.forEach(s => { s.cx = -1; }); young = 12; }
       young -= dt;
@@ -92,7 +95,7 @@ export function createClouds(ground: (x: number, z: number) => number, shade: Sh
 
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       for (const s of skins) s.count = 0;
-      let mist = 0;
+      let mist = 0; showers.begin(eye);
       const slow = Math.min(dt * 0.12, 1);
       for (const s of slots) {
         s.grown += Math.min(Math.max(s.wish - s.grown, -slow), slow);
@@ -101,6 +104,7 @@ export function createClouds(ground: (x: number, z: number) => number, shade: Sh
         s.shown = shown;
         if (shown < 0.02) continue;
         const size = s.size * (0.35 + 0.65 * shown);
+        if (s.rain) showers.add(s);
         if (d < size * 1.6) mist = Math.max(mist, inside(s, heads[s.shape]!, eye, size) * shown);
         ball.center.set(s.x, s.y + size * 0.55 * s.tall - (d * d) / 130000, s.z); ball.radius = size * 1.45;
         if (!frustum.intersectsSphere(ball)) continue;
@@ -115,8 +119,9 @@ export function createClouds(ground: (x: number, z: number) => number, shade: Sh
         if (s.count) for (const a of [s.place, s.turn]) { a.clearUpdateRanges(); a.addUpdateRange(0, s.count * 4); a.needsUpdate = true; }
       }
       // The wool is thick and thin by turns as the plane goes through it.
+      showers.end(goneX, goneZ, dt, fresh);
       const tone = paint.uMiddle!.value, bright = paint.uLight!.value, m = shared.uMist.value;
-      m.set((tone.r + bright.r) / 2, (tone.g + bright.g) / 2, (tone.b + bright.b) / 2, mist * 0.012 * (0.55 + 0.45 * Math.sin(travelled * 0.021) * Math.sin(travelled * 0.0083)));
+      m.set((tone.r + bright.r) / 2, (tone.g + bright.g) / 2, (tone.b + bright.b) / 2, Math.max(mist * 0.012 * (0.55 + 0.45 * Math.sin(travelled * 0.021) * Math.sin(travelled * 0.0083)), showers.wet * 0.0007));
       shade.update(slots, x, z, scale);
     },
   };

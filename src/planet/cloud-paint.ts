@@ -16,7 +16,7 @@ export const CLOUD_VERTEX = /* glsl */ `
 /** Three flat tones, the shade violet, the seams brushed; a torn outline, and one that burns against the sun. */
 export const CLOUD_FRAGMENT = /* glsl */ `
   ${FRAGMENT}
-  uniform vec3 uLight, uMiddle, uShade, uStreak, uDisc, uDiscAt; uniform float uDusk; varying vec3 vBroad, vOwn; varying vec4 vHas;
+  uniform vec3 uLight, uMiddle, uShade, uStreak, uDisc, uDiscAt; uniform float uDusk; uniform vec4 uFlash; varying vec3 vBroad, vOwn; varying vec4 vHas;
   void main(){
     vec3 n = normalize(vNormalW), b = normalize(vBroad), ray = vWorld - uEye; float r = length(ray); ray /= r;
     vec3 own = vOwn / vHas.w;
@@ -45,5 +45,8 @@ export const CLOUD_FRAGMENT = /* glsl */ `
     float toSun = pow(max(dot(normalize(ray.xz), normalize(uDiscAt.xz + 1e-4)), 0.), 2.);
     c = mix(c, mix(uStreak, uMiddle, .4), under * uDusk * .5 * smoothstep(-.02, .1, noise(own.xz * 7. + 9.) * .7 + fine * .2 - .32) * (.35 + .65 * toSun));
     c = mix(c, mix(uLight, uDisc, .7), smoothstep(.55, .66, rim));
+    // Lit from within, the hollows glow before the heads do.
+    vec3 from = vWorld - uFlash.xyz; float spark = uFlash.w * exp(-dot(from, from) / (vHas.w * vHas.w * .5)) * (.6 + hollow * .5 + brush * .4);
+    c = mix(c, mix(uLight, uDisc, .7), smoothstep(.08, .16, spark) * .3 + smoothstep(.34, .42, spark) * .4);
     gl_FragColor = vec4(haze(c, vWorld), 1.);
   }`;

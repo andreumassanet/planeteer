@@ -9,7 +9,9 @@ import { World } from './world.ts';
 export interface SoundState {
   flying: boolean; inside: boolean; afloat: boolean; menu: boolean;
   throttle: number; speed: number; boost: number; load: number; altitude: number; height: number;
-  sea: number; woods: number; town: number; night: number;
+  sea: number; woods: number; town: number; night: number; rain: number;
+  /** How near a thunderclap is, for the one frame it arrives in. */
+  thunder: number;
   touch: 'none' | 'splash' | 'leave';
   others: readonly { distance: number; pan: number; speed: number }[];
 }
@@ -80,6 +82,7 @@ export function createSound({ context: given, random = Math.random, heard }: { c
     update(state: SoundState, dt: number): void {
       if (!parts) return;
       if (state.touch !== 'none') parts.world.touch(state.touch, state.speed);
+      if (state.thunder > 0) parts.world.thunder(state.thunder);
       if ((since += dt) < 0.04) return;
       const step = Math.min(since, 0.25);
       since = 0;

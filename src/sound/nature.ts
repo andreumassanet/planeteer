@@ -89,6 +89,12 @@ function splash(rnd: Random, leaving: boolean): Take {
   };
   return finish([side(), side()], false, 0.6);
 }
+/** Thunder a long way off: a few soft rolls, one over another, that sink as they go. */
+function thunder(rnd: Random): Take {
+  const rolls = Array.from({ length: 6 }, (_, k) => ({ at: k * 0.55 + rnd() * 0.5, force: (1 - k * 0.12) * (0.5 + rnd() * 0.5) }));
+  const side = (): Wave => filter(pink(RATE * 6.5, rnd), 'low', i => 420 * Math.exp(-i / RATE / 2.4) + 70, 0.6).map((v, i) => v * rolls.reduce((sum, { at, force }) => { const t = (i / RATE - at) / 2.6; return t > 0 && t < 1 ? sum + force * hump(0.16, 1.6)(t) : sum; }, 0));
+  return finish([side(), side()], false, 0.6);
+}
 function lap(rnd: Random): Take {
   const y = filter(pink(RATE * 0.9, rnd), 'low', 520, 0.8).map((v, i) => v * hump(0.25, 2)(i / (RATE * 0.9)));
   for (let k = 0; k < 4; k++) bubble(y, 0.2 + rnd() * 0.45, 0.05, rnd);
@@ -141,7 +147,7 @@ export function nature(): Record<string, Take> {
   const many = (name: string, count: number, make: (rnd: Random) => Take): [string, Take][] => Array.from({ length: count }, (_, k) => [name + k, make(seeded(name.length * 100 + k))]);
   return {
     engine: engine(seeded(1)), propeller: propeller(seeded(2)), air: air(seeded(3)), sea: sea(seeded(4)),
-    crickets: crickets(seeded(6)), wake: wake(seeded(7)), splash: splash(seeded(8), false), leave: splash(seeded(10), true), shutter: shutter(seeded(9)),
+    crickets: crickets(seeded(6)), wake: wake(seeded(7)), splash: splash(seeded(8), false), leave: splash(seeded(10), true), shutter: shutter(seeded(9)), thunder: thunder(seeded(11)),
     move: knock(0.03, [0, 587, 1]), press: knock(0.07, [0, 440, 1], [0, 659, 0.35]),
     open: knock(0.1, [0, 440, 0.8], [0.075, 659, 1]), close: knock(0.09, [0, 659, 0.8], [0.075, 440, 1]),
     ...Object.fromEntries([...many('lap', 3, lap), ...many('bird', 6, bird), ...many('gull', 4, gull), ...many('bell', 1, bell)]),

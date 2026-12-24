@@ -221,7 +221,7 @@ function listen(dt: number): void {
   const cover = planet.layers.cover(flight.x, flight.z), ground = Math.max(planet.layers.height(flight.x, flight.z), 0), menu = stage !== 'flying';
   sound.update({
     flying: !menu, inside: chase.inside, afloat: flight.afloat, menu, throttle: flight.throttle, speed: clamp(flight.speed / 118, 0, 1), boost: flight.boost, load: clamp(flight.load, 0, 1),
-    altitude: flight.y - ground, height: flight.y, sea: clamp(1 - planet.layers.coast(flight.x, flight.z) / 160, 0, 1), woods: cover.woods, town: cover.built, night: shared.uNight.value,
+    altitude: flight.y - ground, height: flight.y, sea: clamp(1 - planet.layers.coast(flight.x, flight.z) / 160, 0, 1), woods: cover.woods, town: cover.built, night: shared.uNight.value, rain: planet.showers.wet, thunder: planet.showers.thunder,
     touch: flight.touch, others: others.heard(camera),
   }, dt);
 }

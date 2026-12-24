@@ -3,7 +3,7 @@ import { createSound, type Channel, type SoundState, type Touch } from '../src/s
 /** Flying alone at noon over nothing much. */
 export const REST: SoundState = {
   flying: true, inside: false, afloat: false, menu: false, throttle: 0.6, speed: 0.55, boost: 0, load: 0, altitude: 60, height: 60,
-  sea: 0, woods: 0, town: 0, night: 0, touch: 'none', others: [],
+  sea: 0, woods: 0, town: 0, night: 0, rain: 0, thunder: 0, touch: 'none', others: [],
 };
 export const SCENES: Record<string, Partial<SoundState>> = {
   hangar: { menu: true, flying: false, throttle: 0, speed: 0, altitude: 0, height: 0, sea: 0.5 },

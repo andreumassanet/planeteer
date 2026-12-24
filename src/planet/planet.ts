@@ -17,6 +17,7 @@ import { Layers } from './layers.ts';
 import { mouldsOf } from './mould.ts';
 import { createMotes } from './motes.ts';
 import { createSea } from './sea.ts';
+import type { Showers } from './showers.ts';
 import { createSky } from './sky.ts';
 import { swellAt } from './swell.ts';
 import { createTowns, type Towns } from './towns.ts';
@@ -31,6 +32,8 @@ export interface Planet {
   flora: Flora;
   grass: Grass;
   towns: Towns;
+  /** The rain: how much falls on the eye, and the thunder as it arrives. */
+  showers: Showers;
   /** Before the camera is placed: the ground and the light. `fresh` jumps to the place's colours. */
   prepare(x: number, z: number, clock: number, dt: number, fresh: boolean): void;
   /** Once it is: what is in its sight. */
@@ -51,7 +54,7 @@ export function createPlanet(renderer: WebGLRenderer, atlas: Atlas, base: string
   sky.mesh.name = 'sky'; sea.mesh.name = 'sea'; clouds.group.name = 'clouds'; fog.mesh.name = 'fog'; life.group.name = 'life';
   let jumped = true, hour = 12;
   return {
-    group, layers, stand, flora, grass, towns, hidden: [flora.plain, grass.group, motes.mesh, falls.group, sky.mesh, land.mesh, sea.mesh, clouds.group, fog.mesh, ...life.hidden],
+    group, layers, stand, flora, grass, towns, showers: clouds.showers, hidden: [flora.plain, grass.group, motes.mesh, falls.group, sky.mesh, land.mesh, sea.mesh, clouds.group, fog.mesh, ...life.hidden],
     prepare(x, z, clock, dt, fresh) {
       layers.update(x, z, dt, fresh || layers.settled() < 0.9);
       atlas.moods(x, z, shares);
