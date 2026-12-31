@@ -22,7 +22,7 @@ export function distance(km: number, u: Units): string {
 export const degrees = (lat: number, lon: number): string =>
   `${Math.abs(lat).toFixed(1)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(1)}° ${lon < 0 ? 'W' : 'E'}`;
 
-const NAMED: Record<string, string> = {
+const NAMED: Record<string, string> = { Escape: 'Esc',
   ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Alt', AltRight: 'Alt Gr', Space: 'Space', Enter: 'Enter', Tab: 'Tab',
   Backspace: 'Back', CapsLock: 'Caps', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', NumpadAdd: 'Num +', NumpadSubtract: 'Num −', NumpadEnter: 'Num Enter',
   Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: '\'', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Backquote: '`', IntlBackslash: '<',
