@@ -93,7 +93,7 @@ pnpm dev      # the game, on http://localhost:5173
 pnpm relay    # the other pilots, on ws://localhost:8787
 ```
 
-`pnpm build` writes `dist/`; `VITE_SKY_URL` tells it where the relay lives (see `.env.example`). `vercel.json` forwards the land cover, whose host does not answer browsers directly.
+`pnpm build` writes `dist/`; `VITE_SKY_URL` points it at another relay (see `.env.example`). `vercel.json` forwards the land cover, whose host does not answer browsers directly.
 
 `scripts/` holds the bakes behind `public/data`; each says at the top what it needs.
 
