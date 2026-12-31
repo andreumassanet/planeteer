@@ -1,17 +1,21 @@
 /** The menu, in flight and in the hangar: the ways out, and beside them who else is there. The plane flies on behind it. */
 import type { Game } from '../game.ts';
+import type { Button } from '../plane/pad.ts';
 import { latOf, lonOf } from '../planet/chart.ts';
 import type { Muted } from './chat.ts';
 import { h, icon, type Icon } from './dom.ts';
 import { createRoster } from './pilots.ts';
+import { button } from './buttons.ts';
 import { cap } from './widgets.ts';
 import { placeAt } from './words.ts';
 
 export interface Ways { map(): void; photo(): void; settings(): void; home(): void; chat(): void }
-export interface Pause { element: HTMLElement; open: boolean; show(): void; hide(): void; key(e: KeyboardEvent): boolean; update(now: number): void }
+export interface Pause { element: HTMLElement; open: boolean; show(): void; hide(): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void; /** A button that is printed here. */ quick(): boolean; update(now: number): void }
+
+const PADDED: { map: Button; photo: Button; pilots: Button; [other: string]: Button | undefined } = { map: 'back', photo: 'west', pilots: 'left' };
 
 export function createPause(game: Game, muted: Muted, ways: Ways): Pause {
-  const { settings, sound } = game, title = h('h2'), under = h('p'), caps = new Map<'map' | 'photo' | 'settings' | 'home' | 'chat' | 'pilots', HTMLElement>();
+  const { settings, sound, controls: { pad } } = game, title = h('h2'), under = h('p'), caps = new Map<'map' | 'photo' | 'settings' | 'home' | 'chat' | 'pilots', HTMLElement>();
   const by = (name: typeof caps extends Map<infer K, unknown> ? K : never): HTMLElement => { const key = h('span', { class: 'by' }); caps.set(name, key); return key; };
   const go = (name: keyof Ways): void => { api.hide(); ways[name](); };
   const way = (name: keyof Ways, face: Icon, text: string): HTMLElement => h('button', { type: 'button', class: 'way', onclick: () => go(name) }, icon(face), h('span', {}, text), by(name));
@@ -22,9 +26,16 @@ export function createPause(game: Game, muted: Muted, ways: Ways): Pause {
   const element = h('div', { class: 'over pause', hidden: true, onpointerdown: (e: Event) => { if (!(e.target as Element).closest('.leaf')) api.hide(); } },
     h('div', { class: 'sheet', role: 'dialog', tabindex: -1, 'aria-label': 'Menu' }, h('div', {}, h('section', { class: 'leaf lined ways' }, h('header', {}, title, under), list)), h('div', {}, roster.element)));
 
-  settings.on(({ keys, chat }) => { for (const [action, key] of caps) key.replaceChildren(cap(keys[action][0])); talk.hidden = !chat; });
+  const redraw = (): void => {
+    const { keys, chat } = settings.value;
+    // With a controller the rest is reached by walking down to it.
+    for (const [action, key] of caps) { const part = PADDED[action]; key.replaceChildren(...(!pad.inUse || action === 'chat' ? [cap(keys[action][0])] : part ? [button(pad, part)] : [])); }
+    talk.hidden = !chat;
+  };
+  settings.on(redraw);
   const api: Pause = {
-    element, open: false,
+    element, open: false, redraw,
+    quick() { const name = (['map', 'photo'] as const).find(n => !all[n].hidden && pad.take(PADDED[n])); if (api.open && name) go(name); return Boolean(name); },
     show() {
       if (api.open) return;
       const { flight, atlas, landmarks, clock } = game, flying = game.scene === 'flying', place = placeAt(atlas, landmarks, latOf(flight.z), lonOf(flight.x), 2), minutes = Math.floor(clock * 60) % 1440;

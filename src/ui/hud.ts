@@ -1,11 +1,11 @@
 /** What is on the screen while flying: the dials, the round chart, and the names of places as they come. */
 import type { Game } from '../game.ts';
 import type { Action } from '../plane/controls.ts';
-import type { Button } from '../plane/pad.ts';
 import { latOf, lonOf } from '../planet/chart.ts';
 import { clamp, h, svg } from './dom.ts';
 import { createMinimap } from './minimap.ts';
 import type { Paper } from './paper.ts';
+import { button, type Part } from './buttons.ts';
 import { cap } from './widgets.ts';
 import { distance, grouped, heightOf, heightUnit, KM_A_UNIT, placeAt, speedOf, speedUnit, type Place } from './words.ts';
 
@@ -45,13 +45,13 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
   const pair = (text: string, ...actions: Action[]): HTMLElement => h('span', {}, ...actions.map(a => cap(game.settings.value.keys[a][0])), text);
   /** What the mouse does has no cap. */
   const hand = (what: string, text: string): HTMLElement => h('span', {}, h('b', {}, what), text);
-  const { pad } = game.controls, press = (text: string, ...buttons: Button[]): HTMLElement => h('span', {}, buttons.map(b => h('kbd', { class: 'cap long' }, h('b', {}, pad.mark(b)))), text);
+  const { pad } = game.controls, press = (text: string, ...parts: Part[]): HTMLElement => h('span', {}, parts.map(part => button(pad, part)), text);
   /** The same with a controller in the hand, where it is another thing to do. */
   const PADDED: Partial<Record<keyof typeof LESSONS, () => HTMLElement[]>> = {
     off: () => [press('hold it to take off', 'rightTrigger')],
-    air: () => [press('speed', 'rightTrigger', 'leftTrigger'), hand('Left stick', 'turn and nose'), press('roll', 'leftBumper', 'rightBumper'), press('boost', 'south')],
+    air: () => [press('speed', 'rightTrigger', 'leftTrigger'), press('turn and nose', 'steer'), press('roll', 'leftBumper', 'rightBumper'), press('boost', 'south')],
     company: () => [press('held, shows who is in the sky', 'left')],
-    more: () => [hand('Right stick', 'looks round'), press('near and far', 'up', 'down'), press('cockpit', 'north'), press('photo', 'west'), press('map', 'back'), press('hide all this', 'right')],
+    more: () => [press('looks round', 'look'), press('near and far', 'upDown'), press('cockpit', 'north'), press('photo', 'west'), press('map', 'back'), press('hide all this', 'right')],
     land: () => [press('low over any water, let the engine go and it lands itself', 'leftTrigger')],
     beach: () => [press('hold it to back off the shore', 'leftTrigger')],
     hidden: () => [press('brings everything back', 'right')],

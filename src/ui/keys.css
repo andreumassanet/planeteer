@@ -55,13 +55,36 @@
 .field .slider > span { display: none; }
 .field .slider input { height: 30px; }
 /* On the line of the sheet's own buttons. */
-.keys .foot { position: absolute; left: 38px; right: 250px; bottom: 24px; height: 43px; display: flex; align-items: center; gap: 22px; }
-.keys .word { line-height: 1.25; }
+:is(.keys, .pad) .foot { position: absolute; left: 38px; right: 250px; bottom: 24px; height: 43px; display: flex; align-items: center; gap: 22px; }
+:is(.keys, .pad) .word { line-height: 1.25; }
 .keys .quiet { flex: none; padding: 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
-.page.pad { gap: 20px; }
-.buttons { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; }
-.buttons > div { display: grid; grid-template-columns: 124px 1fr; align-items: center; min-height: 58px; border-bottom: 1px solid var(--rule); font-weight: 500; }
-.buttons span { display: flex; gap: 5px; }
-.buttons .cap { --u: 33px; }
+/* The buttons of a controller, in the same three tones; each make has its colours. */
+.button { --u: 28px; display: inline-block; flex: none; height: var(--u); }
+.button svg { display: block; height: 100%; }
+.part { --face: #fffaf0; --side: #dcc59d; --base: #ab96a6; --mark: var(--ink); --lit: var(--red); }
+.part text { font-family: var(--type); font-weight: 700; text-anchor: middle; }
+.part.dark, :is(.sony, .nintendo) .part:is(.south, .east, .west, .north) { --face: #35497f; --side: #22335f; --base: #131f42; --mark: var(--paper-lit); }
+.xbox .part.south { --face: #4f9a6c; --side: #35764f; --base: #2b4a57; --mark: var(--paper-lit); }
+.xbox .part.east { --face: #e95a3f; --side: #bf3520; --base: #85264a; --mark: var(--paper-lit); }
+.xbox .part.west { --face: #4583b5; --side: #2f638f; --base: #2c3f73; --mark: var(--paper-lit); }
+.xbox .part.north { --face: #f8b844; --side: #dc8f27; --base: #a5552c; }
+.sony .part.south { --mark: #9cc4ec; } .sony .part.east { --mark: #ff8067; } .sony .part.west { --mark: #f3a9c4; } .sony .part.north { --mark: #7fd0ae; }
+.controller { --shell: #4a5c92; --shell-lit: #6478ad; --shell-shade: #35457a; --shell-base: #1c2a55; --socket: #1c2a55; }
+.controller.sony { --shell: #fffaf0; --shell-lit: #fff; --shell-shade: #d9c9d3; --shell-base: #ab96a6; --socket: #8f86a8; }
+.controller.nintendo { --shell: #e0503a; --shell-lit: #f0745a; --shell-shade: #bb3724; --shell-base: #85264a; --socket: #85264a; }
+/* Under the finger it lights up and goes down. */
+.controller .part.down:not(.arm), .controller .arm.down { --face: #ffc45e; --side: #e08f22; }
+.controller .part { transition: translate .08s; }
+.controller .part.down:not(.thumb) { translate: 0 2px; }
+
+.page.pad { gap: 24px; }
 .pad .word { color: var(--ink-soft); }
+.pad .rest > div { gap: 11px; }
+.whole { grid-template-columns: 1fr 366px 1fr; align-items: center; padding: 14px 12px; background: var(--paper); clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); }
+.whole > div { display: grid; gap: 24px; }
+.whole .does { justify-content: flex-end; }
+.whole > :last-child .does { flex-direction: row-reverse; }
+.whole .button { --u: 36px; width: 50px; display: grid; justify-items: center; }
+.pad .rest .key { grid-template-columns: 46px 1fr; }
+.pad .rest .button { --u: 35px; }

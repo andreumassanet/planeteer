@@ -43,6 +43,7 @@ export const propeller = (index: number): SVGSVGElement => {
 const BEHIND = strut(44, 24, 32, 41) + strut(56, 24, 68, 41) + p(W, 'M3 15q0-3 4-3.300 43-4 86 0 4 .300 4 3.300 0 2-4 2-43-3-86 0-4 0-4-2z') + `<circle cx="50" cy="25" r="10.500" fill="${B}"/>` + p(S, 'M39.500 25a10.500 10.500 0 0 0 21 0q-10 5-21 0z') + p(A, 'M48.600 7h2.800v18h-2.800zM35 25.500h30v2.800H35z') + `<ellipse cx="32" cy="44" rx="5" ry="6" fill="${A}"/><ellipse cx="68" cy="44" rx="5" ry="6" fill="${A}"/>`;
 const ABOVE = p(B, 'M50 8q7 0 7.500 11l-3 45h-9l-3-45Q43 8 50 8z') + p(S, 'M50 8q7 0 7.500 11l-3 45H50z') + p(W, 'M5 31q0-5 5-5h80q5 0 5 5t-5 5.500l-32 2H42l-32-2Q5 36 5 31z') + p(A, 'M34 57h32q2 5-2 6.500H36q-4-1.500-2-6.500z') + p(K, 'M38 5.500h24v2H38z');
 const swing = (d: string): string => `<path d="${d}" fill="none" stroke="${K}" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>`;
+const EYE = p('#fffaf0', 'M22 40Q52 12 82 40 52 68 22 40z') + `<circle cx="52" cy="40" r="12" fill="${A}"/><circle cx="52" cy="40" r="5.500" fill="${K}"/>` + swing('M22 40Q52 12 82 40 52 68 22 40z');
 /** What the plane does for a key: [the drawing, its turn, the stroke that says which way]. */
 export function motion(what: string, frame: number): SVGSVGElement {
   const side = `<g transform="translate(-7 6) scale(.94)">${PLANES[frame] ?? PLANES[0]!}</g>`, top = `<g transform="translate(2 4)">${ABOVE}</g>`, back = `<g transform="translate(2 14)">${BEHIND}</g>`;
@@ -51,6 +52,7 @@ export function motion(what: string, frame: number): SVGSVGElement {
     faster: turned(0, top) + swing('M20 50v18M84 50v18M30 62v10M74 62v10'), slower: turned(0, top) + swing('M20 54v5M84 54v5'),
     left: turned(-32, top) + swing('M34 6Q18 10 11 23M11 12v11h11'), right: turned(32, top) + swing('M70 6q16 4 23 17M93 12v11H82'),
     noseUp: turned(20, side) + swing('M7 42Q3 28 10 14M3 21l7-7 6 8'), noseDown: turned(-18, side) + swing('M8 22Q3 38 11 52M4 45l7 7 6-8'),
+    boost: turned(0, side) + swing('M2 66h30M12 73h34'), look: EYE + swing('M20 22Q8 30 8 44M1 37l7 8 8-6M84 22q12 8 12 22M103 37l-7 8-8-6'),
     rollLeft: turned(-26, back) + swing('M28 8Q12 12 7 26M4 16l3 10 10-3'), rollRight: turned(26, back) + swing('M76 8q16 4 21 18M100 16l-3 10-10-3'),
   };
   return svg(drawn[what] ?? '', '0 0 104 76', 'motion');

@@ -49,5 +49,5 @@
 @media (prefers-reduced-motion: reduce) { .ticket.shown .leaf { animation: none; } }
 
 /* What a controller picks with. */
-.cross { display: none; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; translate: -50% -50%; pointer-events: none; background: linear-gradient(var(--red), var(--red)) 50% / 3px 100% no-repeat, linear-gradient(var(--red), var(--red)) 50% / 100% 3px no-repeat; mask: radial-gradient(circle, #0000 5px, #000 5.5px); zoom: var(--grow, 1); }
+.cross { display: none; position: absolute; left: 50%; top: 50%; width: 46px; translate: -50% -50%; pointer-events: none; overflow: visible; fill: none; stroke: var(--red); stroke-width: 3; filter: drop-shadow(1.5px 0 var(--paper-lit)) drop-shadow(-1.5px 0 var(--paper-lit)) drop-shadow(0 1.5px var(--paper-lit)) drop-shadow(0 -1.5px var(--paper-lit)); zoom: var(--grow, 1); }
 .padded .cross { display: block; }

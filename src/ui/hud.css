@@ -46,6 +46,7 @@
 /* Top right: the way to everything else. In flight it is a word on the key, and goes away. */
 #ui .corner { position: absolute; right: 26px; top: 24px; display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 15px 0 11px; z-index: 2; zoom: var(--grow, 1); background: var(--paper-lit); font-weight: 600; filter: drop-shadow(0 3px 0 #17264d47); transition: opacity .5s, translate .5s var(--soft), background .15s, color .15s; }
 #ui .corner:hover { background: var(--ink); color: var(--paper-lit); }
-.corner .cap { --u: 26px; }
+.corner :is(.cap, .button), .keyline .button { --u: 28px; }
+.by { display: flex; }
 #ui .corner.bare { opacity: 0; pointer-events: none !important; }
 #ui .corner.flying.idle { opacity: 0; translate: 0 -8px; pointer-events: none !important; }
