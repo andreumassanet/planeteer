@@ -47,3 +47,7 @@
 #ui .ticket .wipe { position: absolute; right: 12px; top: 12px; }
 #ui .ticket.west .wipe { right: 44px; }
 @media (prefers-reduced-motion: reduce) { .ticket.shown .leaf { animation: none; } }
+
+/* What a controller picks with. */
+.cross { display: none; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; translate: -50% -50%; pointer-events: none; background: linear-gradient(var(--red), var(--red)) 50% / 3px 100% no-repeat, linear-gradient(var(--red), var(--red)) 50% / 100% 3px no-repeat; mask: radial-gradient(circle, #0000 5px, #000 5.5px); zoom: var(--grow, 1); }
+.padded .cross { display: block; }

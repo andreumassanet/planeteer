@@ -1,0 +1,153 @@
+/** The interface under a controller: what each button does in flight, and a way through everything that can be pressed. */
+import type { Scene } from '../game.ts';
+import type { Controls } from '../plane/controls.ts';
+import type { Button } from '../plane/pad.ts';
+import { h } from './dom.ts';
+
+type Way = 'up' | 'down' | 'left' | 'right';
+const WAYS: readonly Way[] = ['up', 'down', 'left', 'right'];
+/** A held direction waits, then goes on by itself, ms. */
+const WAIT = 380, REPEAT = 110;
+/** How far a stick goes before it points somewhere in a menu. */
+const FAR = 0.45;
+
+export interface Desk {
+  readonly scene: Scene;
+  /** The paper on top, where the focus goes round; null with nothing open. */
+  top(): HTMLElement | null;
+  /** The chart, while it is open. */
+  map(): { steer(x: number, y: number, zoom: number, dt: number): void; pick(): void; home(): void; back(): void } | null;
+  /** One paper back; false if there was none. */
+  back(): boolean;
+  /** Puts away everything that is open. */
+  clear(): void;
+  menu(): void;
+  openMap(): void;
+  photo(): void;
+  hide(): void;
+  pilots(on: boolean): void;
+  fly(): void;
+}
+
+/** What can be stood on, and the box it is seen as. */
+const boxOf = (e: Element): DOMRect => (e.matches('input') ? e.closest('label') ?? e : e).getBoundingClientRect();
+function stops(within: HTMLElement): HTMLElement[] {
+  return [...within.querySelectorAll<HTMLElement>('button:not(:disabled), input[type=radio], input[type=range]')].filter(e => { const box = boxOf(e); return box.width > 0 && box.height > 0 && !e.closest('[inert]'); });
+}
+/** The nearest thing that way: what is straight ahead comes before what is off to the side. */
+function next(from: HTMLElement, all: HTMLElement[], way: Way): HTMLElement | null {
+  const a = boxOf(from), level = way === 'left' || way === 'right', sign = way === 'right' || way === 'down' ? 1 : -1;
+  let best: HTMLElement | null = null, least = Infinity;
+  for (const e of all) {
+    if (e === from) continue;
+    const b = boxOf(e), dx = (b.left + b.right - a.left - a.right) / 2, dy = (b.top + b.bottom - a.top - a.bottom) / 2;
+    const gap = level ? (sign > 0 ? b.left - a.right : a.left - b.right) : sign > 0 ? b.top - a.bottom : a.top - b.bottom;
+    if ((level ? dx : dy) * sign <= 0 || gap < -6) continue;
+    const aside = level ? Math.max(b.top - a.bottom, a.top - b.bottom, 0) : Math.max(b.left - a.right, a.left - b.right, 0);
+    // Along a line one stays on the line.
+    if (level && aside > a.height) continue;
+    const score = Math.max(gap, 0) + aside * 2.5 + Math.abs(level ? dy : dx) * 0.2;
+    if (score < least) { least = score; best = e; }
+  }
+  return best;
+}
+
+export function createPadHand(controls: Controls, desk: Desk): (dt: number) => void {
+  const { pad } = controls;
+  let going: Way | null = null, again = 0, listing = false;
+
+  /** The way that is asked for now, once and then again while it is held. */
+  function step(now: number): Way | null {
+    const { x, y } = pad.left, stick: Way | null = Math.max(Math.abs(x), Math.abs(y)) < FAR ? null : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up';
+    const way = WAYS.find(w => pad.held(w)) ?? stick;
+    if (way === going && (!way || now < again)) return null;
+    again = now + (way === going ? REPEAT : WAIT); going = way;
+    return way;
+  }
+
+  function walk(within: HTMLElement, way: Way): void {
+    const all = stops(within), at = document.activeElement as HTMLElement | null;
+    if (!at || !all.includes(at)) {
+      (within.querySelector<HTMLElement>('.fly') ?? all.find(e => e instanceof HTMLInputElement && e.checked) ?? all[0])?.focus();
+      return;
+    }
+    if (at instanceof HTMLInputElement && at.type === 'range' && (way === 'left' || way === 'right')) {
+      if (way === 'right') at.stepUp(5); else at.stepDown(5);
+      for (const kind of ['input', 'change']) at.dispatchEvent(new Event(kind, { bubbles: true }));
+      return;
+    }
+    next(at, all, way)?.focus();
+  }
+
+  /** Presses what the focus is on; false if it is on nothing. */
+  function press(within: HTMLElement): boolean {
+    const at = document.activeElement as HTMLElement | null;
+    if (!at || !within.contains(at) || !at.matches('button, input[type=radio]')) return false;
+    at.click();
+    return true;
+  }
+
+  /** The tabs at the head of a sheet. */
+  function turn(within: HTMLElement, by: number): void {
+    const tabs = [...within.querySelectorAll<HTMLInputElement>('.tabs input')], to = tabs[tabs.findIndex(t => t.checked) + by];
+    if (to) { to.focus(); to.click(); }
+  }
+
+  return dt => {
+    const { scene } = desk, now = performance.now(), chart = desk.map(), top = desk.top();
+    if (listing && !pad.held('left')) { listing = false; desk.pilots(false); }
+    if (chart) {
+      const arrow = (plus: Button, minus: Button): number => Number(pad.held(plus)) - Number(pad.held(minus));
+      chart.steer(pad.left.x + pad.right.x + arrow('right', 'left'), pad.left.y + pad.right.y + arrow('down', 'up'), pad.pulled('rightTrigger') - pad.pulled('leftTrigger') + arrow('rightBumper', 'leftBumper'), dt);
+      if (pad.take('south')) chart.pick(); else if (pad.take('east')) chart.back(); else if (pad.take('north')) chart.home(); else if (pad.take('back') || pad.take('start')) desk.clear();
+      return;
+    }
+    if (top) {
+      const way = step(now);
+      if (way) walk(top, way);
+      if (pad.take('south')) press(top); else if (pad.take('east')) desk.back(); else if (pad.take('start')) desk.clear();
+      else if (pad.take('leftBumper')) turn(top, -1); else if (pad.take('rightBumper')) turn(top, 1);
+      return;
+    }
+    if (scene !== 'flying' && scene !== 'hangar') return;
+    if (pad.take('east') && desk.back()) return;
+    if (pad.take('start')) { desk.menu(); return; }
+    if (pad.take('back')) { desk.openMap(); return; }
+    if (scene === 'hangar') {
+      const form = document.querySelector<HTMLElement>('#ui .form'), way = step(now);
+      if (!form) return;
+      if (way) walk(form, way);
+      if (pad.take('south') && !press(form)) desk.fly();
+      return;
+    }
+    going = null;
+    if (pad.take('north')) controls.do('view');
+    if (pad.take('west')) desk.photo();
+    if (pad.take('right')) desk.hide();
+    if (pad.take('rightStick')) controls.look.yaw = controls.look.pitch = 0;
+    if (pad.held('up')) controls.stand(-dt); if (pad.held('down')) controls.stand(dt);
+    if (pad.held('left') && !listing) { listing = true; desk.pilots(true); }
+  };
+}
+
+/** The page of the settings that says what is where on a controller. */
+export function createPadPage(controls: Controls): { element: HTMLElement; draw(): void } {
+  const { pad } = controls, mark = (...names: (Button | string)[]): HTMLElement[] => names.map(n => h('kbd', { class: 'cap long' }, h('b', {}, pad.mark(n as Button) || n)));
+  const lines = (): [HTMLElement[], string][] => [
+    [mark('Left stick'), 'Turn, nose up and down'], [mark('Right stick'), 'Look round'],
+    [mark('rightTrigger', 'leftTrigger'), 'Faster, slower'], [mark('leftBumper', 'rightBumper'), 'Roll left, roll right'],
+    [mark('south'), 'Boost, held'], [mark('north'), 'Cockpit'],
+    [mark('west'), 'Photo'], [mark('back'), 'Map'],
+    [mark('start'), 'Menu'], [mark('rightStick'), 'Look ahead again'],
+    [mark('up', 'down'), 'Nearer, farther'], [mark('left'), 'Pilots online, held'],
+    [mark('right'), 'Hide it all'], [mark('east'), 'Back, in a menu'],
+  ];
+  const state = h('p', { class: 'word', 'aria-live': 'polite' }), list = h('div', { class: 'buttons' }), element = h('div', { class: 'page pad' }, list, state);
+  return {
+    element,
+    draw() {
+      list.replaceChildren(...lines().map(([caps, text]) => h('div', {}, h('span', {}, caps), text)));
+      state.textContent = pad.present ? 'It climbs, and looks up, the way that is chosen under Controls.' : 'Plug a controller in, or pair it, and press any button on it.';
+    },
+  };
+}

@@ -1,3 +1,5 @@
+import { Pad } from './pad.ts';
+
 /** The keys that fly the plane, as anybody may have moved them. */
 export const ACTIONS = {
   faster: ['KeyW'], slower: ['KeyS'], left: ['KeyA'], right: ['KeyD'],
@@ -11,7 +13,11 @@ export const defaultKeys = (): Keys => Object.fromEntries(Object.entries(ACTIONS
 /** What the hands ask for: pitch up, roll right and yaw right are positive. */
 export interface Stick { pitch: number; roll: number; yaw: number; throttle: number; boost: boolean }
 
+/** Radians a second a full stick turns the eye, across and up. */
+const ACROSS = 2.6, UP = 1.7;
+
 export class Controls {
+  readonly pad = new Pad();
   keys: Keys = defaultKeys();
   /** Pull back to climb, as on a real stick; the other way round for those who want it. */
   invert = false;
@@ -50,7 +56,7 @@ export class Controls {
     // A Mac keeps quiet about the keys let go while Command is down.
     addEventListener('keyup', e => { if (e.key === 'Meta') this.down.clear(); else this.down.delete(e.code); });
     addEventListener('blur', () => { this.down.clear(); this.look.held = false; });
-    canvas.addEventListener('wheel', e => { if (this.enabled) this.zoom = Math.min(Math.max(this.zoom * Math.exp(e.deltaY * (e.deltaMode ? 0.03 : 0.001)), 0.55), 3.2); }, { passive: true });
+    canvas.addEventListener('wheel', e => { if (this.enabled) this.stand(e.deltaY * (e.deltaMode ? 0.03 : 0.001)); }, { passive: true });
     canvas.addEventListener('pointerdown', e => { this.look.held = true; if (!this.captured) canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', e => {
       if (!this.captured && !this.look.held) return;
@@ -82,10 +88,25 @@ export class Controls {
     try { void (this.canvas.requestPointerLock() as Promise<void> | undefined)?.catch(() => undefined); } catch { /* No such thing here. */ }
   }
 
+  /** Asks the controller, once a frame, before anybody wants to know. */
+  poll(dt: number): void {
+    const { pad, look } = this;
+    pad.poll();
+    if (!this.enabled || !(pad.right.x || pad.right.y)) return;
+    look.yaw -= pad.right.x * ACROSS * this.sense * dt; look.pitch -= pad.right.y * UP * this.sense * (this.flip ? -1 : 1) * dt;
+    this.stirred = performance.now();
+  }
+  /** Nearer or farther from the plane. */
+  stand(back: number): void { this.zoom = Math.min(Math.max(this.zoom * Math.exp(back), 0.55), 3.2); }
+
+  /** Does what the key of an action would. */
+  do(action: Action): void { this.answers.get(action)?.(); }
   on(action: Action, answer: () => void): void { this.answers.set(action, answer); }
   held(action: Action): boolean { return this.enabled && this.keys[action].some(k => this.down.has(k)); }
   read(): Stick {
-    const axis = (plus: Action, minus: Action): number => Number(this.held(plus)) - Number(this.held(minus));
-    return { pitch: axis('noseUp', 'noseDown') * (this.invert ? -1 : 1), roll: axis('rollRight', 'rollLeft'), yaw: axis('right', 'left'), throttle: axis('faster', 'slower'), boost: this.held('boost') };
+    const { pad } = this, on = Number(this.enabled);
+    /** The keys and the controller fly together, and never more than a full stick. */
+    const axis = (plus: Action, minus: Action, stick: number): number => Math.min(Math.max(Number(this.held(plus)) - Number(this.held(minus)) + stick * on, -1), 1);
+    return { pitch: axis('noseUp', 'noseDown', pad.left.y) * (this.invert ? -1 : 1), roll: axis('rollRight', 'rollLeft', Number(pad.held('rightBumper')) - Number(pad.held('leftBumper'))), yaw: axis('right', 'left', pad.left.x), throttle: axis('faster', 'slower', pad.pulled('rightTrigger') - pad.pulled('leftTrigger')), boost: this.held('boost') || (this.enabled && pad.held('south')) };
   }
 }

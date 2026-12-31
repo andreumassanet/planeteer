@@ -58,3 +58,10 @@
 .keys .foot { position: absolute; left: 38px; right: 250px; bottom: 24px; height: 43px; display: flex; align-items: center; gap: 22px; }
 .keys .word { line-height: 1.25; }
 .keys .quiet { flex: none; padding: 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+.page.pad { gap: 20px; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; }
+.buttons > div { display: grid; grid-template-columns: 124px 1fr; align-items: center; min-height: 58px; border-bottom: 1px solid var(--rule); font-weight: 500; }
+.buttons span { display: flex; gap: 5px; }
+.buttons .cap { --u: 33px; }
+.pad .word { color: var(--ink-soft); }

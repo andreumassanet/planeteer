@@ -8,6 +8,8 @@ export interface Curtain {
   /** Opens. The title waits for a hand first, so that sound may start. */
   lift(): Promise<void>;
   drop(title?: string): Promise<void>;
+  /** A hand on the title that is neither the mouse nor the keys. */
+  touch(): void;
 }
 
 const ROLL = 1250, AIR = 'cubic-bezier(.4, .1, .3, 1)';
@@ -54,16 +56,17 @@ export function createCurtain(root: HTMLElement): Curtain {
   const fade = (away: boolean): Promise<unknown> => play(cloud, [{ opacity: away ? 1 : 0 }, { opacity: away ? 0 : 1 }], 300, 'ease');
 
   /** The picture stands until somebody touches it, once. */
+  let touched: () => void = () => {};
   const hand = (): Promise<void> => new Promise(resolve => {
     foot.classList.add('ready'); tag.disabled = false; tag.textContent = 'Open the hangar';
-    const done = (event: Event): void => {
+    const done = (event?: Event): void => {
       if (event instanceof KeyboardEvent && (event.ctrlKey || event.metaKey || event.altKey || /^(Shift|Control|Alt|Meta|Tab|F\d+)/.test(event.key))) return;
-      event.preventDefault(); event.stopImmediatePropagation();
-      removeEventListener('keydown', done, true); title.removeEventListener('pointerup', done);
+      event?.preventDefault(); event?.stopImmediatePropagation();
+      removeEventListener('keydown', done, true); title.removeEventListener('pointerup', done); touched = () => {};
       tag.disabled = true;
       resolve();
     };
-    addEventListener('keydown', done, true); title.addEventListener('pointerup', done);
+    addEventListener('keydown', done, true); title.addEventListener('pointerup', done); touched = () => done();
   });
   /** The plane comes out of the picture past the eye, and the picture opens after it. */
   const leave = async (): Promise<void> => {
@@ -77,6 +80,7 @@ export function createCurtain(root: HTMLElement): Curtain {
   };
 
   const curtains: Curtain = {
+    touch: () => touched(),
     progress(next, note) {
       const share = Math.min(Math.max(next, 0), 1).toFixed(3), said = title.isConnected ? tag : where;
       title.style.setProperty('--progress', share); cloud.style.setProperty('--progress', share);
