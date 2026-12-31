@@ -7,12 +7,12 @@ export type Button = keyof typeof BUTTONS;
 const NAMES = Object.keys(BUTTONS) as Button[];
 /** What a stick at rest may still say, and how much finer it is near the middle. */
 const REST = 0.15, FINE = 1.4;
-const MARKS: Record<'xbox' | 'sony' | 'nintendo', Partial<Record<Button, string>>> = {
+export type Brand = 'xbox' | 'sony' | 'nintendo';
+const MARKS: Record<Brand, Partial<Record<Button, string>>> = {
   xbox: { south: 'A', east: 'B', west: 'X', north: 'Y', leftBumper: 'LB', rightBumper: 'RB', leftTrigger: 'LT', rightTrigger: 'RT', back: 'View', start: 'Menu' },
   sony: { south: '✕', east: '○', west: '□', north: '△', leftBumper: 'L1', rightBumper: 'R1', leftTrigger: 'L2', rightTrigger: 'R2', back: 'Create', start: 'Options' },
   nintendo: { south: 'B', east: 'A', west: 'Y', north: 'X', leftBumper: 'L', rightBumper: 'R', leftTrigger: 'ZL', rightTrigger: 'ZR', back: '−', start: '+' },
 };
-const COMMON: Partial<Record<Button, string>> = { leftStick: 'L3', rightStick: 'R3', up: '↑', down: '↓', left: '←', right: '→' };
 
 /** One axis without its rest, finer near the middle. */
 const eased = (v: number): number => { const far = Math.min((Math.abs(v) - REST) / (1 - REST), 1); return far > 0 ? Math.sign(v) * far ** FINE : 0; };
@@ -27,7 +27,7 @@ export class Pad {
   present = false;
   /** Called when the hand goes from the keys to the controller or back, or takes another controller. */
   onChange: () => void = () => {};
-  private marks = MARKS.xbox;
+  brand: Brand = 'xbox';
   private index = -1;
   private readonly down = new Set<Button>();
   private readonly fresh = new Set<Button>();
@@ -61,7 +61,7 @@ export class Pad {
     const axis = (i: number): number => here ? eased(pad?.axes[i] ?? 0) : 0, trigger = (name: 'leftTrigger' | 'rightTrigger'): number => { const v = here ? pad?.buttons[BUTTONS[name]]?.value ?? 0 : 0; return v > 0.06 ? v : 0; };
     this.left.x = axis(0); this.left.y = axis(1); this.right.x = axis(2); this.right.y = axis(3);
     this.pull.leftTrigger = trigger('leftTrigger'); this.pull.rightTrigger = trigger('rightTrigger');
-    if (pad && another) this.marks = /054c|sony|dualsense|dualshock|playstation/i.test(pad.id) ? MARKS.sony : /057e|nintendo|joy-con/i.test(pad.id) ? MARKS.nintendo : MARKS.xbox;
+    if (pad && another) this.brand = /054c|sony|dualsense|dualshock|playstation/i.test(pad.id) ? 'sony' : /057e|nintendo|joy-con/i.test(pad.id) ? 'nintendo' : 'xbox';
     const used = here && Boolean(pad && busy(pad)) && !this.inUse, gone = this.inUse && !pad;
     if (used) this.inUse = true; else if (gone) this.inUse = false;
     if (used || gone || had !== this.present || (another && this.inUse)) this.onChange();
@@ -75,9 +75,14 @@ export class Pad {
     this.spent.add(name);
     return true;
   }
+  /** The buttons that say yes and no in a menu: on a Nintendo one A is on the right, and still says yes. */
+  get yes(): Button { return this.brand === 'nintendo' ? 'east' : 'south'; }
+  get no(): Button { return this.brand === 'nintendo' ? 'south' : 'east'; }
+  /** Under the finger, whoever has answered. */
+  pressed(name: Button): boolean { return this.down.has(name); }
   held(name: Button): boolean { return this.down.has(name) && !this.spent.has(name); }
   /** How far a trigger is pulled, 0 to 1. */
   pulled(name: 'leftTrigger' | 'rightTrigger'): number { return this.spent.has(name) ? 0 : this.pull[name]; }
   /** What is printed on a button of the controller in the hand. */
-  mark(name: Button): string { return this.marks[name] ?? COMMON[name] ?? ''; }
+  mark(name: Button): string { return MARKS[this.brand][name] ?? ''; }
 }

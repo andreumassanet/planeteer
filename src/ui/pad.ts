@@ -1,8 +1,11 @@
 /** The interface under a controller: what each button does in flight, and a way through everything that can be pressed. */
-import type { Scene } from '../game.ts';
+import type { Game, Scene } from '../game.ts';
 import type { Controls } from '../plane/controls.ts';
-import type { Button } from '../plane/pad.ts';
+import { decodeLook } from '../plane/look.ts';
+import type { Button, Pad } from '../plane/pad.ts';
+import { button, controller, type Part } from './buttons.ts';
 import { h } from './dom.ts';
+import { motion } from './plate.ts';
 
 type Way = 'up' | 'down' | 'left' | 'right';
 const WAYS: readonly Way[] = ['up', 'down', 'left', 'right'];
@@ -19,6 +22,8 @@ export interface Desk {
   map(): { steer(x: number, y: number, zoom: number, dt: number): void; pick(): void; home(): void; back(): void } | null;
   /** One paper back; false if there was none. */
   back(): boolean;
+  /** Answers a button that is printed on the paper on top. */
+  quick(): boolean;
   /** Puts away everything that is open. */
   clear(): void;
   menu(): void;
@@ -99,13 +104,14 @@ export function createPadHand(controls: Controls, desk: Desk): (dt: number) => v
     if (chart) {
       const arrow = (plus: Button, minus: Button): number => Number(pad.held(plus)) - Number(pad.held(minus));
       chart.steer(pad.left.x + pad.right.x + arrow('right', 'left'), pad.left.y + pad.right.y + arrow('down', 'up'), pad.pulled('rightTrigger') - pad.pulled('leftTrigger') + arrow('rightBumper', 'leftBumper'), dt);
-      if (pad.take('south')) chart.pick(); else if (pad.take('east')) chart.back(); else if (pad.take('north')) chart.home(); else if (pad.take('back') || pad.take('start')) desk.clear();
+      if (pad.take(pad.yes)) chart.pick(); else if (pad.take(pad.no)) chart.back(); else if (pad.take('north')) chart.home(); else if (pad.take('back') || pad.take('start')) desk.clear();
       return;
     }
     if (top) {
       const way = step(now);
       if (way) walk(top, way);
-      if (pad.take('south')) press(top); else if (pad.take('east')) desk.back(); else if (pad.take('start')) desk.clear();
+      if (desk.quick()) return;
+      if (pad.take(pad.yes)) press(top); else if (pad.take(pad.no)) desk.back(); else if (pad.take('start')) desk.clear();
       else if (pad.take('leftBumper')) turn(top, -1); else if (pad.take('rightBumper')) turn(top, 1);
       return;
     }
@@ -117,7 +123,7 @@ export function createPadHand(controls: Controls, desk: Desk): (dt: number) => v
       const form = document.querySelector<HTMLElement>('#ui .form'), way = step(now);
       if (!form) return;
       if (way) walk(form, way);
-      if (pad.take('south') && !press(form)) desk.fly();
+      if (pad.take(pad.yes) && !press(form)) desk.fly();
       return;
     }
     going = null;
@@ -130,24 +136,35 @@ export function createPadHand(controls: Controls, desk: Desk): (dt: number) => v
   };
 }
 
-/** The page of the settings that says what is where on a controller. */
-export function createPadPage(controls: Controls): { element: HTMLElement; draw(): void } {
-  const { pad } = controls, mark = (...names: (Button | string)[]): HTMLElement[] => names.map(n => h('kbd', { class: 'cap long' }, h('b', {}, pad.mark(n as Button) || n)));
-  const lines = (): [HTMLElement[], string][] => [
-    [mark('Left stick'), 'Turn, nose up and down'], [mark('Right stick'), 'Look round'],
-    [mark('rightTrigger', 'leftTrigger'), 'Faster, slower'], [mark('leftBumper', 'rightBumper'), 'Roll left, roll right'],
-    [mark('south'), 'Boost, held'], [mark('north'), 'Cockpit'],
-    [mark('west'), 'Photo'], [mark('back'), 'Map'],
-    [mark('start'), 'Menu'], [mark('rightStick'), 'Look ahead again'],
-    [mark('up', 'down'), 'Nearer, farther'], [mark('left'), 'Pilots online, held'],
-    [mark('right'), 'Hide it all'], [mark('east'), 'Back, in a menu'],
-  ];
-  const state = h('p', { class: 'word', 'aria-live': 'polite' }), list = h('div', { class: 'buttons' }), element = h('div', { class: 'page pad' }, list, state);
+/** What each part does: beside the drawing with a picture of the plane, or below. */
+const LEFT: [Part, string, string][] = [['leftTrigger', 'Slower', 'slower'], ['leftBumper', 'Roll left', 'rollLeft'], ['turn', 'Turn', 'left'], ['nose', 'Nose', 'noseUp']];
+const RIGHT: [Part, string, string][] = [['rightTrigger', 'Faster', 'faster'], ['rightBumper', 'Roll right', 'rollRight'], ['south', 'Boost', 'boost'], ['look', 'Look round', 'look']];
+type Line = [Part, string, string?];
+const REST: Line[][] = [[['north', 'Cockpit'], ['west', 'Photo'], ['upDown', 'Nearer, farther']], [['back', 'Map'], ['left', 'Pilots online', 'held'], ['right', 'Hide it all']], [['start', 'Menu'], ['rightStick', 'Look ahead again']]];
+
+/** The page of the settings that says what is where on a controller, on a drawing that moves with the one in the hand. */
+export function createPadPage(game: Game): { element: HTMLElement; draw(): void; update(): void } {
+  const { settings, controls: { pad } } = game, state = h('p', { class: 'word', 'aria-live': 'polite' }), whole = h('div', { class: 'hands whole' }), rest = h('div', { class: 'rest' });
+  const element = h('div', { class: 'page pad' }, whole, rest, h('div', { class: 'foot' }, state));
+  let frame = -1, live: [SVGElement, string][] = [], sticks: [SVGElement, 'left' | 'right'][] = [];
+  function draw(): void {
+    frame = decodeLook(settings.value.look).frame;
+    const column = (parts: typeof LEFT): HTMLElement => h('div', {}, parts.map(([part, text, does]) => h('div', { class: 'does' }, motion(does, frame), h('span', {}, text), button(pad, part))));
+    const drawn = controller(pad);
+    whole.replaceChildren(column(LEFT), drawn, column(RIGHT));
+    rest.replaceChildren(...[REST[0]!, REST[1]!, [...REST[2]!, [pad.no, 'Back, in a menu'] as Line]].map(list => h('div', {}, list.map(([part, text, how]) => h('div', { class: 'key' }, button(pad, part), h('span', {}, text, how ? h('small', {}, how) : null))))));
+    live = [...drawn.querySelectorAll<SVGElement>('[data-part]')].map(e => [e, e.dataset['part']!]); sticks = [...drawn.querySelectorAll<SVGElement>('[data-stick]')].map(e => [e, e.dataset['stick'] as 'left' | 'right']);
+    state.textContent = pad.present ? 'It climbs, and looks up, the way that is chosen under Keyboard.' : 'Plug a controller in, or pair it, and press any button on it.';
+  }
+  settings.on(({ look }) => { if (decodeLook(look).frame !== frame) draw(); });
   return {
-    element,
-    draw() {
-      list.replaceChildren(...lines().map(([caps, text]) => h('div', {}, h('span', {}, caps), text)));
-      state.textContent = pad.present ? 'It climbs, and looks up, the way that is chosen under Controls.' : 'Plug a controller in, or pair it, and press any button on it.';
+    element, draw,
+    update() {
+      for (const [e, name] of live) e.classList.toggle('down', pad.pressed(name as Button));
+      for (const [e, side] of sticks) { e.style.transform = `translate(${(pad[side].x * 8).toFixed(1)}px, ${(pad[side].y * 8).toFixed(1)}px)`; e.classList.toggle('down', pad.pressed(`${side}Stick`)); }
     },
   };
 }
+
+/** What the controller does on the chart, along its foot. */
+export const chartSlip = (pad: Pad): HTMLElement[] => ([['move', 'steer'], ['farther, closer', 'leftTrigger', 'rightTrigger'], ['choose', pad.yes], ['your plane', 'north'], ['back', pad.no]] as [string, ...Part[]][]).map(([text, ...parts]) => h('span', {}, parts.map(part => button(pad, part)), text));

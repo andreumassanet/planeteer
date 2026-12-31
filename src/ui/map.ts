@@ -2,7 +2,7 @@
 import type { Game } from '../game.ts';
 import { COLOURS, decodeLook } from '../plane/look.ts';
 import { latOf, lonOf, WORLD, xOf, zOf } from '../planet/chart.ts';
-import { calm, clamp, h, icon } from './dom.ts';
+import { calm, clamp, h, icon, svg } from './dom.ts';
 import { createFind } from './find.ts';
 import { Lettering, type Subject, type View } from './lettering.ts';
 import { graticule, margin, MARGIN, rule, way } from './margin.ts';
@@ -26,7 +26,7 @@ export function createMap(game: Game, paper: Paper, closed: () => void): ChartMa
   const ticket = createTicket(game, () => { goal = null; dirty = 2; }, target => { api.hide(); void game.travel(target.lat, target.lon, target.altitude ? { altitude: target.altitude } : undefined); });
   const find = createFind(game, subject => { choose(subject); });
   const scale = h('p', { class: 'scale' }, h('i'), h('span'));
-  const element = h('section', { class: 'map', hidden: true, 'aria-label': 'Map of the world' }, canvas, h('i', { class: 'cross' }), find.element, ticket.element, scale,
+  const element = h('section', { class: 'map', hidden: true, 'aria-label': 'Map of the world' }, canvas, svg('<path d="M20 3v10M20 27v10M3 20h10M27 20h10"/><circle cx="20" cy="20" r="10"/>', '0 0 40 40', 'cross'), find.element, ticket.element, scale,
     h('div', { class: 'tools' }, h('button', { type: 'button', title: 'Closer', 'aria-label': 'Closer', onclick: () => nudge(1) }, icon('plus')), h('button', { type: 'button', title: 'Farther', 'aria-label': 'Farther', onclick: () => nudge(-1) }, icon('minus')), h('button', { type: 'button', title: 'Your plane', 'aria-label': 'Your plane', onclick: () => home() }, icon('here'))),
     h('button', { type: 'button', class: 'shut', title: 'Close', 'aria-label': 'Close the map', onclick: () => api.hide() }, icon('close')));
 

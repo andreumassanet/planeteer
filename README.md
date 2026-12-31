@@ -75,14 +75,14 @@ Everybody flies over the same planet. Hold `Tab` to see who is up there and wher
 
 The mouse looks around, the wheel stands back. Every key can be changed in the settings.
 
-A controller works too, in flight, on the map and in every menu. By the names on an Xbox one:
+A controller works too, in flight, on the map and in every menu. The game draws the buttons of the one in your hand, Xbox, PlayStation or Nintendo. By the names on an Xbox one:
 
 | | |
 |---|---|
 | left stick | turn, nose down, nose up |
 | right stick | look around; pressed, look ahead again |
 | `RT` `LT` | throttle |
-| `LB` `RB` | roll; on the settings, turn the page |
+| `LB` `RB` | roll; in the settings, turn the page |
 | `A` | boost; in a menu, press |
 | `B` | back |
 | `Y` `X` | cockpit, photo |

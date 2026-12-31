@@ -1,7 +1,7 @@
 /** The page of the settings where the keys are: a hand of keycaps on either side, and one for each thing besides. */
 import type { Game } from '../game.ts';
 import { type Action, ACTIONS, defaultKeys, type Keys } from '../plane/controls.ts';
-import { COLOURS, decodeLook } from '../plane/look.ts';
+import { decodeLook } from '../plane/look.ts';
 import { h } from './dom.ts';
 import { motion } from './plate.ts';
 import { choice, field, slider, type Scale } from './widgets.ts';
@@ -57,8 +57,6 @@ export function createKeys(game: Game): { element: HTMLElement; /** Every key th
       key.classList.toggle('long', text.length > 1); key.classList.toggle('empty', !code && !on); key.classList.toggle('waiting', on);
       key.dataset['code'] = code ?? ''; key.setAttribute('aria-label', `${NAMES[action]}, ${slot ? 'second' : 'first'} key: ${keyName(code) || 'none'}`);
     }
-    // Drawn with the pilot's own plane, in its own colours.
-    ['--body', '--wing', '--accent'].forEach((name, i) => element.style.setProperty(name, COLOURS[plane.colours[i]!]!.hex));
     if (plane.frame !== frame) { frame = plane.frame; for (const [action, picture] of pictures) picture.replaceChildren(motion(action, frame)); }
     climb.set(invert ? 1 : 0); look.set(flip ? 1 : 0); mouse.set(speed);
   }

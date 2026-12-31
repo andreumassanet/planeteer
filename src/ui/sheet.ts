@@ -1,18 +1,20 @@
 /** The settings, on a sheet of paper laid over the game. */
 import type { Game } from '../game.ts';
 import type { Settings } from '../settings.ts';
+import { COLOURS, decodeLook } from '../plane/look.ts';
+import { button } from './buttons.ts';
 import { h } from './dom.ts';
 import { createKeys } from './keys.ts';
 import { createPadPage } from './pad.ts';
 import { choice, row, slider } from './widgets.ts';
 
-export interface Sheet { element: HTMLElement; open: boolean; /** `from` the menu, there is a way back to it. */ show(from?: 'menu'): void; hide(): void; back(): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void }
+export interface Sheet { element: HTMLElement; open: boolean; /** `from` the menu, there is a way back to it. */ show(from?: 'menu'): void; hide(): void; back(): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void; update(): void }
 
 const CHANNELS = [['master', 'Everything'], ['engine', 'Engine'], ['world', 'Wind and sea'], ['music', 'Music']] as const;
 const HOURS: [Settings['time'], string][] = [['moving', 'Moving'], ['dawn', 'Dawn'], ['midday', 'Midday'], ['evening', 'Evening'], ['night', 'Night']];
 
 export function createSheet(game: Game, menu: () => void): Sheet {
-  const { settings, sound } = game, keys = createKeys(game), pad = createPadPage(game.controls);
+  const { settings, sound } = game, keys = createKeys(game), pad = createPadPage(game), before = h('span', { class: 'by' }), after = h('span', { class: 'by' });
   const set = (patch: Partial<Settings>): void => { sound.ui('press'); settings.change(patch); };
   const levels = CHANNELS.map(([channel, label]) => slider(label, value => settings.change({ volumes: { ...settings.value.volumes, [channel]: value } }), () => sound.ui('press')));
   const units = choice('Units', [{ value: 'metric' as const, label: 'Kilometres' }, { value: 'imperial' as const, label: 'Miles' }], v => set({ units: v }));
@@ -22,7 +24,7 @@ export function createSheet(game: Game, menu: () => void): Sheet {
   const minimap = yes('Round chart', 'minimap'), names = yes('Pilots’ names', 'names'), chat = yes('Chat', 'chat');
 
   const pages: [string, HTMLElement][] = [
-    ['Controls', keys.element],
+    ['Keyboard', keys.element],
     ['Controller', pad.element],
     ['Sound', h('div', { class: 'page' }, levels.map(l => l.element))],
     ['View', h('div', { class: 'page' }, row('Time of day', time.element), row('Units', units.element), row('Detail', detail.element, 'Less is faster'), row('Round chart', minimap.element), row('Pilots’ names', names.element), row('Chat', chat.element, 'What the others say, and the line to answer'))],
@@ -30,12 +32,15 @@ export function createSheet(game: Game, menu: () => void): Sheet {
   const tabs = choice('Settings', pages.map(([label], value) => ({ value, label })), at => { sound.ui('move'); turn(at); }, 'tabs');
   const resume = h('button', { type: 'button', class: 'stamp', onclick: () => api.hide() }), back = h('button', { type: 'button', class: 'plain', onclick: () => api.back() }, 'Back');
   const element = h('div', { class: 'over', hidden: true, onpointerdown: (e: Event) => { if (e.target === element) api.back(); } },
-    h('section', { class: 'sheet', role: 'dialog', tabindex: -1, 'aria-label': 'Settings' }, h('div', { class: 'leaf lined' }, h('header', {}, h('h2', {}, 'Settings'), tabs.element), h('div', { class: 'pages' }, pages.map(([, page]) => page)), h('footer', {}, back, resume))));
+    h('section', { class: 'sheet', role: 'dialog', tabindex: -1, 'aria-label': 'Settings' }, h('div', { class: 'leaf lined' }, h('header', {}, h('h2', {}, 'Settings'), before, tabs.element, after), h('div', { class: 'pages' }, pages.map(([, page]) => page)), h('footer', {}, back, resume))));
 
   /** While the light is being chosen the sheet darkens nothing. */
   const turn = (at: number): void => { tabs.set(at); keys.rest(); pages.forEach(([, page], i) => { page.hidden = i !== at; }); element.classList.toggle('clear', pages[at]![0] === 'View'); };
 
   settings.on(s => {
+    // The planes on it are the pilot's own, in its colours.
+    const { colours } = decodeLook(s.look);
+    ['--body', '--wing', '--accent'].forEach((name, i) => element.style.setProperty(name, COLOURS[colours[i]!]!.hex));
     CHANNELS.forEach(([channel], i) => levels[i]!.set(s.volumes[channel]));
     units.set(s.units); time.set(s.time); detail.set(s.detail); minimap.set(s.minimap ? 'yes' : 'no'); names.set(s.names ? 'yes' : 'no'); chat.set(s.chat ? 'yes' : 'no');
   });
@@ -46,6 +51,7 @@ export function createSheet(game: Game, menu: () => void): Sheet {
     show(from) {
       if (api.open) return;
       api.open = true; element.hidden = false; sound.ui('open');
+      if (game.controls.pad.inUse && !keys.element.hidden) turn(1);
       menued = from === 'menu'; back.hidden = !menued; resume.textContent = game.scene === 'flying' ? 'Fly on' : 'Done';
       void element.offsetWidth; element.classList.add('shown'); element.querySelector<HTMLElement>('.sheet')!.focus({ preventScroll: true });
     },
@@ -56,7 +62,8 @@ export function createSheet(game: Game, menu: () => void): Sheet {
       setTimeout(() => { if (!api.open) element.hidden = true; }, 260);
     },
     back() { api.hide(); if (menued) menu(); },
-    key: e => keys.take(e), redraw: pad.draw,
+    key: e => keys.take(e), update() { if (api.open && !pad.element.hidden) pad.update(); },
+    redraw() { const { pad: held } = game.controls; pad.draw(); before.replaceChildren(...(held.inUse ? [button(held, 'leftBumper')] : [])); after.replaceChildren(...(held.inUse ? [button(held, 'rightBumper')] : [])); },
   };
   return api;
 }

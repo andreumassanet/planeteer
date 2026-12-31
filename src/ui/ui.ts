@@ -2,18 +2,20 @@
 import './ui.css';
 import type { Game, Scene } from '../game.ts';
 import type { Action } from '../plane/controls.ts';
+import { button } from './buttons.ts';
 import { createChat, Muted } from './chat.ts';
 import { clamp, h } from './dom.ts';
 import { createHangar } from './hangar.ts';
 import { createHud } from './hud.ts';
 import { createMap, type ChartMap } from './map.ts';
 import { createNametag } from './nametag.ts';
-import { createPadHand } from './pad.ts';
+import { chartSlip, createPadHand } from './pad.ts';
 import { Paper } from './paper.ts';
 import { createPause } from './pause.ts';
 import { createPhoto } from './photo.ts';
 import { createPilots } from './pilots.ts';
 import { createSheet } from './sheet.ts';
+import { cap } from './widgets.ts';
 
 export interface Ui {
   update(dt: number): void;
@@ -31,14 +33,14 @@ const ECHO = 250;
 export function createUi(game: Game, root: HTMLElement): Ui {
   const { settings, sound, controls } = game, paper = new Paper(import.meta.env.BASE_URL), muted = new Muted();
   let map: ChartMap | null = null, scene: Scene | '' = '', hinted = 0, quiet = false, covered = false, last: HTMLElement | null = null, paused = -1e9, growth = 1;
-  const chart = (): ChartMap => map ??= (() => { const made = createMap(game, paper, () => undefined); root.insertBefore(made.element, pause.element); return made; })();
+  const chart = (): ChartMap => map ??= (() => { const made = createMap(game, paper, () => undefined); made.element.append(slip); root.insertBefore(made.element, pause.element); return made; })();
   const openMap = (): void => { if (scene === 'flying' || scene === 'hangar') { (document.activeElement as HTMLElement | null)?.blur(); chart().show(scene === 'flying' && settings.value.minimap && !hud.hidden ? hud.element.querySelector('.round') : corner); } };
   const leave = (): void => { if (scene === 'flying') game.home(); };
   const pause = createPause(game, muted, { map: openMap, photo: () => void photo.take(), settings: () => sheet.show('menu'), home: leave, chat: () => { cover(false); chat.show(); } });
   const sheet = createSheet(game, () => pause.show()), photo = createPhoto(game), hangar = createHangar(game), hud = createHud(game, paper, openMap), tag = createNametag(game), chat = createChat(game, muted), pilots = createPilots(game, muted);
 
   /** The one way in with the mouse; in flight, where nothing can be pressed, a word on the key that goes away. */
-  const way = h('b', {}, 'Esc'), corner = h('button', { type: 'button', class: 'corner', onclick: () => openPause() }, h('kbd', { class: 'cap long' }, way), 'Menu');
+  const way = h('span', { class: 'by' }), corner = h('button', { type: 'button', class: 'corner', onclick: () => openPause() }, way, 'Menu'), slip = h('p', { class: 'hint keyline shown' });
   root.append(hud.element, hud.slip, hangar.element, tag.element, corner, chat.element, pilots.element, pause.element, sheet.element, photo.element);
 
   const papers = (): boolean => sheet.open || pause.open || photo.open || photo.busy || (map?.open ?? false);
@@ -54,11 +56,12 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       if (chat.typing) chat.hide(); else if (photo.open) photo.hide(); else if (sheet.open) sheet.back(); else if (pause.open) pause.hide(); else return false;
       return true;
     },
+    quick: () => pause.open && pause.quick(),
     clear() { photo.hide(); sheet.hide(); pause.hide(); map?.hide(); },
     menu: openPause, openMap: () => { if (!papers()) openMap(); }, photo: () => void photo.take(), hide: hideAll, pilots: on => pilots.show(on), fly: () => hangar.fly(),
   });
   // The arrow goes away and the focus is always seen, for as long as the controller is in the hand.
-  const handed = (): void => { document.documentElement.classList.toggle('padded', pad.inUse); way.textContent = pad.inUse ? pad.mark('start') : 'Esc'; sheet.redraw(); hud.relearn(); };
+  const handed = (): void => { document.documentElement.classList.toggle('padded', pad.inUse); way.replaceChildren(pad.inUse ? button(pad, 'start') : cap('Escape')); slip.replaceChildren(...(pad.inUse ? chartSlip(pad) : [])); sheet.redraw(); pause.redraw(); hud.relearn(); };
   pad.onChange = handed; handed();
 
   // Ahead of the plane's own keys, so that one press never does two things.
@@ -150,7 +153,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       if (still !== quiet) { quiet = still; corner.classList.toggle('idle', still); }
       chat.element.classList.toggle('away', full || (flying && hud.hidden && !chat.typing));
       tag.update(dt, scene === 'hangar', growth);
-      pilots.update(now); pause.update(now);
+      pilots.update(now); pause.update(now); sheet.update();
       if (!full) hud.update(dt, flying && !photo.open); else hud.element.classList.add('away');
       map?.update(dt);
     },
