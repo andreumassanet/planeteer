@@ -239,6 +239,8 @@ function frame(now: number): void {
   const took = now - last, dt = Math.min(took / 1000, 0.05);
   last = now;
   stats.worst = Math.max(stats.worst, took);
+  controls.poll(dt);
+  if (controls.pad.touched) { sound.unlock(); curtain.touch(); }
   controls.enabled = !ui.open && (stage === 'flying' || stage === 'hangar');
   controls.capture(!ui.open && !page.hidden && (stage === 'flying' || stage === 'leaving' || stage === 'travelling'));
   clock.tick(dt); if (!curtained) detail.watch(took);

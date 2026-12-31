@@ -8,6 +8,7 @@ import { createHangar } from './hangar.ts';
 import { createHud } from './hud.ts';
 import { createMap, type ChartMap } from './map.ts';
 import { createNametag } from './nametag.ts';
+import { createPadHand } from './pad.ts';
 import { Paper } from './paper.ts';
 import { createPause } from './pause.ts';
 import { createPhoto } from './photo.ts';
@@ -37,12 +38,28 @@ export function createUi(game: Game, root: HTMLElement): Ui {
   const sheet = createSheet(game, () => pause.show()), photo = createPhoto(game), hangar = createHangar(game), hud = createHud(game, paper, openMap), tag = createNametag(game), chat = createChat(game, muted), pilots = createPilots(game, muted);
 
   /** The one way in with the mouse; in flight, where nothing can be pressed, a word on the key that goes away. */
-  const corner = h('button', { type: 'button', class: 'corner', onclick: () => openPause() }, h('kbd', { class: 'cap long' }, h('b', {}, 'Esc')), 'Menu');
+  const way = h('b', {}, 'Esc'), corner = h('button', { type: 'button', class: 'corner', onclick: () => openPause() }, h('kbd', { class: 'cap long' }, way), 'Menu');
   root.append(hud.element, hud.slip, hangar.element, tag.element, corner, chat.element, pilots.element, pause.element, sheet.element, photo.element);
 
   const papers = (): boolean => sheet.open || pause.open || photo.open || photo.busy || (map?.open ?? false);
   const is = (action: Action, code: string): boolean => settings.value.keys[action].includes(code);
   const openPause = (): void => { if ((scene === 'flying' || scene === 'hangar') && !papers()) { hud.hidden = false; pilots.show(false); pause.show(); } };
+
+  const hideAll = (): void => { hud.hidden = !hud.hidden; hud.say('hidden', hud.hidden ? 3200 : 0); sound.ui('move'); };
+  const { pad } = controls, padHand = createPadHand(controls, {
+    get scene() { return scene || 'loading'; },
+    top: () => photo.open ? photo.element : sheet.open ? sheet.element : pause.open ? pause.element : null,
+    map: () => map?.open ? map : null,
+    back() {
+      if (chat.typing) chat.hide(); else if (photo.open) photo.hide(); else if (sheet.open) sheet.back(); else if (pause.open) pause.hide(); else return false;
+      return true;
+    },
+    clear() { photo.hide(); sheet.hide(); pause.hide(); map?.hide(); },
+    menu: openPause, openMap: () => { if (!papers()) openMap(); }, photo: () => void photo.take(), hide: hideAll, pilots: on => pilots.show(on), fly: () => hangar.fly(),
+  });
+  // The arrow goes away and the focus is always seen, for as long as the controller is in the hand.
+  const handed = (): void => { document.documentElement.classList.toggle('padded', pad.inUse); way.textContent = pad.inUse ? pad.mark('start') : 'Esc'; sheet.redraw(); hud.relearn(); };
+  pad.onChange = handed; handed();
 
   // Ahead of the plane's own keys, so that one press never does two things.
   addEventListener('keydown', e => {
@@ -74,7 +91,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
     else if (papers()) return;
     else if (scene === 'flying') {
       if (is('chat', code)) { e.preventDefault(); chat.show(); }
-      else if (is('hide', code)) { hud.hidden = !hud.hidden; hud.say('hidden', hud.hidden ? 3200 : 0); sound.ui('move'); }
+      else if (is('hide', code)) hideAll();
       else if (is('home', code)) hold(code);
     } else if (scene === 'hangar') {
       // Enter belongs to the button it stands on, if there is one.
@@ -124,6 +141,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
         if (flying) hinted = now + FIRST;
         if (scene === 'travelling') { sheet.hide(); pause.hide(); photo.hide(); map?.hide(); chat.hide(); pilots.show(false); }
       }
+      if (!root.querySelector('.curtain:not([hidden])')) padHand(dt);
       if (papers() !== covered) cover(!covered);
       else if (!covered && scene === 'hangar') last = root.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
       const flying = scene === 'flying', full = map?.open ?? false;

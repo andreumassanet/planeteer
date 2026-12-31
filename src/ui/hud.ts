@@ -1,6 +1,7 @@
 /** What is on the screen while flying: the dials, the round chart, and the names of places as they come. */
 import type { Game } from '../game.ts';
 import type { Action } from '../plane/controls.ts';
+import type { Button } from '../plane/pad.ts';
 import { latOf, lonOf } from '../planet/chart.ts';
 import { clamp, h, svg } from './dom.ts';
 import { createMinimap } from './minimap.ts';
@@ -26,7 +27,7 @@ function dial(name: string, steps: number, extra = ''): { element: HTMLElement; 
 }
 
 export function createHud(game: Game, paper: Paper, openMap: () => void): { element: HTMLElement; /** `shown` is false while something covers it; in the hangar the round chart is got ready. */
-  update(dt: number, shown: boolean): void; hidden: boolean; /** The slip of paper at the foot, and a word on it. */ slip: HTMLElement; say(what: 'hidden' | 'home', ms: number): void } {
+  update(dt: number, shown: boolean): void; hidden: boolean; /** The slip of paper at the foot, and a word on it. */ slip: HTMLElement; say(what: 'hidden' | 'home', ms: number): void; /** The lesson again, for the keys or for the controller. */ relearn(): void } {
   // The throttle is the red band round the speed.
   const r = 52.5, start = ((-130 - 90) * Math.PI) / 180, end = ((130 - 90) * Math.PI) / 180, p = (a: number): string => `${(60 + r * Math.cos(a)).toFixed(2)} ${(60 + r * Math.sin(a)).toFixed(2)}`;
   const track = `d="M${p(start)}A${r} ${r} 0 1 1 ${p(end)}" fill="none" pathLength="100"`;
@@ -44,6 +45,17 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
   const pair = (text: string, ...actions: Action[]): HTMLElement => h('span', {}, ...actions.map(a => cap(game.settings.value.keys[a][0])), text);
   /** What the mouse does has no cap. */
   const hand = (what: string, text: string): HTMLElement => h('span', {}, h('b', {}, what), text);
+  const { pad } = game.controls, press = (text: string, ...buttons: Button[]): HTMLElement => h('span', {}, buttons.map(b => h('kbd', { class: 'cap long' }, h('b', {}, pad.mark(b)))), text);
+  /** The same with a controller in the hand, where it is another thing to do. */
+  const PADDED: Partial<Record<keyof typeof LESSONS, () => HTMLElement[]>> = {
+    off: () => [press('hold it to take off', 'rightTrigger')],
+    air: () => [press('speed', 'rightTrigger', 'leftTrigger'), hand('Left stick', 'turn and nose'), press('roll', 'leftBumper', 'rightBumper'), press('boost', 'south')],
+    company: () => [press('held, shows who is in the sky', 'left')],
+    more: () => [hand('Right stick', 'looks round'), press('near and far', 'up', 'down'), press('cockpit', 'north'), press('photo', 'west'), press('map', 'back'), press('hide all this', 'right')],
+    land: () => [press('low over any water, let the engine go and it lands itself', 'leftTrigger')],
+    beach: () => [press('hold it to back off the shore', 'leftTrigger')],
+    hidden: () => [press('brings everything back', 'right')],
+  };
   const LESSONS = {
     off: () => [pair('hold it to take off', 'faster')],
     air: () => [pair('speed', 'faster', 'slower'), pair('turn', 'left', 'right'), pair('nose', 'noseDown', 'noseUp'), pair('roll', 'rollLeft', 'rollRight'), pair('boost', 'boost')],
@@ -63,7 +75,7 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
     const next = now < until ? said : on && !covered() && now - stuck > 2500 ? 'beach' : !on || flown >= 95 || covered() ? null : afloat ? (flown < 1 || now - moving > 8000 ? 'off' : null) : flown < 35 ? 'air' : flown < 55 ? 'more' : flown < 75 ? 'land' : 'company';
     if (next === lesson) return;
     lesson = next;
-    if (next) keys.replaceChildren(h('p', { class: 'keyline' }, LESSONS[next]()));
+    if (next) keys.replaceChildren(h('p', { class: 'keyline' }, (pad.inUse && PADDED[next] || LESSONS[next])()));
     keys.classList.toggle('shown', next !== null);
   }
   const covered = (): boolean => document.querySelector('.curtain:not([hidden])') !== null;
@@ -105,6 +117,7 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
 
   return {
     element, slip: keys, hidden: false,
+    relearn() { if (lesson) keys.replaceChildren(h('p', { class: 'keyline' }, (pad.inUse && PADDED[lesson] || LESSONS[lesson])())); },
     say(what, ms) { said = what; until = performance.now() + ms; },
     update(dt, shown) {
       dials.classList.toggle('away', game.inside);

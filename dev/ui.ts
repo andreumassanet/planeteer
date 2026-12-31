@@ -63,7 +63,7 @@ const game: Game = {
 const ui = createUi(game, root), bench = document.querySelector('#bench')!;
 for (const name of ['hangar', 'flying'] as const) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { scene = name; }; bench.append(b); }
 let last = performance.now();
-const frame = (now: number): void => { requestAnimationFrame(frame); const dt = Math.min((now - last) / 1000, 0.05); last = now; controls.enabled = !ui.open; ui.update(dt); };
+const frame = (now: number): void => { requestAnimationFrame(frame); const dt = Math.min((now - last) / 1000, 0.05); last = now; controls.poll(dt); if (controls.pad.touched) curtain.touch(); controls.enabled = !ui.open; ui.update(dt); };
 requestAnimationFrame(frame);
 if (query.has('doors')) { for (let i = 0; i <= 5; i++) { curtain.progress(i / 5, 'Unrolling the maps'); await wait(300); } void curtain.lift(); } else document.querySelector('.cover')!.remove();
 Object.assign(window, { bench: { game, ui, curtain, told, reply(how: typeof reply) { reply = how; }, scene(s: Scene) { scene = s; }, press(code: string, key = code) { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true })); }, at(px: number, py: number) { const c = document.querySelector<HTMLCanvasElement>('.map > canvas')!; for (const type of ['pointerdown', 'pointerup']) { c.setPointerCapture = () => {}; c.dispatchEvent(new PointerEvent(type, { clientX: px, clientY: py, bubbles: true, pointerId: 1 })); } } } });

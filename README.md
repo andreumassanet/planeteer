@@ -75,6 +75,22 @@ Everybody flies over the same planet. Hold `Tab` to see who is up there and wher
 
 The mouse looks around, the wheel stands back. Every key can be changed in the settings.
 
+A controller works too, in flight, on the map and in every menu. By the names on an Xbox one:
+
+| | |
+|---|---|
+| left stick | turn, nose down, nose up |
+| right stick | look around; pressed, look ahead again |
+| `RT` `LT` | throttle |
+| `LB` `RB` | roll; on the settings, turn the page |
+| `A` | boost; in a menu, press |
+| `B` | back |
+| `Y` `X` | cockpit, photo |
+| D-pad | up and down stand nearer and farther, left held shows who is in the sky, right hides everything |
+| `View` `Menu` | map, menu |
+
+On the map the sticks move it under the cross, the triggers bring it closer, and `A` picks a place, then flies there.
+
 ## How it is painted
 
 It is [three.js](https://threejs.org) and WebGL 2, in TypeScript, with no other library at run time and no model, texture or recording: every house, tree, cloud, wave and note of music is made in code.

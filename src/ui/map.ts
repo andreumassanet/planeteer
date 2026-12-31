@@ -13,7 +13,9 @@ import { called, placeAt } from './words.ts';
 
 const MOST = 2 ** 11.4 * 256;
 
-export interface ChartMap { element: HTMLElement; open: boolean; show(from?: Element | null): void; hide(): void; update(dt: number): void; key(e: KeyboardEvent): boolean }
+export interface ChartMap { element: HTMLElement; open: boolean; show(from?: Element | null): void; hide(): void; update(dt: number): void; key(e: KeyboardEvent): boolean;
+  /** By a controller: the chart moves under a cross in the middle. */
+  steer(x: number, y: number, zoom: number, dt: number): void; pick(): void; home(): void; back(): void }
 
 export function createMap(game: Game, paper: Paper, closed: () => void): ChartMap {
   const canvas = h('canvas'), c = canvas.getContext('2d', { alpha: false })!, lettering = new Lettering(game.atlas, game.landmarks);
@@ -24,7 +26,7 @@ export function createMap(game: Game, paper: Paper, closed: () => void): ChartMa
   const ticket = createTicket(game, () => { goal = null; dirty = 2; }, target => { api.hide(); void game.travel(target.lat, target.lon, target.altitude ? { altitude: target.altitude } : undefined); });
   const find = createFind(game, subject => { choose(subject); });
   const scale = h('p', { class: 'scale' }, h('i'), h('span'));
-  const element = h('section', { class: 'map', hidden: true, 'aria-label': 'Map of the world' }, canvas, find.element, ticket.element, scale,
+  const element = h('section', { class: 'map', hidden: true, 'aria-label': 'Map of the world' }, canvas, h('i', { class: 'cross' }), find.element, ticket.element, scale,
     h('div', { class: 'tools' }, h('button', { type: 'button', title: 'Closer', 'aria-label': 'Closer', onclick: () => nudge(1) }, icon('plus')), h('button', { type: 'button', title: 'Farther', 'aria-label': 'Farther', onclick: () => nudge(-1) }, icon('minus')), h('button', { type: 'button', title: 'Your plane', 'aria-label': 'Your plane', onclick: () => home() }, icon('here'))),
     h('button', { type: 'button', class: 'shut', title: 'Close', 'aria-label': 'Close the map', onclick: () => api.hide() }, icon('close')));
 
@@ -152,8 +154,23 @@ export function createMap(game: Game, paper: Paper, closed: () => void): ChartMa
     playing = element.animate(away ? [wide, shut] : [shut, wide], { duration: calm() ? 150 : away ? 380 : 620, easing: away ? 'cubic-bezier(.5, .1, .7, .6)' : 'cubic-bezier(.3, .3, .2, 1)', fill: 'both' });
     return playing.finished.catch(() => 'cut');
   };
+  const drop = (): void => { ticket.hide(); goal = null; dirty = 2; };
   const api: ChartMap = {
-    element, open: false,
+    element, open: false, home,
+    steer(x, y, closer, dt) {
+      if (closer) { aim = null; anchor = [view.width / 2, view.height / 2]; zoom = clamp(zoom + closer * 2.6 * dt, -3, 3); dirty = 2; }
+      if (!x && !y) return;
+      // What was picked is left behind, and the next press is for what is under the cross now.
+      if (element.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      aim = null; glide = [0, 0]; dirty = 2;
+      view.x += (clamp(x, -1, 1) * 900 * dt) / view.size; view.y += (clamp(y, -1, 1) * 900 * dt) / view.size; hold();
+      hovered = lettering.pick(view, view.width / 2, view.height / 2)?.key ?? '';
+    },
+    pick() {
+      const at = document.activeElement;
+      if (goal && at instanceof HTMLButtonElement && ticket.element.contains(at)) at.click(); else { goal = null; press(view.width / 2, view.height / 2); }
+    },
+    back() { if (goal) drop(); else api.hide(); },
     show(from) {
       if (api.open) return;
       api.open = true; element.hidden = false;
@@ -190,7 +207,7 @@ export function createMap(game: Game, paper: Paper, closed: () => void): ChartMa
       if (by) { const base = aim ?? { x: view.x + view.width / view.size / 2, y: view.y + view.height / view.size / 2, size: view.size }; aim = { x: base.x + by[0], y: clamp(base.y + by[1], 0.12, 0.88), size: base.size }; dirty = 2; return true; }
       if (e.key === '+' || e.key === '=') { nudge(1); return true; }
       if (e.key === '-') { nudge(-1); return true; }
-      if (e.key === 'Escape' && goal) { ticket.hide(); goal = null; dirty = 2; return true; }
+      if (e.key === 'Escape' && goal) { drop(); return true; }
       if (/^[\p{L}/]$/u.test(e.key) && !e.ctrlKey && !e.metaKey && e.key === '/') { find.input.focus(); return true; }
       return false;
     },

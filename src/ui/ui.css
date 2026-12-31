@@ -37,6 +37,11 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 #ui .choice input:focus-visible { outline: none; box-shadow: none; }
 #ui .choice input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 
+/* With a controller there is no arrow, and the focus is all there is to see. */
+.padded, .padded * { cursor: none !important; }
+.padded #ui :focus:not([role=dialog], .choice input) { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 7px var(--paper-lit); }
+.padded #ui .choice input:focus + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+
 #ui .stamp { /* The one loud button. */
   display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 11px 22px 12px; background: var(--red); color: var(--paper-lit); font-weight: 600; font-size: 17px; line-height: 1.2;
   transition: background .15s, translate .1s;
