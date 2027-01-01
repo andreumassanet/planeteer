@@ -77,6 +77,8 @@ The mouse looks around, the wheel stands back. Every key can be changed in the s
 
 A controller works too, in flight, on the map and in every menu. The game draws the buttons of the one in your hand, Xbox, PlayStation or Nintendo, and the settings show what each one does.
 
+It flies on a phone as well, held sideways: the left thumb steers, the right one has the lever of the engine, and a finger on the sky looks round.
+
 ## How it is painted
 
 It is [three.js](https://threejs.org) and WebGL 2, in TypeScript, with no other library at run time and no model, texture or recording: every house, tree, cloud, wave and note of music is made in code.
