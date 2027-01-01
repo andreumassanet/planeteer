@@ -56,7 +56,7 @@ Everybody flies over the same planet. Hold `Tab` to see who is up there and wher
 
 ## Flying
 
-| | |
+| Key | What it does |
 |---|---|
 | `W` `S` | throttle |
 | `A` `D` | turn |
@@ -75,21 +75,7 @@ Everybody flies over the same planet. Hold `Tab` to see who is up there and wher
 
 The mouse looks around, the wheel stands back. Every key can be changed in the settings.
 
-A controller works too, in flight, on the map and in every menu. The game draws the buttons of the one in your hand, Xbox, PlayStation or Nintendo. By the names on an Xbox one:
-
-| | |
-|---|---|
-| left stick | turn, nose down, nose up |
-| right stick | look around; pressed, look ahead again |
-| `RT` `LT` | throttle |
-| `LB` `RB` | roll; in the settings, turn the page |
-| `A` | boost; in a menu, press |
-| `B` | back |
-| `Y` `X` | cockpit, photo |
-| D-pad | up and down stand nearer and farther, left held shows who is in the sky, right hides everything |
-| `View` `Menu` | map, menu |
-
-On the map the sticks move it under the cross, the triggers bring it closer, and `A` picks a place, then flies there.
+A controller works too, in flight, on the map and in every menu. The game draws the buttons of the one in your hand, Xbox, PlayStation or Nintendo, and the settings show what each one does.
 
 ## How it is painted
 
