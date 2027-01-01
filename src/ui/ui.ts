@@ -163,13 +163,14 @@ export function createUi(game: Game, root: HTMLElement): Ui {
         if (scene === 'travelling') { clear(); pilots.show(false); }
       }
       if (!root.querySelector('.curtain:not([hidden])')) padHand(dt);
+      hangar.element.classList.toggle('under', papers());
       if (papers() !== covered) cover(!covered);
       else if (!covered && scene === 'hangar') last = root.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
       const flying = scene === 'flying', full = map?.open ?? false;
       corner.classList.toggle('bare', !(scene === 'hangar' || (flying && handheld && !hud.hidden)) || papers() || (handheld && chat.typing));
       if (hush) hush.hidden = !chat.typing;
       chat.element.classList.toggle('away', full || (flying && hud.hidden && !chat.typing));
-      tag.update(dt, scene === 'hangar', growth, scene !== 'hangar' ? 0 : handheld ? hangar.element.getBoundingClientRect().right + 16 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);
+      tag.update(dt, scene === 'hangar' && !papers(), growth, scene !== 'hangar' ? 0 : handheld ? hangar.element.getBoundingClientRect().right + 16 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);
       thumbs?.update(flying && !papers() && !chat.typing && !hud.hidden);
       pilots.update(now); pause.update(now); sheet.update();
       if (!full) hud.update(dt, flying && !photo.open); else hud.element.classList.add('away');

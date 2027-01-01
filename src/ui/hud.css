@@ -49,6 +49,6 @@
 :is(.corner, .keyline) .button { --u: 28px; }
 .by { display: flex; }
 .corner .by:empty { display: none; }
-/* It gives way to a sheet at once, and is back when the sheet has gone. */
-#ui .corner { transition: opacity .2s .24s, background .15s, color .15s; }
+/* It gives way to a sheet at once, and is back as the sheet goes. */
+#ui .corner { transition: opacity .1s .12s, background .15s, color .15s; }
 #ui .corner.bare { opacity: 0; pointer-events: none !important; transition: none; }

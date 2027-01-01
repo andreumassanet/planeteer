@@ -1,5 +1,7 @@
 .form { position: absolute; left: clamp(20px, 2.6vw, 64px); top: 50%; translate: 0 -50%; width: 392px; transition: transform .7s var(--soft), opacity .4s, visibility 0s; zoom: var(--grow, 1); }
 .form.away { transform: translateX(calc(-100% - 8vw)); visibility: hidden; transition: transform .6s cubic-bezier(.6, 0, .8, .4), opacity .4s, visibility 0s .6s; }
+/* One sheet at a time: under another it is put by. */
+.form.under { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
 .form .leaf { padding: 20px 24px 24px; display: grid; gap: clamp(8px, calc((100vh - 640px) / 9), 17px); }
 /* Its lines lie straight on the leaf. */
 .form .order { display: contents; }
