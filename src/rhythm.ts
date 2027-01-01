@@ -22,7 +22,7 @@ export class Clock {
 }
 
 /** A small screen hides a coarser hand. */
-const ROWS = handheld ? { low: 480, high: 1080 } : { low: 640, high: 1440 }, STEPS = handheld ? [760, 620, 500] : [1080, 900, 760];
+const ROWS = handheld ? { low: 480, high: 1080 } : { low: 640, high: 1440 }, STEPS = handheld ? [640, 540, 440] : [1080, 900, 760];
 
 export class Detail {
   onChange: () => void = () => {};

@@ -1,13 +1,12 @@
 /** What the pilot has chosen, kept in the browser. */
 import { type Action, defaultKeys, type Keys } from './plane/controls.ts';
-import { handheld } from './plane/touch.ts';
 
 export interface Settings {
   name: string;
   /** The plane's wire code. */
   look: string;
   keys: Keys;
-  /** Pushing the stick up raises the nose: on glass that is what a thumb expects. */
+  /** Pushing the stick up raises the nose, where a real one lowers it. */
   invert: boolean;
   /** How far the eye turns with the mouse, 0.3 to 2.5, and whether up is down. */
   mouse: number;
@@ -30,7 +29,7 @@ const BIRDS = ['Albatross', 'Avocet', 'Curlew', 'Egret', 'Finch', 'Gannet', 'Her
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)]!;
 
 const fresh = (look: string): Settings => ({
-  name: `${pick(ADJECTIVES)} ${pick(BIRDS)}`, look, keys: defaultKeys(), invert: handheld, mouse: 1, flip: false,
+  name: `${pick(ADJECTIVES)} ${pick(BIRDS)}`, look, keys: defaultKeys(), invert: false, mouse: 1, flip: false,
   volumes: { master: 0.8, engine: 0.6, world: 0.7, music: 0.6 }, units: 'metric', time: 'moving', detail: 'auto', minimap: true, names: true, chat: true,
 });
 
