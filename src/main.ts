@@ -111,6 +111,8 @@ const settle = async (note?: string): Promise<void> => {
     if (share >= 1 || now - moved > PATIENCE * 1000 || now - began > LONGEST * 1000) break;
   }
   settling = false;
+  // The first picture of a place takes its time: it is made before the curtain moves.
+  for (let i = 0; i < 3; i++) await new Promise(r => setTimeout(r, 50));
 };
 /** Puts the plane where the hangar has it: on the trolley, or on the water at the end of the slip. */
 const onTrolley = (): void => {
@@ -221,7 +223,8 @@ function draw(dt: number): void {
   attempt('others', () => others.update(flight, camera, performance.now(), dt));
   attempt('planet', () => planet.show(x, z, camera, dt, settling));
 
-  if (!primed) return;
+  // Behind the curtain nobody sees the picture, and a phone needs all it has for what is being built.
+  if (!primed || settling) return;
   renderer.info.reset();
   camera.getWorldDirection(centre).setY(0).multiplyScalar(inHangar ? 40 : 380);
   centre.y = Math.max(planet.layers.height(x, z), 0);
