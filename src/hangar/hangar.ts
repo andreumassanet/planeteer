@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, MathUtils, Matrix4, Mesh, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { handheld } from '../plane/touch.ts';
+import { mouldsOf } from '../planet/mould.ts';
 import { airframe } from '../plane/body.ts';
 import { Chase } from '../plane/chase.ts';
 import type { Controls } from '../plane/controls.ts';
@@ -15,6 +16,8 @@ const { clamp, damp, lerp, smoothstep } = MathUtils;
 
 /** The start scene: a seaplane base on the San Francisco waterfront, the plane on its slip, the doors open on the Golden Gate. */
 export const HANGAR = { lat: 37.8072, lon: -122.433, heading: 289 };
+/** The bank is higher than its floor: it is dug away under the building and before its doors. */
+export const DUG = mouldsOf({ ...HANGAR, turn: HANGAR.heading, ground: { base: 0, beds: [{ line: [[0, 0.7, -12], [0, 0.7, 14]], flat: 16, skirt: 16, dug: true }] } });
 /** Seconds from the turn of the engine to the open water. */
 export const LEAVING = 8.5;
 

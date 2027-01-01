@@ -1,7 +1,7 @@
 import './ui/ui.css';
 import { BufferGeometry, ColorManagement, Euler, Group, LinearSRGBColorSpace, MathUtils, Mesh, Quaternion, Scene, Vector3, WebGLRenderer } from 'three';
 import type { Game, Scene as Stage } from './game.ts';
-import { createHangar, HANGAR, LEAVING } from './hangar/hangar.ts';
+import { DUG, createHangar, HANGAR, LEAVING } from './hangar/hangar.ts';
 import { createPeers } from './net/peers.ts';
 import { SKY_URL } from './net/url.ts';
 import { createPlane, warmPlanes } from './plane/body.ts';
@@ -45,7 +45,7 @@ renderer.autoClear = false;
 renderer.info.autoReset = false;
 
 const settings = new Store(encodeLook(DEFAULT_LOOK)), atlas = await atlasLoading;
-const scene = new Scene(), planet = createPlanet(renderer, atlas, base), hangar = createHangar();
+const scene = new Scene(), planet = createPlanet(renderer, atlas, base, DUG), hangar = createHangar();
 const plane = createPlane(decodeLook(settings.value.look)), wake = new Wake(), sound = createSound();
 const strokes = [0, 1].map(() => new Ribbon({ points: 80, every: 0.03, width: 0.05, spread: 0.13, opacity: 0.8 }));
 const peers = createPeers({ url: SKY_URL, name: settings.value.name, look: settings.value.look }), others = new Others(peers);
