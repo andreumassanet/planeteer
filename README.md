@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://planeteer.vercel.app"><img src="media/banner.webp" width="100%" alt="planeteer: a red seaplane beside the Golden Gate Bridge at sunset"></a>
+  <a href="https://planeteer.vercel.app"><img src=".github/assets/banner.webp" width="100%" alt="planeteer: a red seaplane beside the Golden Gate Bridge at sunset"></a>
 </p>
 
 <p align="center">
@@ -14,21 +14,21 @@
 
 There are no missions, no scores and nothing to unlock. You dress your plane in the hangar, take off from San Francisco Bay, and go and see how beautiful the world is.
 
-<p><img src="media/hangar.webp" width="100%" alt="The hangar on the waterfront, with one seaplane after another being painted"></p>
+<p><img src=".github/assets/hangar.webp" width="100%" alt="The hangar on the waterfront, with one seaplane after another being painted"></p>
 
 ## Every region is a poster of its own
 
 Eighteen palettes, each with its own light at dawn, noon, dusk and night. Cross a border and the painting changes.
 
-<p><img src="media/regions-1.webp" width="100%" alt="Three seaplanes over the Sahara, the tulip fields of the Netherlands and the ice of Antarctica"></p>
-<p><img src="media/regions-2.webp" width="100%" alt="Three seaplanes over the Serengeti at sunset, a rainbow in the Maldives and the northern lights in Norway"></p>
+<p><img src=".github/assets/regions-1.webp" width="100%" alt="Three seaplanes over the Sahara, the tulip fields of the Netherlands and the ice of Antarctica"></p>
+<p><img src=".github/assets/regions-2.webp" width="100%" alt="Three seaplanes over the Serengeti at sunset, a rainbow in the Maldives and the northern lights in Norway"></p>
 
 ## The real one
 
 The mountains, coasts, woods, fields and towns are where they are, from satellite data read as you fly. Forty-eight landmarks stand in their places, and you can fly under the Golden Gate.
 
-<p><img src="media/new-york.webp" width="100%" alt="Flying up the Hudson beside the towers of Manhattan at sunset"></p>
-<p><img src="media/places.webp" width="100%" alt="Following the Great Wall along its ridge, and landing on the sea below Oia, on Santorini"></p>
+<p><img src=".github/assets/new-york.webp" width="100%" alt="Flying up the Hudson beside the towers of Manhattan at sunset"></p>
+<p><img src=".github/assets/places.webp" width="100%" alt="Following the Great Wall along its ridge, and landing on the sea below Oia, on Santorini"></p>
 
 It is alive, too: boats, balloons, airships, birds, whales and herds go about their day, and the grass leans when you pass. Clouds drift, showers hang under the great ones, and a low sun across from the rain makes a rainbow.
 
@@ -36,23 +36,23 @@ It is alive, too: boats, balloons, airships, birds, whales and herds go about th
 
 Everybody flies over the same planet. Hold `Tab` to see who is up there and where, press `Enter` to talk to them.
 
-<p><img src="media/together.webp" width="100%" alt="Four seaplanes in formation over the temples of Bagan, talking in the chat"></p>
+<p><img src=".github/assets/together.webp" width="100%" alt="Four seaplanes in formation over the temples of Bagan, talking in the chat"></p>
 
 ## Print where you have been
 
 `P` prints what you see as a travel poster, upright or wide, in four layouts.
 
-<p><img src="media/posters.webp" width="100%" alt="Seven posters printed by the game: Itsukushima, Turkey, Norway, the Serengeti, the Alps, the Eiffel Tower and Mont-Saint-Michel"></p>
+<p><img src=".github/assets/posters.webp" width="100%" alt="Seven posters printed by the game: Itsukushima, Turkey, Norway, the Serengeti, the Alps, the Eiffel Tower and Mont-Saint-Michel"></p>
 
 ## From the seat
 
 `V` sits you in the cockpit, where the instruments work.
 
-<p><img src="media/cockpit.webp" width="100%" alt="Flying over the Netherlands from inside the cockpit"></p>
+<p><img src=".github/assets/cockpit.webp" width="100%" alt="Flying over the Netherlands from inside the cockpit"></p>
 
 `M` opens the map. Click a place to fly there.
 
-<p><img src="media/map.jpg" width="100%" alt="The map of the world, open over western Europe"></p>
+<p><img src=".github/assets/map.jpg" width="100%" alt="The map of the world, open over western Europe"></p>
 
 ## Flying
 
