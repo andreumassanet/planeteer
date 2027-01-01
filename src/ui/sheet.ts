@@ -9,7 +9,7 @@ import { createKeys } from './keys.ts';
 import { createPadPage } from './pad.ts';
 import { choice, row, slider } from './widgets.ts';
 
-export interface Sheet { element: HTMLElement; open: boolean; /** `from` the menu, there is a way back to it. */ show(from?: 'menu'): void; hide(on?: boolean): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void; update(): void }
+export interface Sheet { element: HTMLElement; open: boolean; /** It shows a page that is about what is behind it. */ readonly clear: boolean; /** `from` the menu, there is a way back to it. */ show(from?: 'menu'): void; hide(on?: boolean): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void; update(): void }
 
 const CHANNELS = [['master', 'Everything'], ['engine', 'Engine'], ['world', 'Wind and sea'], ['music', 'Music']] as const;
 const HOURS: [Settings['time'], string][] = [['moving', 'Moving'], ['dawn', 'Dawn'], ['midday', 'Midday'], ['evening', 'Evening'], ['night', 'Night']];
@@ -50,6 +50,7 @@ export function createSheet(game: Game, menu: () => void): Sheet {
   turn(0);
   const api: Sheet = {
     element, open: false,
+    get clear() { return element.classList.contains('clear'); },
     show(from) {
       if (api.open) return;
       api.open = true; element.hidden = false; sound.ui('open');

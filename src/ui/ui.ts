@@ -166,14 +166,15 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       hangar.element.classList.toggle('under', papers());
       if (papers() !== covered) cover(!covered);
       else if (!covered && scene === 'hangar') last = root.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
-      const flying = scene === 'flying', full = map?.open ?? false;
+      // One sheet at a time: what lies about is put by, but for the page that says what of it is shown.
+      const flying = scene === 'flying', put = papers() && !(sheet.open && sheet.clear);
       corner.classList.toggle('bare', !(scene === 'hangar' || (flying && handheld && !hud.hidden)) || papers() || (handheld && chat.typing));
       if (hush) hush.hidden = !chat.typing;
-      chat.element.classList.toggle('away', full || (flying && hud.hidden && !chat.typing));
+      chat.element.classList.toggle('away', put || (flying && hud.hidden && !chat.typing));
       tag.update(dt, scene === 'hangar' && !papers(), growth, scene !== 'hangar' ? 0 : handheld ? hangar.element.getBoundingClientRect().right + 16 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);
       thumbs?.update(flying && !papers() && !chat.typing && !hud.hidden);
       pilots.update(now); pause.update(now); sheet.update();
-      if (!full) hud.update(dt, flying && !photo.open); else hud.element.classList.add('away');
+      hud.update(dt, flying && !put);
       map?.update(dt);
     },
   };
