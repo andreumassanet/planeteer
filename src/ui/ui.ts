@@ -36,7 +36,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
   const openMap = (): void => { if (scene === 'flying' || scene === 'hangar') { (document.activeElement as HTMLElement | null)?.blur(); chart().show(scene === 'flying' && settings.value.minimap && !hud.hidden ? hud.element.querySelector('.round') : corner); } };
   const leave = (): void => { if (scene === 'flying') game.home(); };
   const pause = createPause(game, muted, { map: openMap, photo: () => void photo.take(), settings: () => sheet.show('menu'), home: leave, chat: () => { cover(false); chat.show(); }, view: () => controls.do('view') });
-  const sheet = createSheet(game, () => pause.show()), photo = createPhoto(game), hangar = createHangar(game), hud = createHud(game, paper, openMap), tag = createNametag(game), chat = createChat(game, muted), pilots = createPilots(game, muted);
+  const sheet = createSheet(game, () => pause.show()), photo = createPhoto(game), hangar = createHangar(game), hud = createHud(game, paper, openMap), tag = createNametag(game), chat = createChat(game, muted), pilots = createPilots(game);
 
   /** The way in for a mouse in the hangar and for a finger anywhere; in flight the mouse has no arrow to press it with, and the sky is left clear. */
   const way = h('span', { class: 'by' }), corner = h('button', { type: 'button', class: 'corner', onclick: () => openPause() }, way, 'Menu'), slip = h('p', { class: 'hint keyline shown' });
@@ -165,7 +165,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       if (papers() !== covered) cover(!covered);
       else if (!covered && scene === 'hangar') last = root.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
       const flying = scene === 'flying', full = map?.open ?? false;
-      corner.classList.toggle('bare', !(scene === 'hangar' || (flying && handheld && !hud.hidden)) || full || (handheld && (papers() || chat.typing)));
+      corner.classList.toggle('bare', !(scene === 'hangar' || (flying && handheld && !hud.hidden)) || papers() || (handheld && chat.typing));
       exit.hidden = !(papers() || (handheld && chat.typing));
       chat.element.classList.toggle('away', full || (flying && hud.hidden && !chat.typing));
       tag.update(dt, scene === 'hangar', growth, scene !== 'hangar' ? 0 : handheld ? hangar.element.getBoundingClientRect().right + 16 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);

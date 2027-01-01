@@ -39,13 +39,12 @@
 @keyframes seek { to { scale: .55; } }
 .roster ol { list-style: none; padding: 0; }
 .pilots ol.two { display: grid; grid-template: repeat(12, auto) / 1fr 1fr; grid-auto-flow: column; column-gap: 34px; }
-.roster li { display: grid; grid-template-columns: 54px fit-content(230px) minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; height: 41px; border-bottom: 1px solid var(--rule); }
+.roster li { display: grid; grid-template-columns: 54px fit-content(230px) minmax(0, 1fr) auto; align-items: center; column-gap: 12px; height: 41px; border-bottom: 1px solid var(--rule); }
 .roster li i svg { display: block; width: 54px; height: 30px; }
 .roster li b { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roster li > span { text-align: right; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roster em { font-style: normal; min-width: 74px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.roster .self em { grid-column: 4 / 6; justify-self: end; min-width: 0; padding: 1px 9px 2px; background: var(--red); color: var(--paper-lit); font-size: 14px; }
-.pilots .quiet { display: none; }
+.roster .self em { justify-self: end; min-width: 0; padding: 1px 9px 2px; background: var(--red); color: var(--paper-lit); font-size: 14px; }
 .pause .roster .quiet { padding: 0; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .roster .muted :is(b, i) { opacity: .45; }
 .pilots .two li { height: 38px; column-gap: 9px; }

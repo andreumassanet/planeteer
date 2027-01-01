@@ -10,11 +10,11 @@ import { distance, placeAt } from './words.ts';
 /** Rows at most, and how many make a second column. */
 const MOST = 24, COLUMN = 12, AGAIN = 900;
 
-interface Row { element: HTMLElement; plane: HTMLElement; name: HTMLElement; where: HTMLElement; far: HTMLElement; mute: HTMLButtonElement; look: string }
+interface Row { element: HTMLElement; plane: HTMLElement; name: HTMLElement; where: HTMLElement; far: HTMLElement; mute: HTMLButtonElement | null; look: string }
 export interface Roster { element: HTMLElement; /** Pilots on the list. */ readonly size: number; /** Keeps the list as it is now for as long as it is shown. */ show(on: boolean): void; update(now: number): void }
 
-/** The list itself, on a leaf of its own. */
-export function createRoster(game: Game, muted: Muted, foot?: Node): Roster {
+/** The list itself, on a leaf of its own; with `muted`, a pilot can be told to be quiet there. */
+export function createRoster(game: Game, muted?: Muted, foot?: Node): Roster {
   const { peers, settings, atlas, landmarks } = game;
   const state = h('p', { class: 'state', 'aria-live': 'polite' }), list = h('ol'), word = h('p', { class: 'word' }), rows = new Map<number, Row>();
   const element = h('section', { class: 'leaf lined roster', 'aria-label': 'Pilots in the sky' }, h('header', {}, h('h2', {}, 'In the sky'), state), list, word, foot);
@@ -23,8 +23,8 @@ export function createRoster(game: Game, muted: Muted, foot?: Node): Roster {
   function row(id: number): Row {
     const known = rows.get(id);
     if (known) return known;
-    const plane = h('i'), name = h('b'), where = h('span'), far = h('em'), mute = h('button', { type: 'button', class: 'quiet', onclick: () => { muted.toggle(id); draw(); } });
-    const made: Row = { element: h('li', { class: id ? '' : 'self' }, plane, name, where, far, id ? mute : null), plane, name, where, far, mute, look: '' };
+    const plane = h('i'), name = h('b'), where = h('span'), far = h('em'), mute = id && muted ? h('button', { type: 'button', class: 'quiet', onclick: () => { muted.toggle(id); draw(); } }) : null;
+    const made: Row = { element: h('li', { class: id ? '' : 'self' }, plane, name, where, far, mute), plane, name, where, far, mute, look: '' };
     rows.set(id, made);
     return made;
   }
@@ -54,7 +54,7 @@ export function createRoster(game: Game, muted: Muted, foot?: Node): Roster {
       r.name.textContent = p.name;
       r.where.textContent = p.far === Infinity ? 'In the hangar' : place(p.x, p.z, p.afloat, here.length <= COLUMN);
       r.far.textContent = !p.id ? 'You' : p.far === Infinity ? '' : distance(p.far, settings.value.units);
-      r.mute.hidden = !settings.value.chat; r.mute.textContent = muted.has(p.id) ? 'Muted' : 'Mute'; r.element.classList.toggle('muted', muted.has(p.id));
+      if (r.mute && muted) { const quiet = muted.has(p.id); r.mute.hidden = !settings.value.chat; r.mute.textContent = quiet ? 'Muted' : 'Mute'; r.element.classList.toggle('muted', quiet); }
       return r.element;
     });
     // Left where they are while nothing has changed places, or a hand would lose the button it is on.
@@ -75,8 +75,8 @@ export function createRoster(game: Game, muted: Muted, foot?: Node): Roster {
 
 export interface Pilots { element: HTMLElement; readonly shown: boolean; show(on: boolean): void; update(now: number): void }
 
-export function createPilots(game: Game, muted: Muted): Pilots {
-  const roster = createRoster(game, muted), element = h('div', { class: 'pilots' }, roster.element);
+export function createPilots(game: Game): Pilots {
+  const roster = createRoster(game), element = h('div', { class: 'pilots' }, roster.element);
   let shown = false;
   const lay = (): void => { element.classList.toggle('wide', roster.size > COLUMN); element.classList.toggle('ashore', game.scene === 'hangar'); };
   return {
