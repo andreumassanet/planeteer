@@ -32,6 +32,8 @@ export class Touch {
 
   constructor(canvas: HTMLElement, turn: (dx: number, dy: number) => void, stand: (back: number) => void) {
     this.turn = turn; this.stand = stand;
+    // A long press would bring up the phone's own magnifier and menu.
+    canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
     canvas.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') return;
       canvas.setPointerCapture(e.pointerId);

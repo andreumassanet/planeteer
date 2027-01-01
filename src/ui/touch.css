@@ -1,5 +1,8 @@
 /* In the hand: a low, wide sheet of glass, pressed with two thumbs. `.held` is on the page only there. */
-.held { --left: 14px; --right: 14px; --foot: max(12px, env(safe-area-inset-bottom)); background: var(--ink-deep); overscroll-behavior: none; -webkit-tap-highlight-color: #0000; -webkit-touch-callout: none; touch-action: manipulation; }
+.held { --left: 14px; --right: 14px; --foot: max(12px, env(safe-area-inset-bottom)); background: var(--ink-deep); overscroll-behavior: none; -webkit-tap-highlight-color: #0000; -webkit-touch-callout: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+/* A finger that rests is flying, not choosing words; only what is written in can be selected. */
+.held :not(input) { -webkit-user-select: none; user-select: none; }
+.held #ui input { -webkit-user-select: text; user-select: text; }
 .held.bleeds { --left: max(14px, env(safe-area-inset-left)); --right: max(14px, env(safe-area-inset-right)); }
 .held #ui :focus:not(:focus-visible) { outline: none; }
 
