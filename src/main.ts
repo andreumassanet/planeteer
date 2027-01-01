@@ -50,12 +50,18 @@ const plane = createPlane(decodeLook(settings.value.look)), wake = new Wake(), s
 const strokes = [0, 1].map(() => new Ribbon({ points: 80, every: 0.03, width: 0.05, spread: 0.13, opacity: 0.8 }));
 const peers = createPeers({ url: SKY_URL, name: settings.value.name, look: settings.value.look }), others = new Others(peers);
 scene.add(planet.group, hangar.group, plane.group, wake.group, others.group, ...strokes.map(s => s.mesh));
-planet.stand.reserve(xOf(HANGAR.lon), zOf(HANGAR.lat), 40);
+// Nothing of the town's stands at the hangar, nor in the water the plane slides out to.
+for (const [ahead, round] of [[0, 40], [60, 44]] as const) {
+  const z = zOf(HANGAR.lat), way = (-HANGAR.heading * Math.PI) / 180, off = ahead / scaleAt(z);
+  planet.stand.reserve(xOf(HANGAR.lon) - Math.sin(way) * off, z - Math.cos(way) * off, round);
+}
 const cast = createCast(renderer), finish = createFinish(renderer), clock = new Clock(), detail = new Detail();
 const controls = new Controls(canvas), chase = new Chase(), { camera } = chase;
 const flight: Flight = new Flight({ height: (x, z) => planet.layers.height(x, z), isWater: (x, z) => planet.layers.isWater(x, z), swell: (x, z) => planet.swell(x, z), top: (x, z) => Math.max(planet.top(x, z), hangar.group.visible ? hangar.top((x - flight.x) * scaleAt(z), (z - flight.z) * scaleAt(z)) : 0) });
 
-let stage: Stage = 'loading', leaving = 0, fresh = true, held = false, curtained = true, eager = false, lost = false, primed = false;
+/** Units round the plane where everything has to stand before the curtain opens, and the seconds it waits when nothing more comes, or at all. */
+const STANDING = 2600, PATIENCE = 12, LONGEST = 60;
+let stage: Stage = 'loading', settling = false, leaving = 0, fresh = true, held = false, curtained = true, eager = false, lost = false, primed = false;
 const stats = { fps: 0, calls: 0, triangles: 0, worst: 0, settled: 0 };
 const centre = new Vector3(), tip = new Vector3(), lean = new Quaternion();
 
@@ -89,17 +95,22 @@ settings.on(s => {
 // A finger counts as a hand only once it is lifted.
 for (const kind of ['pointerdown', 'pointerup', 'keydown'] as const) addEventListener(kind, () => sound.unlock(), { capture: true });
 
-const settle = async (enough: number, most: number, note?: string): Promise<void> => {
-  let began = performance.now();
+/** Waits for the ground, and then for what stands on it. */
+const settle = async (note?: string): Promise<void> => {
+  let began = performance.now(), moved = began, best = 0;
+  settling = true;
   for (;;) {
     await new Promise(r => setTimeout(r, 60));
+    const now = performance.now();
     // Nothing loads into a hidden page.
-    if (document.hidden) began = performance.now();
-    const share = planet.layers.settled();
-    curtain.progress(Math.min(share / enough, 1), note);
+    if (document.hidden) began = moved = now;
     // One tile is a small share of them all, but not the one it stands on.
-    if ((share >= enough && planet.layers.grade(flight.x, flight.z) === 0) || performance.now() - began > most) return;
+    const ground = Math.min(planet.layers.settled() / 0.97, 1), firm = ground === 1 && planet.layers.grade(flight.x, flight.z) === 0;
+    const share = ground * 0.6 + (firm ? Math.min(planet.stands() / STANDING, 1) * 0.4 : 0);
+    if (share > best + 0.001) { best = share; moved = now; curtain.progress(best, note); }
+    if (share >= 1 || now - moved > PATIENCE * 1000 || now - began > LONGEST * 1000) break;
   }
+  settling = false;
 };
 /** Puts the plane where the hangar has it: on the trolley, or on the water at the end of the slip. */
 const onTrolley = (): void => {
@@ -135,7 +146,7 @@ const game: Game = {
     return { x: (tip.x + 1) / 2, y: (1 - tip.y) / 2 };
   },
   fly() { eager = stage === 'hangar'; },
-  home: () => journey(async () => { await curtain.drop('The hangar'); toHangar(); await settle(0.97, 9000); }),
+  home: () => journey(async () => { await curtain.drop('The hangar'); toHangar(); await settle(); }),
   travel: (place, lon, { altitude, heading } = {}) => journey(async () => {
     const lat = clamp(place, 1 - EDGE_LATITUDE, EDGE_LATITUDE - 1);
     const near = planet.stand.nearest(xOf(lon), zOf(lat)), seen = near && near.far < 600 ? near.landmark : null;
@@ -147,7 +158,7 @@ const game: Game = {
     const off = (seen ? 420 + seen.keep * 3 : 500) / scaleAt(zOf(lat));
     flight.place(xOf(lon) - Math.sin(way) * off, altitude ?? 150, zOf(lat) + Math.cos(way) * off, -way);
     chase.snap(flight); fresh = true; strokes.forEach(s => s.clear());
-    await settle(0.97, 12000, name);
+    await settle(name);
     const ground = Math.max(planet.layers.height(flight.x, flight.z), planet.layers.height(xOf(lon), zOf(lat)), 0);
     flight.y = ground + (altitude ?? 130); chase.snap(flight);
     await new Promise(r => setTimeout(r, 700));
@@ -208,7 +219,7 @@ function draw(dt: number): void {
   strokes.forEach((s, i) => s.update(tip.copy(plane.tips[i]!).applyMatrix4(plane.group.matrixWorld), stage === 'flying' && !flight.afloat ? smoothstep(flight.load + flight.boost * 0.4, 0.4, 0.95) : 0, camera.position, flight.moved, dt));
   wake.update(flight, dt, plane.beam, planet.layers.isWater(x, z) ? Math.max(planet.layers.height(x, z), 0) : NaN);
   attempt('others', () => others.update(flight, camera, performance.now(), dt));
-  attempt('planet', () => planet.show(x, z, camera, dt));
+  attempt('planet', () => planet.show(x, z, camera, dt, settling));
 
   if (!primed) return;
   renderer.info.reset();
@@ -300,7 +311,7 @@ while (warmPlanes()) await new Promise(r => setTimeout(r));
   await Promise.race([Promise.all([renderer.compileAsync(scene, camera), finish.prime()]), new Promise(r => setTimeout(r, 12000))]);
   scene.remove(spare); primed = true;
 }
-await settle(0.97, 15000);
+await settle();
 if (stage === 'loading') stage = 'hangar';
 if (at) page.hidden = true; else await curtain.lift();
 curtained = false;

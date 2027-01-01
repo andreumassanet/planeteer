@@ -33,7 +33,10 @@ export interface Towns {
   group: Group;
   /** Everything a town is painted with, built or not. */
   paints: Material[];
-  update(x: number, z: number, camera: PerspectiveCamera, dt: number): void;
+  /** `spare` builds with all there is, behind a curtain, and nothing is seen to grow. */
+  update(x: number, z: number, camera: PerspectiveCamera, dt: number, spare: boolean): void;
+  /** Units round the eye within which everything stands. */
+  stands(): number;
   /** Units the tallest roof thereabouts stands over the ground. */
   top(x: number, z: number): number;
   /** Moves a tree to the side of the street or into the park where it was sown; 0 where it has no place. */
@@ -234,6 +237,7 @@ export function createTowns(layers: Layers, atlas: Atlas, taken: (x: number, z: 
 
     // The water's edge: the line where the ground gives out, cell by cell, with a quay along it.
     if (fine && wet > 1 && dry > 1) {
+      const piers: [number, number][] = [];
       const cells = Math.max(Math.round((side * scale) / 9), 4), step = side / cells, field = new Float32Array((cells + 1) ** 2);
       for (let j = 0; j <= cells; j++) for (let i = 0; i <= cells; i++) field[j * (cells + 1) + i] = sample(i * step, j * step) ? Math.min(ground[1]! - 1.4, (0.4 - ground[4]!) * 12) : 9;
       yield;
@@ -258,8 +262,10 @@ export function createTowns(layers: Layers, atlas: Atlas, taken: (x: number, z: 
           if (post) lamps.push((mx - nx / scale) * scale, bankY + 3.7, (mz - nz / scale) * scale);
         }
         if (jetty) {
-          const reach = 15 + roll() * 16;
-          if (sample(mx + (nx * (reach + 8)) / scale, mz + (nz * (reach + 8)) / scale) && (ground[1]! < -4 || ground[4]! > 0.8)) { put.at(mx * scale, level + 0.7, mz * scale, turn, 0, 0, roll()); pier(put, reach, core > 0.45, roll); }
+          const reach = 15 + roll() * 16, line = [0, 0.5, 1].map((t): [number, number] => [mx + (nx * reach * t) / scale, mz + (nz * reach * t) / scale]), room = 9 / scale;
+          // Room for a hull between any two, and none reaches into the next square, which knows nothing of it.
+          const free = line.every(([a, b]) => a > room && b > room && a < side - room && b < side - room && !taken(wrap(X + a), Z + b) && piers.every(([u, v]) => Math.hypot(a - u, b - v) * scale > 26));
+          if (free && sample(mx + (nx * (reach + 8)) / scale, mz + (nz * (reach + 8)) / scale) && (ground[1]! < -4 || ground[4]! > 0.8)) { put.at(mx * scale, level + 0.7, mz * scale, turn, 0, 0, roll()); pier(put, reach, core > 0.45, roll); piers.push(...line); }
         }
         if (++count % 6 === 0) yield;
       }
@@ -370,23 +376,28 @@ export function createTowns(layers: Layers, atlas: Atlas, taken: (x: number, z: 
 
   return {
     group, verge, paints: [...materials, ...darks, lampPaint],
-    update(x, z, camera, dt) {
+    update(x, z, camera, dt, spare) {
       camera.layers.enable(1);
       lampPaint.uniforms.uTall!.value = Math.min(innerHeight * devicePixelRatio, 1100);
       const now = scaleAt(z), began = performance.now();
       // Set down somewhere else, all the time there is goes into building until the place stands.
       if (Math.hypot(across(x, lastX), z - lastZ) * now > 1500) rush = true;
       lastX = x; lastZ = z;
-      whole.update(x, z, camera, 2); size = whole.size;
+      whole.update(x, z, camera, spare ? 8 : 2); size = whole.size;
       close.update(x, z, camera, 2);
       const late = layers.settled() < 0.98;
       // Behind the curtain it builds with all it has; once it is up only for what is close by.
-      while (performance.now() - began < (!rush ? 1.1 : late || (job ?? { block: next() }).block?.chunk.far! < 1400 ? 12 : 3)) {
+      while (performance.now() - began < (spare ? 30 : !rush ? 1.1 : late || (job ?? { block: next() }).block?.chunk.far! < 1400 ? 12 : 3)) {
         if (!job) { const block = next(); if (!block) { if (!late) rush = false; break; } waiting.delete(block); job = { block, work: lay(block) }; }
         if (job.work.next().done) job = null;
       }
       const night = shared.uNight.value > 0.25;
-      for (const chunks of [whole, close]) for (const chunk of chunks.live.values()) if (chunk.held) place(chunk.held, now, dt, night);
+      for (const chunks of [whole, close]) for (const chunk of chunks.live.values()) if (chunk.held) place(chunk.held, now, spare ? 9 : dt, night);
+    },
+    stands() {
+      let least = Math.min(whole.missing, close.missing, job?.block.chunk.far ?? Infinity);
+      for (const b of waiting) least = Math.min(least, b.chunk.far);
+      return least;
     },
     top(x, z) { const roof = roofAt(x, z, 1); return roof ? Math.max(roof - Math.max(layers.height(x, z), 0), 0) : 0; },
     built(x, z) { return roofAt(x, z, 0) > 0 || layers.cover(x, z).built > 0.45; },

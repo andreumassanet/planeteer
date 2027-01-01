@@ -20,6 +20,8 @@ export class Stand {
   /** Rounds of ground kept clear, by cell: where on the chart, and map units. */
   private readonly kept = new Map<number, [number, number, number][]>();
   private wait = 0;
+  /** Units to the nearest one that is still being built. */
+  missing = 0;
 
   constructor(private readonly layers: Layers) {
     for (const [slug, landmark] of LANDMARKS) {
@@ -59,12 +61,12 @@ export class Stand {
 
   update(x: number, z: number, dt: number): void {
     const scale = scaleAt(z), slow = (this.wait -= dt) <= 0;
-    if (slow) this.wait = 0.5;
+    if (slow) { this.wait = 0.5; this.missing = Infinity; }
     for (const stood of this.all) {
       if (!slow && !stood.mesh) continue;
       const dx = across(stood.x, x) * scale, dz = (stood.z - z) * scale, far = Math.hypot(dx, dz), reach = NEAR + stood.high * 30;
       if (far < reach && !stood.asked) { stood.asked = true; this.worker.postMessage(stood.slug); }
-      if (!stood.mesh) continue;
+      if (!stood.mesh) { if (far < reach) this.missing = Math.min(this.missing, far); continue; }
       if (far > reach + 3000) { this.group.remove(stood.mesh); stood.mesh.geometry.dispose(); stood.mesh = null; stood.built = null; stood.asked = false; continue; }
       if (slow) this.seat(stood);
       stood.mesh.position.set(dx, stood.y, dz);

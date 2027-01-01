@@ -37,7 +37,9 @@ export interface Planet {
   /** Before the camera is placed: the ground and the light. `fresh` jumps to the place's colours. */
   prepare(x: number, z: number, clock: number, dt: number, fresh: boolean): void;
   /** Once it is: what is in its sight. */
-  show(x: number, z: number, camera: PerspectiveCamera, dt: number): void;
+  show(x: number, z: number, camera: PerspectiveCamera, dt: number, spare?: boolean): void;
+  /** Units round the eye within which all that stands on the ground is there. */
+  stands(): number;
   /** Units that stand on the ground there. */
   top(x: number, z: number): number;
   /** Units the sea stands over its mean there, as it rolls. */
@@ -67,17 +69,18 @@ export function createPlanet(renderer: WebGLRenderer, atlas: Atlas, base: string
       sky.use(seen.light, seen.air); clouds.use(seen.light, seen.air); fog.use(seen.light, seen.air);
       jumped ||= fresh;
     },
-    show(x, z, camera: PerspectiveCamera, dt) {
+    stands: () => Math.min(towns.stands(), flora.stands(), stand.missing),
+    show(x, z, camera: PerspectiveCamera, dt, spare = false) {
       land.update(camera, x, z);
       sea.update(-layers.coast(x, z));
       sky.update(x, z, dt);
       clouds.update(x, z, camera, dt, jumped); fog.update(x, z, camera.position.y, dt, jumped); jumped = false;
       stand.update(x, z, dt);
-      flora.update(x, z, camera, dt);
+      flora.update(x, z, camera, dt, spare);
       grass.update(x, z, camera, stand.rounds(x, z), dt);
       falls.update(x, z, dt);
       motes.update(x, z, scaleAt(z), latOf(z), shares, layers, camera, dt);
-      towns.update(x, z, camera, dt);
+      towns.update(x, z, camera, dt, spare);
       life.update(x, z, camera, hour, dt);
     },
     top: (x, z) => Math.max(stand.top(x, z), flora.top(x, z), towns.top(x, z)),

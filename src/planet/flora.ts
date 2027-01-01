@@ -35,7 +35,10 @@ export interface Flora {
   /** What the shadow cast leaves out: the horizon, and the near trees, whose plainer shapes stand in for them. */
   plain: Group;
   use(paint: LandPaint): void;
-  update(x: number, z: number, camera: PerspectiveCamera, dt: number): void;
+  /** `spare` plants with all the time there is, behind a curtain, and nothing is seen to grow. */
+  update(x: number, z: number, camera: PerspectiveCamera, dt: number, spare: boolean): void;
+  /** Units round the eye within which every square is planted. */
+  stands(): number;
   /** Units from the ground to the tallest crown round there. */
   top(x: number, z: number): number;
   /** Squares and trees standing, trees drawn, and the longest a square has taken to sow and to seat, in ms. */
@@ -211,10 +214,11 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
       // A region whose very grass is white is under snow.
       uniforms.uWhite.value = Math.min(Math.max((Math.min(paint.grass.r, paint.grass.g, paint.grass.b) - 0.74) / 0.1, 0), 1);
     },
-    update(x, z, camera, dt) {
+    stands: () => chunks.missing,
+    update(x, z, camera, dt, spare) {
       if (made < KINDS.length * 3) { draw(Math.floor(made / 3), (made % 3) as 0 | 1 | 2); made++; }
       const few = chunks.live.size < 60, eye = camera.position;
-      chunks.update(x, z, camera, few ? 9 : 2.5);
+      chunks.update(x, z, camera, spare ? 14 : few ? 9 : 2.5);
       tend(few ? 3 : 1.2);
       camera.getWorldDirection(ahead);
       for (const d of draws) if (d) d.count = 0;
@@ -222,7 +226,7 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
       for (const chunk of chunks.live.values()) {
         const wood = chunk.held;
         if (!wood) continue;
-        wood.age = Math.min(wood.age + dt / GROW_SECONDS, 1);
+        wood.age = spare ? 1 : Math.min(wood.age + dt / GROW_SECONDS, 1);
         const age = wood.age + (chunk.size === chunks.size ? 0 : chunk.size > chunks.size ? 2 : 4);
         if (!chunk.seen || !wood.count) continue;
         const side = chunk.size * shared.uScale.value, half = side / 2, { at } = chunk;

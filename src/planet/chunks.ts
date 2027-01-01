@@ -31,6 +31,8 @@ export class Chunks<T> {
   readonly live = new Map<string, Chunk<T>>();
   /** Side of the squares now, in map units. */
   size = 0;
+  /** Units to the nearest square that is not there yet; Infinity when none is missing. */
+  missing = 0;
   private older = false;
   private readonly frustum = new Frustum();
   private readonly matrix = new Matrix4();
@@ -60,16 +62,17 @@ export class Chunks<T> {
       if (far < growth.reach) missing.push({ key, far, i: wide, j: cz + j });
     }
     let made = 0;
+    this.missing = Infinity;
     if (missing.length) {
       missing.sort((a, b) => a.far - b.far);
       for (const m of missing) {
         const mx = (m.i + 0.5) * side, mz = (m.j + 0.5) * side, grade = layers.grade(mx, mz);
         // A square waits for ground worth standing on; the nearest ones for the finest.
-        if (grade > (m.far < TILE * scale * 0.9 ? 1 : 2)) continue;
+        const spent = made > 0 && performance.now() - began > budget;
+        if (spent || grade > (m.far < TILE * scale * 0.9 ? 1 : 2)) { this.missing = Math.min(this.missing, m.far); if (spent) break; continue; }
         const chunk: Chunk<T> = { x: m.i * side, z: m.j * side, size: side, scale: scaleAt(mz), held: null, at: new Vector3(), far: m.far, seen: true, low: 0, high: 60, grade };
         chunk.held = growth.make(chunk);
         this.live.set(m.key, chunk); made++;
-        if (performance.now() - began > budget) break;
       }
     }
     if (this.older && !made) { this.older = false; for (const [key, c] of this.live) if (key[0] === '~') { if (c.held) growth.drop(c.held); this.live.delete(key); } }
