@@ -11,6 +11,8 @@ import { cap } from './widgets.ts';
 import { distance, grouped, heightOf, heightUnit, KM_A_UNIT, placeAt, speedOf, speedUnit, type Place } from './words.ts';
 
 const FLOWN = 'planeteer-flown', HELD = 5200, APART = 9000, AGAIN = 240000;
+/** Seconds in the air, over the first flights, between which each thing is told; in between the screen is left alone. */
+const COURSE = [[0, 12, 'air'], [24, 32, 'more'], [46, 53, 'land'], [68, 75, 'company']] as const, TAUGHT = 75;
 
 /** A paper dial: a scale of `steps`, a hand, a figure under it. */
 function dial(name: string, steps: number, extra = ''): { element: HTMLElement; hand(turn: number): void; figure(text: string, unit: string): void; arc(share: number): void } {
@@ -83,7 +85,7 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
     const { afloat, throttle, speed: pace } = game.flight;
     if (!afloat || throttle > 0.05) moving = now;
     if (!on || !afloat || throttle < 0.2 || Math.abs(pace) > 4) stuck = now;
-    const next = now < until ? said : on && !covered() && now - stuck > 2500 ? 'beach' : !on || flown >= 95 || covered() ? null : afloat ? (flown < 1 || now - moving > 8000 ? 'off' : null) : flown < 35 ? 'air' : flown < 55 ? 'more' : flown < 75 ? 'land' : 'company';
+    const next = now < until ? said : on && !covered() && now - stuck > 2500 ? 'beach' : !on || flown >= TAUGHT || covered() ? null : afloat ? (flown < 1 || now - moving > 8000 ? 'off' : null) : COURSE.find(([from, to]) => flown >= from && flown < to)?.[2] ?? null;
     if (next === lesson) return;
     lesson = next;
     if (next) keys.replaceChildren(h('p', { class: 'keyline' }, words(next)));
@@ -150,7 +152,7 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
       }
       if ((since += dt) < 0.4) return;
       look(now);
-      if (flown < 95 && !flight.afloat && !covered()) { flown += since; try { localStorage.setItem(FLOWN, flown.toFixed(0)); } catch { /* A private window shows it again. */ } }
+      if (flown < TAUGHT && !flight.afloat && !covered()) { flown += since; try { localStorage.setItem(FLOWN, flown.toFixed(0)); } catch { /* A private window shows it again. */ } }
       since = 0;
     },
   };

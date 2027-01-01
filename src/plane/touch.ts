@@ -4,7 +4,7 @@
 export const handheld = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 /** How far the thumb goes for a full stick, px; what it may tremble, and how much finer it is near the middle. */
-export const REACH = 52;
+export const REACH = 42;
 const REST = 0.12, FINE = 1.35;
 /** The side of the screen that is the stick's, and how close to where it should be the lever lets go. */
 const SIDE = 0.42, NEAR = 0.012;

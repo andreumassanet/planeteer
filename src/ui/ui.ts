@@ -5,7 +5,7 @@ import type { Action } from '../plane/controls.ts';
 import { handheld } from '../plane/touch.ts';
 import { button } from './buttons.ts';
 import { createChat, Muted } from './chat.ts';
-import { clamp, h } from './dom.ts';
+import { clamp, h, icon } from './dom.ts';
 import { createHangar } from './hangar.ts';
 import { createHud } from './hud.ts';
 import { createMap, type ChartMap } from './map.ts';
@@ -55,6 +55,11 @@ export function createUi(game: Game, root: HTMLElement): Ui {
     if (turn && 'requestFullscreen' in document.documentElement) { turn.hidden = false; turn.addEventListener('click', fill); }
   }
 
+  const clear = (): void => { chat.hide(); photo.hide(); sheet.hide(); pause.hide(); map?.hide(); };
+  /** Under a finger every paper is put away from one place, where the menu was opened. */
+  const exit = h('button', { type: 'button', class: 'exit', hidden: true, 'aria-label': 'Close', onmousedown: (e: Event) => e.preventDefault(), onclick: clear }, icon('close'));
+  if (handheld) root.append(exit);
+
   const papers = (): boolean => sheet.open || pause.open || photo.open || photo.busy || (map?.open ?? false);
   const is = (action: Action, code: string): boolean => settings.value.keys[action].includes(code);
   const openPause = (): void => { if ((scene === 'flying' || scene === 'hangar') && !papers()) { hud.hidden = false; pilots.show(false); pause.show(); } };
@@ -69,7 +74,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       return true;
     },
     quick: () => pause.open && pause.quick(),
-    clear() { photo.hide(); sheet.hide(); pause.hide(); map?.hide(); },
+    clear,
     menu: openPause, openMap: () => { if (!papers()) openMap(); }, photo: () => void photo.take(), hide: hideAll, pilots: on => pilots.show(on), fly: () => hangar.fly(),
   });
   // The arrow goes away and the focus is always seen, for as long as the controller is in the hand.
@@ -138,6 +143,12 @@ export function createUi(game: Game, root: HTMLElement): Ui {
   /** On a large screen the paper is larger, not farther away; a sheet that would not fit in a low window is smaller. */
   const grow = (): void => {
     const free = Math.min(innerWidth / 1600, innerHeight / 900); growth = handheld ? clamp(Math.min(innerWidth / 1100, innerHeight / 560), 0.62, 1.4) : clamp(free, 1, 2.6);
+    if (handheld) {
+      // The round chart and the stick under it are one size. Some browsers keep the page clear of the camera by themselves, and still tell of it.
+      const disc = clamp(innerHeight * 0.34, 108, 168);
+      root.style.setProperty('--disc', `${disc.toFixed(0)}px`); root.style.setProperty('--chart', (disc / 220).toFixed(3));
+      document.documentElement.classList.toggle('bleeds', innerWidth >= Math.max(screen.width, screen.height) - 2);
+    }
     root.style.setProperty('--grow', growth.toFixed(3)); root.style.setProperty('--fit', Math.min(growth, innerHeight / 700, innerWidth / 920).toFixed(3));
   };
   addEventListener('resize', grow); grow();
@@ -160,11 +171,12 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       if (papers() !== covered) cover(!covered);
       else if (!covered && scene === 'hangar') last = root.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
       const flying = scene === 'flying', full = map?.open ?? false;
-      corner.classList.toggle('bare', !(flying || scene === 'hangar') || (flying && hud.hidden) || full);
+      corner.classList.toggle('bare', !(flying || scene === 'hangar') || (flying && hud.hidden) || full || (handheld && (papers() || chat.typing)));
+      if (handheld) exit.hidden = !(papers() || chat.typing);
       const still = !handheld && flying && now > hinted && corner !== document.activeElement;
       if (still !== quiet) { quiet = still; corner.classList.toggle('idle', still); }
       chat.element.classList.toggle('away', full || (flying && hud.hidden && !chat.typing));
-      tag.update(dt, scene === 'hangar', growth, handheld ? hangar.element.offsetLeft + hangar.element.offsetWidth + 22 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);
+      tag.update(dt, scene === 'hangar', growth, handheld ? hangar.element.getBoundingClientRect().right + 16 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);
       thumbs?.update(flying && !papers() && !chat.typing && !hud.hidden);
       pilots.update(now); pause.update(now); sheet.update();
       if (!full) hud.update(dt, flying && !photo.open); else hud.element.classList.add('away');

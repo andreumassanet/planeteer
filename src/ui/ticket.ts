@@ -2,6 +2,7 @@
 import type { Game } from '../game.ts';
 import type { Landmark } from '../landmarks/landmark.ts';
 import { kilometres, latOf, lonOf } from '../planet/chart.ts';
+import { handheld } from '../plane/touch.ts';
 import { clamp, h, icon } from './dom.ts';
 import { stamp } from './stamps.ts';
 import { degrees, distance } from './words.ts';
@@ -29,7 +30,7 @@ export function createTicket(game: Game, shut: () => void, fly: (goal: Goal) => 
       go.focus({ preventScroll: true });
     },
     stand(x, y, width, height, off) {
-      const w = element.offsetWidth, t = element.offsetHeight, left = x + off + 4 + w < width - 44, px = clamp(left ? x + off : x - w - off, 44, width - w - 44), py = clamp(y - t / 2, 92, height - t - 50);
+      const w = element.offsetWidth, t = element.offsetHeight, side = handheld ? 96 : 44, left = x + off + 4 + w < width - side, px = clamp(left ? x + off : x - w - off, 44, width - w - side), py = clamp(y - t / 2, handheld ? 64 : 92, height - t - (handheld ? 38 : 50));
       element.classList.toggle('west', !left);
       element.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
     },

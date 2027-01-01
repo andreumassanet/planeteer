@@ -1,6 +1,7 @@
 /** The order form in the hangar: every line of it repaints the plane that stands beside. */
 import type { Game } from '../game.ts';
 import { cleanMark, COLOURS, decodeLook, encodeLook, FRAMES, LIVERIES, type PlaneLook, PROPS, randomLook } from '../plane/look.ts';
+import { handheld } from '../plane/touch.ts';
 import { h, icon } from './dom.ts';
 import { aircraft, livery, propeller } from './plate.ts';
 import { choice } from './widgets.ts';
@@ -37,12 +38,19 @@ export function createHangar(game: Game): { element: HTMLElement; fly(): void } 
   } }, icon('shuffle'), 'Surprise me');
   const fly = (): void => { if (game.scene !== 'hangar') return; sound.ui('open'); (document.activeElement as HTMLElement | null)?.blur(); game.fly(); };
 
-  const element = h('section', { class: 'form', 'aria-label': 'Customise your seaplane' }, h('div', { class: 'leaf lined' },
-    h('header', {}, h('h1', {}, 'Customise'), shuffle),
-    h('div', { class: 'order' }, h('fieldset', {}, h('legend', {}, 'Aircraft'), frames.element),
+  const groups = [
+    h('fieldset', {}, h('legend', {}, 'Aircraft'), frames.element),
     h('fieldset', {}, h('legend', {}, 'Livery'), liveries.element),
     h('fieldset', {}, h('legend', {}, 'Paint', said), parts.element, paints.element),
-    h('div', { class: 'pair' }, h('fieldset', {}, h('legend', {}, 'Propeller'), props.element), h('fieldset', { class: 'grow' }, h('legend', {}, 'Mark on the side'), mark))),
+    h('div', { class: 'pair' }, h('fieldset', {}, h('legend', {}, 'Propeller'), props.element), h('fieldset', { class: 'grow' }, h('legend', {}, 'Mark on the side'), mark)),
+  ], order = h('div', { class: 'order' }, groups);
+  /** In a low window one line of the order at a time, each a press away. */
+  const pages = choice('Customise', ['Plane', 'Livery', 'Paint', 'Details'].map((label, value) => ({ value, label })), at => { sound.ui('move'); leaf(at); }, 'tabs'), leaf = (at: number): void => { pages.set(at); groups.forEach((group, i) => { group.hidden = i !== at; }); };
+  if (handheld) leaf(0);
+
+  const element = h('section', { class: 'form', 'aria-label': 'Customise your seaplane' }, h('div', { class: 'leaf lined' },
+    h('header', {}, h('h1', {}, 'Customise'), shuffle),
+    handheld ? pages.element : null, order,
     h('button', { class: 'fly', type: 'button', onclick: fly }, 'Fly', icon('plane'))));
 
   function show(): void {
