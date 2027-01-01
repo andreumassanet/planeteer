@@ -49,7 +49,6 @@
 :is(.corner, .keyline) .button { --u: 28px; }
 .by { display: flex; }
 .corner .by:empty { display: none; }
-#ui .exit { z-index: 7; width: 42px; padding: 0; justify-content: center; }
-/* On the map it is paper on paper, and needs its edge. */
-#ui .map:not([hidden]) ~ .exit { box-shadow: inset 0 0 0 2px var(--ink); }
+/* Far enough in to clear the frame of the map, and there on every other sheet too. */
+#ui .exit { z-index: 7; right: 50px; top: 50px; width: 42px; padding: 0; justify-content: center; }
 #ui .corner.bare { opacity: 0; pointer-events: none !important; }
