@@ -41,8 +41,6 @@ export interface Flora {
   stands(): number;
   /** Units from the ground to the tallest crown round there. */
   top(x: number, z: number): number;
-  /** Squares and trees standing, trees drawn, and the longest a square has taken to sow and to seat, in ms. */
-  stats: { squares: number; trees: number; drawn: number; sow: number; seat: number; corners: number };
 }
 
 /** `taken` keeps the ground clear for what is built, `verge` finds a tree its place in a town; both must answer the same whenever they are asked. */
@@ -54,7 +52,6 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
   const uniforms = { uPlants: { value: map }, uSide: { value: 1 }, uWood: { value: new Color() }, uWoodDeep: { value: new Color() }, uSnow: { value: new Color() }, uWhite: { value: 0 } };
   const bands: [number, number][] = [[0, NEAR], [NEAR, MIDDLE], [MIDDLE, 1e9]], group = new Group(), plain = new Group(), draws: (Draw | undefined)[] = [];
   group.add(plain);
-  const stats = { squares: 0, trees: 0, drawn: 0, sow: 0, seat: 0, corners: 0 };
 
   const draw = (kind: number, level: 0 | 1 | 2): Draw => {
     const known = draws[kind * 3 + level];
@@ -83,7 +80,7 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
 
   /** `settle` lets go of what was leaving. */
   function sow(wood: Wood, chunk: Chunk<Wood>, settle: boolean): void {
-    const began = performance.now(), { size } = chunk;
+    const { size } = chunk;
     planter.sow(chunk.x, chunk.z, size, wood.layer, wood.before);
     wood.tile = layers.tile(wood.layer, chunk.x, chunk.z);
     // By kind, then by rank: thinning a far square is drawing fewer of each.
@@ -103,7 +100,6 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
     for (let k = 0; k < sown.count; k++) order[tally[sown.kind[k]! * 256 + sown.rank[k]!]!++] = k;
     used.fill(0, wood.row, wood.row + wood.rows);
     const rows = Math.ceil(slots / WIDE), row = rows ? room(rows) : 0, count = row < 0 ? 0 : sown.count;
-    stats.trees += count - wood.count;
     wood.leaving = false; wood.tops.fill(0);
     wood.stands = count ? stands : []; wood.row = Math.max(row, 0); wood.rows = count ? rows : 0; wood.count = count;
     plants.fill(0, wood.row * WIDE * 4, (wood.row + wood.rows) * WIDE * 4);
@@ -122,7 +118,6 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
       }
     }
     seat(wood, chunk);
-    stats.sow = Math.max(stats.sow, performance.now() - began);
   }
 
   /** The land as it is drawn: heights at points ever farther apart, 8 map units to 128, joined by triangles. */
@@ -145,7 +140,7 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
 
   /** Sets every root on the ground as it is drawn now. */
   function seat(wood: Wood, chunk: Chunk<Wood>): void {
-    const began = performance.now(), { size } = chunk;
+    const { size } = chunk;
     let low = HIGH, top = 0;
     survey(chunk);
     for (const s of wood.stands) for (let i = 0, o = s.start * 4; i < s.count; i++, o += 4) {
@@ -159,7 +154,6 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
     chunk.low = Math.min(low, top); chunk.high = top + 24;
     wood.blend = layers.blend(chunk.x, chunk.z, size);
     for (let r = 0; r < wood.rows; r += SHEET) { const rows = Math.min(SHEET, wood.rows - r), from = (wood.row + r) * WIDE * 4; send(plants.subarray(from, from + rows * WIDE * 4), map, 0, wood.row + r, -1, rows); }
-    stats.seat = Math.max(stats.seat, performance.now() - began);
   }
 
   const chunks = new Chunks<Wood>(layers, {
@@ -169,7 +163,7 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
       sow(wood, chunk, false);
       return wood;
     },
-    drop(wood) { stats.trees -= wood.count; used.fill(0, wood.row, wood.row + wood.rows); wood.rows = 0; wood.gone = true; },
+    drop(wood) { used.fill(0, wood.row, wood.row + wood.rows); wood.rows = 0; wood.gone = true; },
   });
 
   /** The ground sharpens under what stands on it: a few squares are looked at a frame. */
@@ -208,7 +202,7 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
   }
 
   return {
-    group, plain, stats,
+    group, plain,
     use(paint) {
       uniforms.uWood.value.copy(paint.wood); uniforms.uWoodDeep.value.copy(paint.woodDeep); uniforms.uSnow.value.copy(paint.snow);
       // A region whose very grass is white is under snow.
@@ -243,16 +237,13 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
         }
       }
       let corners = 0;
-      stats.drawn = 0; stats.squares = chunks.live.size;
       for (let i = 0; i < draws.length; i++) {
         const d = draws[i];
         if (!d) continue;
         d.mesh.visible = d.count > 0; d.mesh.geometry.instanceCount = d.count;
-        stats.drawn += d.count * PACKS[(i % 3) as 0 | 1 | 2];
         corners += d.count * d.mesh.geometry.index!.count;
         if (d.count) { d.at.clearUpdateRanges(); d.at.addUpdateRange(0, d.count * 4); d.at.needsUpdate = true; }
       }
-      stats.corners = corners;
       if (corners > PLENTY * LEAN) share = Math.max(share - dt * 0.5, 0.45);
       else if (corners < PLENTY * LEAN * 0.7) share = Math.min(share + dt * 0.1, 1);
       near = NEAR * LEAN * (0.4 + 0.6 * share); middle = MIDDLE * LEAN * share;
