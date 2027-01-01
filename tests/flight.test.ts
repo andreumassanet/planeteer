@@ -1,4 +1,4 @@
-/** Flies the plane without a world to look at and checks that it forgives. `node scripts/check-flight.ts` */
+/** Flies the plane without a world to look at and checks that it forgives. `node tests/flight.test.ts` */
 import { across, EDGE_LATITUDE, scaleAt, WORLD, zOf } from '../src/planet/chart.ts';
 import type { Stick } from '../src/plane/controls.ts';
 import { Flight } from '../src/plane/flight.ts';

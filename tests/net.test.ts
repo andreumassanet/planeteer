@@ -1,6 +1,6 @@
 /**
  * Flies a dozen fake pilots through a running relay and checks what each one sees.
- * `node scripts/check-net.ts [ws://localhost:8787]`; start the relay first (`pnpm relay`).
+ * `node tests/net.test.ts [ws://localhost:8787]`; start the relay first (`pnpm relay`).
  */
 import { createPeers } from '../src/net/peers.ts';
 import type { Peers, Pose } from '../src/net/peers.ts';
