@@ -1,5 +1,6 @@
 /** Paints the tiles of the chart: flat washes from the land cover, relief in three tones, depths, the inked coast and frontiers. */
 import { BARE, coverTile, NONE, openCover, sheetTile, SNOW, WATER } from '../planet/cover.ts';
+import { metresIn } from '../planet/png.ts';
 
 export type PaperAsk = { base: string } | { want: string[] };
 export interface PaperTile { key: string; image: ImageBitmap; whole: boolean }
@@ -38,11 +39,7 @@ const cover = (z: number, x: number, y: number): Promise<Uint8Array> => {
 const relief = (z: number, x: number, y: number): Promise<Float32Array | null> => keep(reliefs, `${z}/${x}/${y}`, 48, async () => {
   const answer = await fetch(`${HOSTS[turn++ % 2]}/${z}/${x}/${y}.png`);
   if (!answer.ok) throw new Error('no relief');
-  const image = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), context = new OffscreenCanvas(SIDE, SIDE).getContext('2d', { willReadFrequently: true })!;
-  context.drawImage(image, 0, 0); image.close();
-  const p = context.getImageData(0, 0, SIDE, SIDE).data, out = new Float32Array(65536);
-  for (let i = 0; i < 65536; i++) out[i] = p[i * 4]! * 256 + p[i * 4 + 1]! + p[i * 4 + 2]! / 256 - 32768;
-  return out;
+  return metresIn(await answer.arrayBuffer());
 });
 
 /** The classes of a tile with a margin of its neighbours, each pixel what most of those round it are. */

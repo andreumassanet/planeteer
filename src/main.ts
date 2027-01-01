@@ -60,7 +60,7 @@ const controls = new Controls(canvas), chase = new Chase(), { camera } = chase;
 const flight: Flight = new Flight({ height: (x, z) => planet.layers.height(x, z), isWater: (x, z) => planet.layers.isWater(x, z), swell: (x, z) => planet.swell(x, z), top: (x, z) => Math.max(planet.top(x, z), hangar.group.visible ? hangar.top((x - flight.x) * scaleAt(z), (z - flight.z) * scaleAt(z)) : 0) });
 
 /** Units round the plane where everything has to stand before the curtain opens, and the seconds it waits when nothing more comes, or at all. */
-const STANDING = 2600, PATIENCE = 12, LONGEST = 60;
+const STANDING = 2600, PATIENCE = 12, LONGEST = 30;
 let stage: Stage = 'loading', settling = false, leaving = 0, fresh = true, held = false, curtained = true, eager = false, lost = false, primed = false;
 const stats = { fps: 0, calls: 0, triangles: 0, worst: 0, settled: 0 };
 const centre = new Vector3(), tip = new Vector3(), lean = new Quaternion();

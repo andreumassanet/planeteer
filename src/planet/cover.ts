@@ -1,5 +1,6 @@
 /** ESA WorldCover read straight out of its cloud-optimised GeoTIFFs, a block at a time. */
 import { FINEST_ZOOM } from './chart.ts';
+import { numbersOf } from './png.ts';
 
 export const NONE = 0, WOODS = 1, SCRUB = 2, GRASS = 3, FIELDS = 4, BUILT = 5, BARE = 6, SNOW = 7, WATER = 8, MARSH = 9;
 
@@ -115,11 +116,8 @@ export async function sheetTile(z: number, x: number, y: number): Promise<Uint8A
     const name = `${far ? 'far/' : ''}${sx}-${sy}`;
     if (!far && !sheets.has(name)) continue;
     jobs.push(remember(world, name, KEPT_SHEETS, async () => {
-      const image = await createImageBitmap(await (await fetch(`${base}data/cover/${name}.png`)).blob(), { colorSpaceConversion: 'none' });
-      const context = new OffscreenCanvas(512, 512).getContext('2d', { willReadFrequently: true })!;
-      context.drawImage(image, 0, 0); image.close();
-      const pixels = context.getImageData(0, 0, 512, 512).data, data = new Uint8Array(262144);
-      for (let i = 0; i < data.length; i++) data[i] = Math.round(pixels[i * 4]! / 25);
+      const { bytes, step } = await numbersOf(await (await fetch(`${base}data/cover/${name}.png`)).arrayBuffer()), data = new Uint8Array(262144);
+      for (let i = 0; i < data.length; i++) data[i] = Math.round(bytes[i * step]! / 25);
       return data;
     }).then(data => {
       if (!data) return;

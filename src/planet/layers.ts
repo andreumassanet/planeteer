@@ -41,7 +41,8 @@ export class Layers {
   private readonly coverA = arrayOf(UnsignedByteType, RGBAFormat);
   private readonly coverB = arrayOf(UnsignedByteType, RGBAFormat);
   private readonly weightMap: DataArrayTexture;
-  private readonly worker = new Worker(new URL('./tiles.worker.ts', import.meta.url), { type: 'module' });
+  /** One for every other layer: a tile only ever looks at its neighbours in its own. */
+  private readonly workers = [0, 1].map(() => new Worker(new URL('./tiles.worker.ts', import.meta.url), { type: 'module' }));
   private readonly floats: Upload;
   private readonly bytes: Upload;
   private readonly bake: (slot: Slot, layer: number) => void;
@@ -62,11 +63,11 @@ export class Layers {
     shared.uPlanet.value = 1;
     shared.uLayer.value.forEach((v, l) => v.set(0, 0, 1 / ((TILE * HELD) * 2 ** l)));
     this.bake = this.baker();
-    this.ask({ kind: 'open', base: new URL(base, location.href).href, moulds });
-    this.worker.onmessage = ({ data }: MessageEvent<Finished>) => void this.arrived.push(data);
+    for (const worker of this.workers) {
+      worker.postMessage({ kind: 'open', base: new URL(base, location.href).href, moulds } satisfies Ask);
+      worker.onmessage = ({ data }: MessageEvent<Finished>) => void this.arrived.push(data);
+    }
   }
-
-  private ask(message: Ask): void { this.worker.postMessage(message); }
 
   /** Centres the layers and the drawn frame on a place of the chart; `spare` lifts the budget behind a curtain. */
   update(x: number, z: number, dt: number, spare = false): void {
@@ -108,7 +109,7 @@ export class Layers {
     keys.sort((a, b) => a[0] - b[0]);
     const list = keys.map(k => k[1]);
     this.asked = list.join();
-    this.ask({ kind: 'want', keys: list });
+    this.workers.forEach((worker, i) => worker.postMessage({ kind: 'want', keys: list.filter(key => (parseInt(key) & 1) === i) } satisfies Ask));
   }
 
   private take(tile: Finished): void {
