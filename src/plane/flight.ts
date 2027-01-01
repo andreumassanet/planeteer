@@ -9,6 +9,8 @@ const BOW = 4.5, SLIDES = [0.3, -0.3, 0.65, -0.65, 1, -1, 1.35, -1.35];
 const LIMIT = zOf(EDGE_LATITUDE);
 /** Radians a second a full stick rolls and a full rudder turns, and how far the plane leans into that turn. */
 const ROLL = 1.9, TURN = 0.58, LEAN = 0.62;
+/** The same lean when the plane banks for a thumb, and how quickly it goes over and turns. */
+const BANK = 1.05, OVERGO = 2.6, CARVE = 0.78;
 /** Past this bank it rests on its back; left alone there for so many seconds, or this near the ground, it rolls on round. */
 const OVER = 1.75, PATIENCE = 3, LOW = 45;
 
@@ -48,6 +50,7 @@ export class Flight {
   /** Which way it was last rolled, and seconds since a hand was on the stick. */
   private way = 1;
   private idle = 0;
+  private banks = false;
   private readonly nose = new Vector3();
   private readonly side = new Vector3();
   private readonly spin = new Quaternion();
@@ -83,6 +86,7 @@ export class Flight {
     this.throttle = clamp(this.throttle + stick.throttle * 0.5 * dt, 0, 1);
     this.boost = damp(this.boost, stick.boost ? 1 : 0, 2.2, dt);
     for (const k of ['pitch', 'roll', 'yaw'] as const) this.stick[k] = damp(this.stick[k], stick[k], stick[k] ? 3.6 : 5, dt);
+    this.banks = stick.banks ?? false;
     this.idle = stick.pitch || stick.roll || stick.yaw ? 0 : this.idle + dt;
     if (this.afloat) this.taxi(dt, stick.throttle < 0 && this.throttle < 0.01); else this.fly(dt);
     if (this.afloat) this.drift(dt); else this.move(this.nose.x * this.speed * dt, this.nose.z * this.speed * dt);
@@ -103,7 +107,9 @@ export class Flight {
     this.forward(this.nose);
     this.world(this.level(), levelling * dt);
     // The rudder turns the course, about the world's own upright, whichever way up the plane is.
-    const turning = stick.yaw * TURN * (62 / Math.max(this.speed / this.wind, 62)) ** 0.3 * Math.cos(this.pitch);
+    // Banked for a thumb, it comes round as far as it has gone over.
+    const rudder = this.banks && Math.abs(this.bank) < OVER ? (stick.yaw * 0.25 + (this.bank / BANK) * 0.75) * CARVE : stick.yaw * TURN;
+    const turning = rudder * (62 / Math.max(this.speed / this.wind, 62)) ** 0.3 * Math.cos(this.pitch);
     this.world(this.side.set(0, 1, 0), -turning * dt);
     this.load = Math.abs(turning) + Math.abs(stick.pitch) * 0.5 + Math.abs(stick.roll) * 0.2;
     this.read();
@@ -128,7 +134,7 @@ export class Flight {
   /** How it rolls by itself: into the turn, back to level, or steady on its back for as long as it is flown there. */
   private righting(): number {
     const { bank, stick } = this, held = (1 - 0.85 * Math.abs(stick.pitch)) * Math.cos(this.pitch);
-    if (Math.abs(bank) < OVER) return (stick.yaw * LEAN - bank) * 1.3 * held;
+    if (Math.abs(bank) < OVER) return this.banks ? (stick.yaw * BANK - bank) * OVERGO : (stick.yaw * LEAN - bank) * 1.3 * held;
     const low = this.y - Math.max(this.ground.height(this.x, this.z), 0) < LOW;
     // It goes on the way it was going, and so ends the roll it began.
     return this.idle > PATIENCE || low ? this.way * 1.6 : (Math.sign(bank) * Math.PI - bank) * 1.3 * held;

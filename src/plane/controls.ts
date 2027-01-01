@@ -12,7 +12,7 @@ export type Keys = Record<Action, string[]>;
 export const defaultKeys = (): Keys => Object.fromEntries(Object.entries(ACTIONS).map(([a, k]) => [a, [...k]])) as unknown as Keys;
 
 /** What the hands ask for: pitch up, roll right and yaw right are positive. */
-export interface Stick { pitch: number; roll: number; yaw: number; throttle: number; boost: boolean }
+export interface Stick { pitch: number; roll: number; yaw: number; throttle: number; boost: boolean; /** One thumb has nothing to roll with: the plane banks for it, and the bank makes the turn. */ banks?: boolean }
 
 /** Radians a second a full stick turns the eye, across and up. */
 const ACROSS = 2.6, UP = 1.7;
@@ -112,6 +112,6 @@ export class Controls {
     const { pad, touch } = this, on = Number(this.enabled);
     /** The keys, the controller and the fingers fly together, and never more than a full stick. */
     const axis = (plus: Action, minus: Action, stick: number): number => Math.min(Math.max(Number(this.held(plus)) - Number(this.held(minus)) + stick * on, -1), 1);
-    return { pitch: axis('noseUp', 'noseDown', pad.left.y + touch.stick.y) * (this.invert ? -1 : 1), roll: axis('rollRight', 'rollLeft', Number(pad.held('rightBumper')) - Number(pad.held('leftBumper'))), yaw: axis('right', 'left', pad.left.x + touch.stick.x), throttle: axis('faster', 'slower', pad.pulled('rightTrigger') - pad.pulled('leftTrigger') + touch.throttle), boost: this.held('boost') || (this.enabled && (pad.held('south') || touch.boost)) };
+    return { pitch: axis('noseUp', 'noseDown', pad.left.y + touch.stick.y) * (this.invert ? -1 : 1), roll: axis('rollRight', 'rollLeft', Number(pad.held('rightBumper')) - Number(pad.held('leftBumper'))), yaw: axis('right', 'left', pad.left.x + touch.stick.x), throttle: axis('faster', 'slower', pad.pulled('rightTrigger') - pad.pulled('leftTrigger') + touch.throttle), boost: this.held('boost') || (this.enabled && (pad.held('south') || touch.boost)), banks: handheld };
   }
 }

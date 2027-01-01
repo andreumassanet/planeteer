@@ -28,6 +28,14 @@ check('hands off, it flies level', level(f) && Math.abs(f.y - 100) < 3, f);
   run(f, { yaw: 1 }, 2.5); check('the rudder turns right and leans into it', f.yaw < start - 0.8 && f.bank > 0.35 && f.bank < 0.7, f);
   run(f, {}, 8); check('and comes back by itself too', level(f), f);
 }
+{
+  const thumb = { banks: true };
+  f.place(1000, 300, Z, 0); run(f, { ...thumb, yaw: 1 }, 1); check('for a thumb it goes over at once', f.bank > 0.75 && f.bank < 1.1, f);
+  const start = f.yaw, high = f.y; run(f, { ...thumb, yaw: 1 }, 2); check('and the bank makes the turn, without falling', start - f.yaw > 1.2 && Math.abs(f.y - high) < 6, f, `${start - f.yaw}`);
+  run(f, { ...thumb, yaw: 1, pitch: 0.7 }, 1.5); check('pulled as well, it stays banked', f.bank > 0.7, f);
+  run(f, thumb, 2.5); check('let go, its wings are level again soon', Math.abs(f.bank) < 0.06, f);
+  const course = f.yaw; run(f, thumb, 4); check('and holds its course', Math.abs(f.yaw - course) < 0.03, f);
+}
 for (const roll of [1, -1]) {
   let turned = 0, was = 0, off = 0; f.place(1000, 300, Z, 0.4);
   run(f, { roll }, 8, g => { let d = g.bank - was; d -= Math.round(d / 6.2832) * 6.2832; turned += d; was = g.bank; off = Math.max(off, Math.abs(g.yaw - 0.4)); });
