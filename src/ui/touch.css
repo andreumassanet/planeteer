@@ -44,9 +44,9 @@
 .held .keyline span:has(.button) { display: flex; }
 .held #ui .corner { zoom: 1; right: var(--right); top: 12px; height: 42px; padding: 0 15px 1px; gap: 0; font-size: 15px; }
 /* The way out of anything, in one place: where the way in was. */
-#ui .exit { position: absolute; right: var(--right); top: 12px; z-index: 7; width: 42px; height: 42px; display: grid; place-items: center; background: var(--paper-lit); filter: drop-shadow(0 3px 0 #17264d47); }
+.held #ui .exit { zoom: 1; right: var(--right); top: 12px; width: 42px; padding: 0; justify-content: center; }
 #ui .exit:active { background: var(--ink); color: var(--paper-lit); }
-.held #ui .shut, .held .sheet footer, .held #ui .pause .stamp, .held #ui .desk .quiet { display: none; }
+.held .sheet footer, .held #ui .pause .stamp, .held #ui .desk .quiet { display: none; }
 .held .over { padding: 0 calc(var(--right) + 56px) 0 var(--left); }
 .held #ui .corner .by:not(:empty) { margin-right: 9px; }
 .held .chat { zoom: 1; right: calc(var(--right) + 82px); bottom: auto; top: 12px; width: min(300px, 36vw); }

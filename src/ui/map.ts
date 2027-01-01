@@ -18,7 +18,7 @@ export interface ChartMap { element: HTMLElement; open: boolean; show(from?: Ele
   /** By a controller: the chart moves under a cross in the middle. */
   steer(x: number, y: number, zoom: number, dt: number): void; pick(): void; home(): void; back(): void }
 
-export function createMap(game: Game, paper: Paper, closed: () => void): ChartMap {
+export function createMap(game: Game, paper: Paper): ChartMap {
   const canvas = h('canvas'), c = canvas.getContext('2d', { alpha: false })!, lettering = new Lettering(game.atlas, game.landmarks);
   const view: View = { x: 0, y: 0, size: 2000, width: 1, height: 1 };
   /** Where the view is gliding to, and the point of the screen that stays. */
@@ -28,8 +28,7 @@ export function createMap(game: Game, paper: Paper, closed: () => void): ChartMa
   const find = createFind(game, subject => { choose(subject); });
   const scale = h('p', { class: 'scale' }, h('i'), h('span'));
   const element = h('section', { class: 'map', hidden: true, 'aria-label': 'Map of the world' }, canvas, svg('<path d="M20 3v10M20 27v10M3 20h10M27 20h10"/><circle cx="20" cy="20" r="10"/>', '0 0 40 40', 'cross'), find.element, ticket.element, scale,
-    h('div', { class: 'tools' }, h('button', { type: 'button', title: 'Closer', 'aria-label': 'Closer', onclick: () => nudge(1) }, icon('plus')), h('button', { type: 'button', title: 'Farther', 'aria-label': 'Farther', onclick: () => nudge(-1) }, icon('minus')), h('button', { type: 'button', title: 'Your plane', 'aria-label': 'Your plane', onclick: () => home() }, icon('here'))),
-    h('button', { type: 'button', class: 'shut', title: 'Close', 'aria-label': 'Close the map', onclick: () => api.hide() }, icon('close')));
+    h('div', { class: 'tools' }, h('button', { type: 'button', title: 'Closer', 'aria-label': 'Closer', onclick: () => nudge(1) }, icon('plus')), h('button', { type: 'button', title: 'Farther', 'aria-label': 'Farther', onclick: () => nudge(-1) }, icon('minus')), h('button', { type: 'button', title: 'Your plane', 'aria-label': 'Your plane', onclick: () => home() }, icon('here'))));
 
   const least = (): number => Math.max((view.height - MARGIN * 2) / 0.8, view.width * 0.62);
   const hold = (): void => {
@@ -199,7 +198,6 @@ export function createMap(game: Game, paper: Paper, closed: () => void): ChartMa
       api.open = false; find.close(); ticket.hide(); goal = null;
       game.sound.ui('close');
       void unroll(true).then(end => { if (end !== 'cut' && !api.open) { element.hidden = true; playing?.cancel(); playing = null; } });
-      closed();
     },
     update(dt) {
       if (element.hidden) return;

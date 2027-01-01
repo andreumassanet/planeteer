@@ -41,6 +41,8 @@ export class Controls {
   enabled = true;
   captured = false;
   private wanted = false;
+  /** The escape key is down. To the browser it gives the mouse back, so the mouse is not asked for until it is up. */
+  private escaping = false;
   private stirred = 0;
   private readonly down = new Set<string>();
   private readonly answers = new Map<Action, () => void>();
@@ -61,7 +63,7 @@ export class Controls {
     });
     // A Mac keeps quiet about the keys let go while Command is down.
     addEventListener('keyup', e => { if (e.key === 'Meta') this.down.clear(); else this.down.delete(e.code); });
-    addEventListener('blur', () => { this.down.clear(); this.look.held = false; });
+    addEventListener('blur', () => { this.down.clear(); this.look.held = this.escaping = false; });
     canvas.addEventListener('wheel', e => { if (this.enabled) this.stand(e.deltaY * (e.deltaMode ? 0.03 : 0.001)); }, { passive: true });
     canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; this.look.held = true; if (!this.captured) canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', e => {
@@ -73,9 +75,13 @@ export class Controls {
     });
     for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(end, () => { this.look.held = false; });
     // The browser only gives the mouse to a hand that has just done something.
-    for (const kind of ['pointerdown', 'keydown'] as const) addEventListener(kind, e => { if (!(e instanceof KeyboardEvent && e.code === 'Escape')) this.take(); }, { passive: true });
+    addEventListener('pointerdown', () => this.take(), { passive: true });
+    addEventListener('keydown', e => { this.escaping = e.code === 'Escape'; this.take(); }, { capture: true, passive: true });
+    addEventListener('keyup', e => { if (e.code === 'Escape') { this.escaping = false; this.take(); } }, { capture: true, passive: true });
     document.addEventListener('pointerlockchange', () => {
       const had = this.captured; this.captured = document.pointerLockElement === canvas;
+      // It may be granted late, when a sheet already needs the arrow.
+      if (this.captured && !this.wanted) { document.exitPointerLock(); return; }
       if (!had || this.captured) return;
       this.look.held = false;
       if (this.wanted) { this.wanted = false; this.onFree(); }
@@ -89,7 +95,7 @@ export class Controls {
     if (wanted) this.take(); else if (this.captured) document.exitPointerLock();
   }
   private take(): void {
-    if (!this.wanted || this.captured || handheld) return;
+    if (!this.wanted || this.captured || this.escaping || handheld) return;
     // Refused, dragging still turns the eye.
     try { void (this.canvas.requestPointerLock() as Promise<void> | undefined)?.catch(() => undefined); } catch { /* No such thing here. */ }
   }

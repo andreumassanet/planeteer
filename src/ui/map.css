@@ -21,10 +21,9 @@
 .found .none { cursor: default; background: none !important; color: var(--ink) !important; }
 
 .tools { position: absolute; right: 50px; bottom: 50px; display: grid; background: var(--paper-lit); border: 2px solid var(--ink); filter: drop-shadow(0 4px 0 #17264d47); zoom: var(--grow, 1); }
-#ui .tools button, #ui .shut { width: 42px; height: 42px; display: grid; place-items: center; transition: background .15s, color .15s; }
+#ui .tools button { width: 42px; height: 42px; display: grid; place-items: center; transition: background .15s, color .15s; }
 #ui .tools button + button { border-top: 1px solid var(--rule); }
-#ui .tools button:hover, #ui .shut:hover { background: var(--ink); color: var(--paper-lit); }
-#ui .shut { position: absolute; right: 50px; top: 50px; width: 50px; height: 50px; background: var(--paper-lit); border: 2px solid var(--ink); filter: drop-shadow(0 4px 0 #17264d47); zoom: var(--grow, 1); }
+#ui .tools button:hover { background: var(--ink); color: var(--paper-lit); }
 .scale { position: absolute; left: 50px; bottom: 50px; padding: 6px 12px 7px; background: var(--paper-lit); font-size: 14px; pointer-events: none; }
 .scale i { display: block; height: 7px; margin-bottom: 3px; border: 1.5px solid var(--ink); background: linear-gradient(90deg, var(--ink) 25%, #0000 0 50%, var(--ink) 0 75%, #0000 0); }
 

@@ -11,14 +11,14 @@ import { cap } from './widgets.ts';
 import { placeAt } from './words.ts';
 
 export interface Ways { map(): void; photo(): void; settings(): void; home(): void; chat(): void; view(): void }
-export interface Pause { element: HTMLElement; open: boolean; show(): void; hide(): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void; /** A button that is printed here. */ quick(): boolean; update(now: number): void }
+export interface Pause { element: HTMLElement; open: boolean; show(): void; /** `on` to another sheet, whose own sound is enough. */ hide(on?: boolean): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void; /** A button that is printed here. */ quick(): boolean; update(now: number): void }
 
 const PADDED: { map: Button; photo: Button; pilots: Button; [other: string]: Button | undefined } = { map: 'back', photo: 'west', pilots: 'left' };
 
 export function createPause(game: Game, muted: Muted, ways: Ways): Pause {
   const { settings, sound, controls: { pad } } = game, title = h('h2'), under = h('p'), caps = new Map<keyof Ways | 'pilots', HTMLElement>();
   const by = (name: typeof caps extends Map<infer K, unknown> ? K : never): HTMLElement => { const key = h('span', { class: 'by' }); caps.set(name, key); return key; };
-  const go = (name: keyof Ways): void => { api.hide(); ways[name](); };
+  const go = (name: keyof Ways): void => { api.hide(name === 'map' || name === 'photo' || name === 'settings'); ways[name](); };
   const way = (name: keyof Ways, face: Icon, text: string): HTMLElement => h('button', { type: 'button', class: 'way', onclick: () => go(name) }, icon(face), h('span', {}, text), by(name));
   const word = h('span'), on = h('button', { type: 'button', class: 'stamp', onclick: () => api.hide() }, word, icon('plane'));
   // A hand without keys finds here what has no entry elsewhere.
@@ -48,9 +48,9 @@ export function createPause(game: Game, muted: Muted, ways: Ways): Pause {
       api.open = true; element.hidden = false; sound.ui('open'); roster.show(true);
       void element.offsetWidth; element.classList.add('shown'); on.focus({ preventScroll: true });
     },
-    hide() {
+    hide(on = false) {
       if (!api.open) return;
-      api.open = false; sound.ui('close'); roster.show(false);
+      api.open = false; if (!on) sound.ui('close'); roster.show(false);
       element.classList.remove('shown'); (document.activeElement as HTMLElement | null)?.blur();
       setTimeout(() => { if (!api.open) element.hidden = true; }, 260);
     },

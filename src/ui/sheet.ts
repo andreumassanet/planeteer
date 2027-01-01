@@ -9,7 +9,7 @@ import { createKeys } from './keys.ts';
 import { createPadPage } from './pad.ts';
 import { choice, row, slider } from './widgets.ts';
 
-export interface Sheet { element: HTMLElement; open: boolean; /** `from` the menu, there is a way back to it. */ show(from?: 'menu'): void; hide(): void; back(): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void; update(): void }
+export interface Sheet { element: HTMLElement; open: boolean; /** `from` the menu, there is a way back to it. */ show(from?: 'menu'): void; hide(on?: boolean): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void; update(): void }
 
 const CHANNELS = [['master', 'Everything'], ['engine', 'Engine'], ['world', 'Wind and sea'], ['music', 'Music']] as const;
 const HOURS: [Settings['time'], string][] = [['moving', 'Moving'], ['dawn', 'Dawn'], ['midday', 'Midday'], ['evening', 'Evening'], ['night', 'Night']];
@@ -32,8 +32,8 @@ export function createSheet(game: Game, menu: () => void): Sheet {
     ['View', h('div', { class: 'page' }, row('Time of day', time.element), row('Units', units.element), row('Detail', detail.element, 'Less is faster'), row('Round chart', minimap.element), row('Pilots’ names', names.element), row('Chat', chat.element, 'What the others say, and the line to answer'))],
   ];
   const tabs = choice('Settings', pages.map(([label], value) => ({ value, label })), at => { sound.ui('move'); turn(at); }, 'tabs');
-  const resume = h('button', { type: 'button', class: 'stamp', onclick: () => api.hide() }), back = h('button', { type: 'button', class: 'plain', onclick: () => api.back() }, 'Back');
-  const element = h('div', { class: 'over', hidden: true, onpointerdown: (e: Event) => { if (e.target === element) api.back(); } },
+  const resume = h('button', { type: 'button', class: 'stamp', onclick: () => api.hide() }), back = h('button', { type: 'button', class: 'plain', onclick: () => { api.hide(true); menu(); } }, 'Back');
+  const element = h('div', { class: 'over', hidden: true, onpointerdown: (e: Event) => { if (e.target === element) api.hide(); } },
     h('section', { class: 'sheet', role: 'dialog', tabindex: -1, 'aria-label': 'Settings' }, h('div', { class: 'leaf lined' }, h('header', {}, h('h2', {}, 'Settings'), before, tabs.element, after), h('div', { class: 'pages' }, pages.map(([, page]) => page)), h('footer', {}, back, resume))));
 
   /** While the light is being chosen the sheet darkens nothing. */
@@ -48,23 +48,21 @@ export function createSheet(game: Game, menu: () => void): Sheet {
     units.set(s.units); time.set(s.time); detail.set(s.detail); minimap.set(s.minimap ? 'yes' : 'no'); names.set(s.names ? 'yes' : 'no'); chat.set(s.chat ? 'yes' : 'no');
   });
   turn(0);
-  let menued = false;
   const api: Sheet = {
     element, open: false,
     show(from) {
       if (api.open) return;
       api.open = true; element.hidden = false; sound.ui('open');
       if (!handheld && game.controls.pad.inUse && !keys.element.hidden) turn(1);
-      menued = from === 'menu'; back.hidden = !menued; resume.textContent = game.scene === 'flying' ? 'Fly on' : 'Done';
+      back.hidden = from !== 'menu'; resume.textContent = game.scene === 'flying' ? 'Fly on' : 'Done';
       void element.offsetWidth; element.classList.add('shown'); element.querySelector<HTMLElement>('.sheet')!.focus({ preventScroll: true });
     },
-    hide() {
+    hide(on = false) {
       if (!api.open) return;
-      api.open = false; sound.ui('close'); keys.rest();
+      api.open = false; if (!on) sound.ui('close'); keys.rest();
       element.classList.remove('shown'); (document.activeElement as HTMLElement | null)?.blur();
       setTimeout(() => { if (!api.open) element.hidden = true; }, 260);
     },
-    back() { api.hide(); if (menued) menu(); },
     key: e => keys.take(e), update() { if (api.open && !handheld && !pad.element.hidden) pad.update(); },
     redraw() { const { pad: held } = game.controls; pad.draw(); before.replaceChildren(...(held.inUse ? [button(held, 'leftBumper')] : [])); after.replaceChildren(...(held.inUse ? [button(held, 'rightBumper')] : [])); },
   };

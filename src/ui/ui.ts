@@ -35,7 +35,7 @@ const ECHO = 250;
 export function createUi(game: Game, root: HTMLElement): Ui {
   const { settings, sound, controls } = game, paper = new Paper(import.meta.env.BASE_URL), muted = new Muted();
   let map: ChartMap | null = null, scene: Scene | '' = '', hinted = 0, quiet = false, covered = false, last: HTMLElement | null = null, paused = -1e9, growth = 1;
-  const chart = (): ChartMap => map ??= (() => { const made = createMap(game, paper, () => undefined); made.element.append(slip); root.insertBefore(made.element, pause.element); return made; })();
+  const chart = (): ChartMap => map ??= (() => { const made = createMap(game, paper); made.element.append(slip); root.insertBefore(made.element, pause.element); return made; })();
   const openMap = (): void => { if (scene === 'flying' || scene === 'hangar') { (document.activeElement as HTMLElement | null)?.blur(); chart().show(scene === 'flying' && settings.value.minimap && !hud.hidden ? hud.element.querySelector('.round') : corner); } };
   const leave = (): void => { if (scene === 'flying') game.home(); };
   const pause = createPause(game, muted, { map: openMap, photo: () => void photo.take(), settings: () => sheet.show('menu'), home: leave, chat: () => { cover(false); chat.show(); }, view: () => controls.do('view') });
@@ -56,9 +56,9 @@ export function createUi(game: Game, root: HTMLElement): Ui {
   }
 
   const clear = (): void => { chat.hide(); photo.hide(); sheet.hide(); pause.hide(); map?.hide(); };
-  /** Under a finger every paper is put away from one place, where the menu was opened. */
-  const exit = h('button', { type: 'button', class: 'exit', hidden: true, 'aria-label': 'Close', onmousedown: (e: Event) => e.preventDefault(), onclick: clear }, icon('close'));
-  if (handheld) root.append(exit);
+  /** Every paper is put away from one place, where the menu was opened, and by one key. */
+  const out = h('span', { class: 'by' }), exit = h('button', { type: 'button', class: 'exit', hidden: true, 'aria-label': 'Close', onmousedown: (e: Event) => e.preventDefault(), onclick: clear }, handheld ? icon('close') : [out, 'Close']);
+  root.append(exit);
 
   const papers = (): boolean => sheet.open || pause.open || photo.open || photo.busy || (map?.open ?? false);
   const is = (action: Action, code: string): boolean => settings.value.keys[action].includes(code);
@@ -70,15 +70,15 @@ export function createUi(game: Game, root: HTMLElement): Ui {
     top: () => photo.open ? photo.element : sheet.open ? sheet.element : pause.open ? pause.element : null,
     map: () => map?.open ? map : null,
     back() {
-      if (chat.typing) chat.hide(); else if (photo.open) photo.hide(); else if (sheet.open) sheet.back(); else if (pause.open) pause.hide(); else return false;
-      return true;
+      if (!papers() && !chat.typing) return false;
+      clear(); return true;
     },
     quick: () => pause.open && pause.quick(),
     clear,
     menu: openPause, openMap: () => { if (!papers()) openMap(); }, photo: () => void photo.take(), hide: hideAll, pilots: on => pilots.show(on), fly: () => hangar.fly(),
   });
   // The arrow goes away and the focus is always seen, for as long as the controller is in the hand.
-  const handed = (): void => { document.documentElement.classList.toggle('padded', pad.inUse); way.replaceChildren(...(pad.inUse ? [button(pad, 'start')] : handheld ? [] : [cap('Escape')])); slip.replaceChildren(...(pad.inUse ? chartSlip(pad) : [])); sheet.redraw(); pause.redraw(); hud.relearn(); };
+  const handed = (): void => { document.documentElement.classList.toggle('padded', pad.inUse); way.replaceChildren(...(pad.inUse ? [button(pad, 'start')] : handheld ? [] : [cap('Escape')])); out.replaceChildren(pad.inUse ? button(pad, pad.no) : cap('Escape')); slip.replaceChildren(...(pad.inUse ? chartSlip(pad) : [])); sheet.redraw(); pause.redraw(); hud.relearn(); };
   pad.onChange = handed; handed();
 
   // Ahead of the plane's own keys, so that one press never does two things.
@@ -100,8 +100,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
     }
     if (escape && !e.repeat) {
       if (chat.typing) chat.hide(); else if (typing) target!.blur(); else if (pilots.shown) pilots.show(false);
-      else if (photo.open) photo.hide(); else if (sheet.open) sheet.back(); else if (pause.open) pause.hide(); else if (map?.open) map.hide();
-      else openPause();
+      else if (papers()) clear(); else openPause();
       return;
     }
     if (typing || e.repeat) return;
@@ -174,7 +173,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       else if (!covered && scene === 'hangar') last = root.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
       const flying = scene === 'flying', full = map?.open ?? false;
       corner.classList.toggle('bare', !(flying || scene === 'hangar') || (flying && hud.hidden) || full || (handheld && (papers() || chat.typing)));
-      if (handheld) exit.hidden = !(papers() || chat.typing);
+      exit.hidden = !(papers() || (handheld && chat.typing));
       const still = !handheld && flying && now > hinted && corner !== document.activeElement;
       if (still !== quiet) { quiet = still; corner.classList.toggle('idle', still); }
       chat.element.classList.toggle('away', full || (flying && hud.hidden && !chat.typing));
