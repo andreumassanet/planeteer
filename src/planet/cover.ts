@@ -69,9 +69,7 @@ function block(name: string, level: Level, index: number): Promise<Uint8Array> {
     if (!size) return new Uint8Array(BLOCK * BLOCK);
     const packed = await range(urlOf(name), from, from + size - 1);
     const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate'));
-    const data = new Uint8Array(await new Response(stream).arrayBuffer());
-    for (let i = 0; i < data.length; i++) data[i] = CODE[data[i]!]!;
-    return data;
+    return new Uint8Array(await new Response(stream).arrayBuffer());
   });
 }
 
@@ -100,7 +98,7 @@ export async function coverTile(z: number, x: number, y: number): Promise<Uint8A
       const columns = [...new Set([...us].filter(u => u >= 0).map(u => u >> 10))], rows = [...new Set([...vs].filter(v => v >= 0).map(v => v >> 10))];
       await Promise.all(rows.flatMap(r => columns.map(async c => {
         const data = await block(name, level, r * level.across + c);
-        for (let j = 0; j < 256; j++) if (vs[j]! >= 0 && vs[j]! >> 10 === r) for (let i = 0; i < 256; i++) if (us[i]! >= 0 && us[i]! >> 10 === c) out[j * 256 + i] = data[(vs[j]! & 1023) * BLOCK + (us[i]! & 1023)]!;
+        for (let j = 0; j < 256; j++) if (vs[j]! >= 0 && vs[j]! >> 10 === r) for (let i = 0; i < 256; i++) if (us[i]! >= 0 && us[i]! >> 10 === c) out[j * 256 + i] = CODE[data[(vs[j]! & 1023) * BLOCK + (us[i]! & 1023)]!]!;
       })));
     }));
   }
