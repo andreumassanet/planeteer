@@ -1,6 +1,6 @@
 /** The chart of the world, unrolled over the whole screen. */
 import type { Game } from '../game.ts';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import { COLOURS, decodeLook } from '../plane/look.ts';
 import { latOf, lonOf, WORLD, xOf, zOf } from '../planet/chart.ts';
 import { calm, clamp, h, icon, svg } from './dom.ts';

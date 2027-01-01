@@ -1,6 +1,6 @@
 /** Takes the picture, prints the poster, and hands it over. */
 import type { Game } from '../game.ts';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import { calm, h, icon } from './dom.ts';
 import { LAYOUTS, print, suggest } from './poster.ts';
 import { choice } from './widgets.ts';

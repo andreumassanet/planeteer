@@ -14,7 +14,7 @@ export function createUpload(renderer: WebGLRenderer, kind: Kind, wide: number, 
   // Without it nothing can be copied out of a sheet of floats, and they are written where they go.
   const direct = kind === 'floats' && !gl.getExtension('EXT_color_buffer_float');
   const [inner, format, type] = kind === 'floats' ? [gl.R32F, gl.RED, gl.FLOAT] : kind === 'bytes' ? [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE] : [gl.RGBA32UI, gl.RGBA_INTEGER, gl.UNSIGNED_INT];
-  const sheets = Array.from({ length: turns }, () => {
+  const sheets = Array.from({ length: direct ? 0 : turns }, () => {
     const sheet = gl.createTexture();
     state.bindTexture(gl.TEXTURE_2D, sheet);
     gl.texStorage2D(gl.TEXTURE_2D, 1, inner, wide, high);
@@ -24,7 +24,7 @@ export function createUpload(renderer: WebGLRenderer, kind: Kind, wide: number, 
   });
   let turn = 0;
   return (data, to, x, y, layer = -1, rows = high) => {
-    const sheet = sheets[turn++ % turns]!, target = layer < 0 ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY;
+    const sheet = direct ? null : sheets[turn++ % turns]!, target = layer < 0 ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY;
     renderer.initTexture(to);
     const home = (renderer.properties.get(to) as { __webglTexture: WebGLTexture }).__webglTexture;
     state.activeTexture(gl.TEXTURE0);

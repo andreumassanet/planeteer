@@ -2,7 +2,7 @@
  * Reads the numbers out of a PNG of 8 bits a channel, the only kind asked for here. A canvas would do it too, but a
  * phone keeps its canvases with the card, and a worker that reads one waits for the picture on the screen.
  */
-export interface Numbers { width: number; /** Bytes a pixel. */ step: number; bytes: Uint8Array }
+export interface Numbers { /** Bytes a pixel. */ step: number; bytes: Uint8Array }
 
 export async function numbersOf(file: ArrayBuffer): Promise<Numbers> {
   const view = new DataView(file), parts: BlobPart[] = [];
@@ -34,7 +34,7 @@ export async function numbersOf(file: ArrayBuffer): Promise<Numbers> {
       bytes[to] = raw[from++]! + guess;
     }
   }
-  return { width, step, bytes };
+  return { step, bytes };
 }
 
 /** The metres in a terrarium tile of 256 pixels. */

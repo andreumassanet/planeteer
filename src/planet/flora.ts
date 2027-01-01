@@ -8,7 +8,7 @@ import { type Chunk, Chunks } from './chunks.ts';
 import { HIGH, MIDDLE, NEAR, paintOf, PLACE, REACH, ROWS, THIN, WIDE } from './flora-paint.ts';
 import type { Layers } from './layers.ts';
 import { FRESH, LEAVING, MOST, Planter, sown, type Verge } from './planting.ts';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import { createUpload } from './upload.ts';
 import { grove, HABITS, KINDS } from './trees.ts';
 
@@ -217,9 +217,9 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
     stands: () => chunks.missing,
     update(x, z, camera, dt, spare) {
       if (made < KINDS.length * 3) { draw(Math.floor(made / 3), (made % 3) as 0 | 1 | 2); made++; }
-      const few = chunks.live.size < 60, eye = camera.position;
-      chunks.update(x, z, camera, spare ? 14 : few ? 9 : 2.5);
-      tend(few ? 3 : 1.2);
+      const eye = camera.position;
+      chunks.update(x, z, camera, spare ? 14 : 2.5);
+      tend(spare ? 3 : 1.2);
       camera.getWorldDirection(ahead);
       for (const d of draws) if (d) d.count = 0;
       uniforms.uSide.value = chunks.size * shared.uScale.value;

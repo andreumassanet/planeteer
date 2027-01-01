@@ -70,7 +70,7 @@ export class Layers {
   }
 
   /** Centres the layers and the drawn frame on a place of the chart; `spare` lifts the budget behind a curtain. */
-  update(x: number, z: number, dt: number, spare = false): void {
+  update(x: number, z: number, dt: number, spare: boolean): void {
     this.focusX = wrap(x); this.focusZ = z;
     const ox = Math.round(this.focusX / ORIGIN_STEP) * ORIGIN_STEP, oz = Math.round(z / ORIGIN_STEP) * ORIGIN_STEP;
     const hx = Math.floor((this.focusX - ox) / 64) * 64, hz = Math.floor((z - oz) / 64) * 64;

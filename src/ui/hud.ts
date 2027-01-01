@@ -1,6 +1,6 @@
 /** What is on the screen while flying: the dials, the round chart, and the names of places as they come. */
 import type { Game } from '../game.ts';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import type { Action } from '../plane/controls.ts';
 import { latOf, lonOf } from '../planet/chart.ts';
 import { clamp, h, svg } from './dom.ts';
@@ -12,7 +12,7 @@ import { distance, grouped, heightOf, heightUnit, KM_A_UNIT, placeAt, speedOf, s
 
 const FLOWN = 'planeteer-flown', HELD = 5200, APART = 9000, AGAIN = 240000;
 /** Seconds in the air, over the first flights, between which each thing is told; in between the screen is left alone. */
-const COURSE = [[0, 12, 'air'], [24, 32, 'more'], [46, 53, 'land'], [68, 75, 'company']] as const, TAUGHT = 75;
+const COURSE = [[0, 12, 'air'], [24, 32, 'more'], [46, 53, 'land'], [68, 75, 'company']] as const, TAUGHT = COURSE[3][1];
 
 /** A paper dial: a scale of `steps`, a hand, a figure under it. */
 function dial(name: string, steps: number, extra = ''): { element: HTMLElement; hand(turn: number): void; figure(text: string, unit: string): void; arc(share: number): void } {

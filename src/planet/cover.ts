@@ -114,8 +114,8 @@ export async function sheetTile(z: number, x: number, y: number): Promise<Uint8A
     const name = `${far ? 'far/' : ''}${sx}-${sy}`;
     if (!far && !sheets.has(name)) continue;
     jobs.push(remember(world, name, KEPT_SHEETS, async () => {
-      const { bytes, step } = await numbersOf(await (await fetch(`${base}data/cover/${name}.png`)).arrayBuffer()), data = new Uint8Array(262144);
-      for (let i = 0; i < data.length; i++) data[i] = Math.round(bytes[i * step]! / 25);
+      const { bytes, step: wide } = await numbersOf(await (await fetch(`${base}data/cover/${name}.png`)).arrayBuffer()), data = new Uint8Array(262144);
+      for (let i = 0; i < data.length; i++) data[i] = Math.round(bytes[i * wide]! / 25);
       return data;
     }).then(data => {
       if (!data) return;

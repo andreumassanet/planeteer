@@ -1,5 +1,5 @@
 /** The hour of the day, and how finely the machine can paint. */
-import { handheld } from './plane/touch.ts';
+import { handheld } from './device.ts';
 import type { Settings } from './settings.ts';
 
 const HELD = { dawn: 7, midday: 13.2, evening: 18.9, night: 23.5 } as const;

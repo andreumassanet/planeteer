@@ -59,8 +59,8 @@ const cast = createCast(renderer), finish = createFinish(renderer), clock = new 
 const controls = new Controls(canvas), chase = new Chase(), { camera } = chase;
 const flight: Flight = new Flight({ height: (x, z) => planet.layers.height(x, z), isWater: (x, z) => planet.layers.isWater(x, z), swell: (x, z) => planet.swell(x, z), top: (x, z) => Math.max(planet.top(x, z), hangar.group.visible ? hangar.top((x - flight.x) * scaleAt(z), (z - flight.z) * scaleAt(z)) : 0) });
 
-/** Units round the plane where everything has to stand before the curtain opens, and the seconds it waits when nothing more comes, or at all. */
-const STANDING = 2600, PATIENCE = 12, LONGEST = 30;
+/** Units round the plane where everything has to stand before the curtain opens, and map units: towards the poles the ground that is fine enough covers less. Then the seconds it waits when nothing more comes, or at all. */
+const STANDING = 2600, STANDING_MU = 8000, PATIENCE = 12, LONGEST = 30;
 let stage: Stage = 'loading', settling = false, leaving = 0, fresh = true, held = false, curtained = true, eager = false, lost = false, primed = false;
 const stats = { fps: 0, calls: 0, triangles: 0, worst: 0, settled: 0 };
 const centre = new Vector3(), tip = new Vector3(), lean = new Quaternion();
@@ -105,8 +105,9 @@ const settle = async (note?: string): Promise<void> => {
     // Nothing loads into a hidden page.
     if (document.hidden) began = moved = now;
     // One tile is a small share of them all, but not the one it stands on.
-    const ground = Math.min(planet.layers.settled() / 0.97, 1), firm = ground === 1 && planet.layers.grade(flight.x, flight.z) === 0;
-    const share = ground * 0.6 + (firm ? Math.min(planet.stands() / STANDING, 1) * 0.4 : 0);
+    // Until a frame has gone by, the planet still answers for the last place.
+    const ground = fresh ? 0 : Math.min(planet.layers.settled() / 0.97, 1), firm = ground === 1 && planet.layers.grade(flight.x, flight.z) === 0;
+    const share = ground * 0.6 + (firm ? Math.min(planet.stands() / Math.min(STANDING, STANDING_MU * scaleAt(flight.z)), 1) * 0.4 : 0);
     if (share > best + 0.001) { best = share; moved = now; curtain.progress(best, note); }
     if (share >= 1 || now - moved > PATIENCE * 1000 || now - began > LONGEST * 1000) break;
   }
@@ -200,7 +201,7 @@ function draw(dt: number): void {
   const { x, z } = flight, inHangar = stage === 'hangar' || stage === 'leaving' || stage === 'loading';
   flight.waterline = -plane.waterline;
   if (fresh) wake.clear();
-  planet.prepare(x, z, clock.hour, dt, fresh); fresh = false;
+  planet.prepare(x, z, clock.hour, dt, fresh, settling); fresh = false;
   plane.group.position.set(0, flight.y, 0); plane.group.quaternion.copy(flight.turn);
   if (flight.afloat) rock(x, z);
   plane.group.updateMatrixWorld();
@@ -280,8 +281,7 @@ const tools = {
   release(): void { held = false; },
   async ready(): Promise<number> {
     const t = performance.now();
-    await new Promise(r => setTimeout(r, 200));
-    while (planet.layers.settled() < 0.999 && performance.now() - t < 20000) await new Promise(r => setTimeout(r, 100));
+    await settle();
     // Never under the hills.
     const least = planet.layers.height(flight.x, flight.z) + 25;
     if (held && flight.y < least) { flight.y = least; chase.snap(flight); fresh = true; }

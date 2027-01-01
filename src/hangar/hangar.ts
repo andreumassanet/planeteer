@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, MathUtils, Matrix4, Mesh, PerspectiveCamera, Quaternion, Vector3 } from 'three';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import { mouldsOf } from '../planet/mould.ts';
 import { airframe } from '../plane/body.ts';
 import { Chase } from '../plane/chase.ts';

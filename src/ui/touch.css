@@ -1,5 +1,5 @@
 /* In the hand: a low, wide sheet of glass, pressed with two thumbs. `.held` is on the page only there. */
-.held { --left: 14px; --right: 14px; --foot: max(12px, env(safe-area-inset-bottom)); background: var(--ink-deep); overscroll-behavior: none; -webkit-tap-highlight-color: #0000; -webkit-touch-callout: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.held { --left: 14px; --right: 14px; --foot: max(12px, env(safe-area-inset-bottom)); background: var(--ink-deep); overscroll-behavior: none; -webkit-tap-highlight-color: #0000; -webkit-touch-callout: none; touch-action: manipulation; }
 /* A finger that rests is flying, not choosing words; only what is written in can be selected. */
 .held :not(input) { -webkit-user-select: none; user-select: none; }
 .held #ui input { -webkit-user-select: text; user-select: text; }
@@ -35,7 +35,9 @@
 .held .title strong { font-size: clamp(26px, 4.600vw, 56px); }
 .held .title strong.long { font-size: clamp(21px, 3.400vw, 42px); }
 .held .title span { font-size: 13px; margin-top: 7px; }
-.held .hint { zoom: 1; left: calc(var(--left) + var(--disc) + 16px); right: calc(var(--right) + 78px + 250px * var(--grow, 1)); margin: auto; width: fit-content; max-width: none; bottom: var(--foot); translate: none; padding: 6px 12px 7px; }
+/* Between the stick and the dials, whatever its length. */
+.held .hint { zoom: 1; transform: translateY(24px); left: calc(var(--left) + var(--disc) + 16px); right: calc(var(--right) + 78px + 250px * var(--grow, 1)); margin: auto; width: fit-content; max-width: none; bottom: var(--foot); translate: none; padding: 6px 12px 7px; }
+.held .hint.shown { transform: none; }
 .held .keyline { gap: 1px 14px; font-size: 13px; }
 .held .keyline span { white-space: normal; text-align: center; display: block; }
 .held .keyline b:first-child:not(.cap b) { margin-right: 6px; }
@@ -135,7 +137,3 @@
 .held .desk .mini { width: 32px; height: 44px; background-size: auto; }
 .held #ui .desk .stamp { min-height: 46px; }
 .held .desk .word { line-height: 1.2; font-size: 13px; } .held .desk .word:empty { display: none; }
-
-/* Between the stick and the dials, whatever its length. */
-.held .hint { transform: translateY(24px); }
-.held .hint.shown { transform: none; }

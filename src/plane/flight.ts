@@ -134,7 +134,7 @@ export class Flight {
   /** How it rolls by itself: into the turn, back to level, or steady on its back for as long as it is flown there. */
   private righting(): number {
     const { bank, stick } = this, held = (1 - 0.85 * Math.abs(stick.pitch)) * Math.cos(this.pitch);
-    if (Math.abs(bank) < OVER) return this.banks ? (stick.yaw * BANK - bank) * OVERGO : (stick.yaw * LEAN - bank) * 1.3 * held;
+    if (Math.abs(bank) < OVER) return this.banks ? (stick.yaw * BANK - bank) * OVERGO * Math.cos(this.pitch) : (stick.yaw * LEAN - bank) * 1.3 * held;
     const low = this.y - Math.max(this.ground.height(this.x, this.z), 0) < LOW;
     // It goes on the way it was going, and so ends the roll it began.
     return this.idle > PATIENCE || low ? this.way * 1.6 : (Math.sign(bank) * Math.PI - bank) * 1.3 * held;

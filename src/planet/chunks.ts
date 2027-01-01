@@ -69,7 +69,11 @@ export class Chunks<T> {
         const mx = (m.i + 0.5) * side, mz = (m.j + 0.5) * side, grade = layers.grade(mx, mz);
         // A square waits for ground worth standing on; the nearest ones for the finest.
         const spent = made > 0 && performance.now() - began > budget;
-        if (spent || grade > (m.far < TILE * scale * 0.9 ? 1 : 2)) { this.missing = Math.min(this.missing, m.far); if (spent) break; continue; }
+        const early = grade > (m.far < TILE * scale * 0.9 ? 1 : 2);
+        // The nearest come first, so the first one left out is the nearest that is missing.
+        if ((spent || early) && this.missing === Infinity) this.missing = m.far;
+        if (spent) break;
+        if (early) continue;
         const chunk: Chunk<T> = { x: m.i * side, z: m.j * side, size: side, scale: scaleAt(mz), held: null, at: new Vector3(), far: m.far, seen: true, low: 0, high: 60, grade };
         chunk.held = growth.make(chunk);
         this.live.set(m.key, chunk); made++;

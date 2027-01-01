@@ -48,7 +48,7 @@ export interface Towns {
 export function createTowns(layers: Layers, atlas: Atlas, taken: (x: number, z: number) => boolean): Towns {
   const group = new Group(), materials = coats(), darks = shades(), lampPaint = lampMaterial(), { known, district, verge } = createQuarters(layers, atlas), ground = new Float32Array(6), put = new Put();
   const waiting = new Set<Block>();
-  let size = 0, job: { block: Block; work: Generator<void, void> } | null = null, lastX = 0, lastZ = 0, rush = true;
+  let size = 0, job: { block: Block; work: Generator<void, void> } | null = null, behind = true;
 
   /** Lays out one square, a little at a time. Everything in it is reckoned in map units from its corner, so it is the same whoever comes. */
   function* lay(block: Block): Generator<void, void> {
@@ -380,15 +380,12 @@ export function createTowns(layers: Layers, atlas: Atlas, taken: (x: number, z: 
       camera.layers.enable(1);
       lampPaint.uniforms.uTall!.value = Math.min(innerHeight * devicePixelRatio, 1100);
       const now = scaleAt(z), began = performance.now();
-      // Set down somewhere else, all the time there is goes into building until the place stands.
-      if (Math.hypot(across(x, lastX), z - lastZ) * now > 1500) rush = true;
-      lastX = x; lastZ = z;
       whole.update(x, z, camera, spare ? 8 : 2); size = whole.size;
       close.update(x, z, camera, 2);
-      const late = layers.settled() < 0.98;
-      // Behind the curtain it builds with all it has; once it is up only for what is close by.
-      while (performance.now() - began < (spare ? 30 : !rush ? 1.1 : late || (job ?? { block: next() }).block?.chunk.far! < 1400 ? 12 : 3)) {
-        if (!job) { const block = next(); if (!block) { if (!late) rush = false; break; } waiting.delete(block); job = { block, work: lay(block) }; }
+      // Behind the curtain it builds with all it has; what is left when that opens is caught up with, a little faster than usual.
+      behind ||= spare;
+      while (performance.now() - began < (spare ? 30 : behind ? 3 : 1.1)) {
+        if (!job) { const block = next(); if (!block) { behind = false; break; } waiting.delete(block); job = { block, work: lay(block) }; }
         if (job.work.next().done) job = null;
       }
       const night = shared.uNight.value > 0.25;

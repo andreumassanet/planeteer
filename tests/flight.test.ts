@@ -1,4 +1,5 @@
 /** Flies the plane without a world to look at and checks that it forgives. `node tests/flight.test.ts` */
+import { Vector3 } from 'three';
 import { across, EDGE_LATITUDE, scaleAt, WORLD, zOf } from '../src/planet/chart.ts';
 import type { Stick } from '../src/plane/controls.ts';
 import { Flight } from '../src/plane/flight.ts';
@@ -35,6 +36,11 @@ check('hands off, it flies level', level(f) && Math.abs(f.y - 100) < 3, f);
   run(f, { ...thumb, yaw: 1, pitch: 0.7 }, 1.5); check('pulled as well, it stays banked', f.bank > 0.7, f);
   run(f, thumb, 2.5); check('let go, its wings are level again soon', Math.abs(f.bank) < 0.06, f);
   const course = f.yaw; run(f, thumb, 4); check('and holds its course', Math.abs(f.yaw - course) < 0.03, f);
+  for (const pitch of [1, -1]) {
+    let most = 0; const was = f.turn.clone(), nose = f.forward(new Vector3()), now = new Vector3(); f.place(1000, 900, Z, 0); was.copy(f.turn);
+    run(f, { ...thumb, pitch }, 9, g => { g.forward(now); const turned = was.angleTo(g.turn), swung = now.angleTo(nose); most = Math.max(most, Math.sqrt(Math.max(turned ** 2 - swung ** 2, 0)) * 60); was.copy(g.turn); nose.copy(now); });
+    check(`held ${pitch > 0 ? 'back' : 'forward'} through the vertical it does not whip round`, most < 2.6, f, `${most}`);
+  }
 }
 for (const roll of [1, -1]) {
   let turned = 0, was = 0, off = 0; f.place(1000, 300, Z, 0.4);

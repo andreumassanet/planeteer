@@ -2,7 +2,7 @@
 import type { Game } from '../game.ts';
 import type { Button } from '../plane/pad.ts';
 import { latOf, lonOf } from '../planet/chart.ts';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import type { Muted } from './chat.ts';
 import { h, icon, type Icon } from './dom.ts';
 import { createRoster } from './pilots.ts';

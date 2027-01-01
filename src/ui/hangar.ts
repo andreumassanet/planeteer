@@ -1,7 +1,7 @@
 /** The order form in the hangar: every line of it repaints the plane that stands beside. */
 import type { Game } from '../game.ts';
 import { cleanMark, COLOURS, decodeLook, encodeLook, FRAMES, LIVERIES, type PlaneLook, PROPS, randomLook } from '../plane/look.ts';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import { h, icon } from './dom.ts';
 import { aircraft, livery, propeller } from './plate.ts';
 import { choice } from './widgets.ts';

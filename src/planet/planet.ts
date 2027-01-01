@@ -34,10 +34,10 @@ export interface Planet {
   towns: Towns;
   /** The rain: how much falls on the eye, and the thunder as it arrives. */
   showers: Showers;
-  /** Before the camera is placed: the ground and the light. `fresh` jumps to the place's colours. */
-  prepare(x: number, z: number, clock: number, dt: number, fresh: boolean): void;
+  /** Before the camera is placed: the ground and the light. `fresh` jumps to the place's colours; `spare` builds with all the time there is, behind a curtain. */
+  prepare(x: number, z: number, clock: number, dt: number, fresh: boolean, spare: boolean): void;
   /** Once it is: what is in its sight. */
-  show(x: number, z: number, camera: PerspectiveCamera, dt: number, spare?: boolean): void;
+  show(x: number, z: number, camera: PerspectiveCamera, dt: number, spare: boolean): void;
   /** Units round the eye within which all that stands on the ground is there. */
   stands(): number;
   /** Units that stand on the ground there. */
@@ -48,7 +48,7 @@ export interface Planet {
   under(x: number, z: number, at: { x: number; z: number }): number;
 }
 
-export function createPlanet(renderer: WebGLRenderer, atlas: Atlas, base: string, moulds: Mould[] = []): Planet {
+export function createPlanet(renderer: WebGLRenderer, atlas: Atlas, base: string, moulds: Mould[]): Planet {
   const layers = new Layers(renderer, base, [...[...LANDMARKS.values()].flatMap(mouldsOf), ...moulds]), weather = new Weather(), stand = new Stand(layers);
   const sky = createSky(renderer), land = createLand(), sea = createSea(), clouds = createClouds((x, z) => layers.height(x, z), createShade(renderer)), fog = createFog(sky.sheet, (x, z) => layers.height(x, z)), group = new Group(), taken = (x: number, z: number): boolean => stand.taken(x, z), towns = createTowns(layers, atlas, taken), flora = createFlora(renderer, layers, atlas, MOODS, taken, towns.verge), grass = createGrass(renderer, layers), motes = createMotes(), falls = createFalls(layers, (x, z, units) => stand.reserve(x, z, units)), shares = new Float32Array(MOODS.length), life = createLife(layers, atlas, (x, z) => !taken(x, z) && !towns.built(x, z));
   group.add(sky.mesh, land.mesh, stand.group, flora.group, grass.group, sea.mesh, clouds.group, fog.mesh);
@@ -57,8 +57,9 @@ export function createPlanet(renderer: WebGLRenderer, atlas: Atlas, base: string
   let jumped = true, hour = 12;
   return {
     group, layers, stand, flora, grass, towns, showers: clouds.showers, hidden: [flora.plain, grass.group, motes.mesh, falls.group, sky.mesh, land.mesh, sea.mesh, clouds.group, fog.mesh, ...life.hidden],
-    prepare(x, z, clock, dt, fresh) {
-      layers.update(x, z, dt, fresh || layers.settled() < 0.9);
+    prepare(x, z, clock, dt, fresh, spare) {
+      // A plane at full boost may outrun its ground, which then has to hurry too.
+      layers.update(x, z, dt, spare || layers.settled() < 0.9);
       atlas.moods(x, z, shares);
       weather.drift(shares, fresh ? Infinity : dt);
       hour = clock;
@@ -70,12 +71,12 @@ export function createPlanet(renderer: WebGLRenderer, atlas: Atlas, base: string
       jumped ||= fresh;
     },
     stands: () => Math.min(towns.stands(), flora.stands(), stand.missing),
-    show(x, z, camera: PerspectiveCamera, dt, spare = false) {
+    show(x, z, camera: PerspectiveCamera, dt, spare) {
       land.update(camera, x, z);
       sea.update(-layers.coast(x, z));
       sky.update(x, z, dt);
+      stand.update(x, z, jumped ? Infinity : dt);
       clouds.update(x, z, camera, dt, jumped); fog.update(x, z, camera.position.y, dt, jumped); jumped = false;
-      stand.update(x, z, dt);
       flora.update(x, z, camera, dt, spare);
       grass.update(x, z, camera, stand.rounds(x, z), dt);
       falls.update(x, z, dt);

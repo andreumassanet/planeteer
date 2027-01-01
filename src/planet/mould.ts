@@ -3,7 +3,7 @@ import { FINEST_ZOOM, metresOf, scaleAt, TILE, xOf, zOf } from './chart.ts';
 import { BARE, GRASS, SCRUB, WATER } from './cover.ts';
 
 /** Flat for some units either side of a line of [x, height, z], then easing into the land over the skirt. */
-export interface Bed { line: readonly (readonly [x: number, y: number, z: number])[]; flat: number; skirt: number; /** What the water under it turns into. */ dry?: 'bare' | 'grass' | 'scrub'; /** Only ever lowers the ground, and in every layer: a coarse one stands in until the finest is there, and its texels are wider than the bed. */ dug?: boolean }
+export interface Bed { line: readonly (readonly [x: number, y: number, z: number])[]; flat: number; skirt: number; /** What the water under it turns into. */ dry?: 'bare' | 'grass' | 'scrub'; /** Only ever lowers the ground, and wider in the coarser layers: one of them stands in until the finest is there, and its texels are wider than the bed. */ dug?: boolean }
 /** The same on the chart: map units across, and drawn units up from the sea. */
 export interface Mould { line: [number, number, number][]; flat: number; skirt: number; dry: number; dug: boolean; box: [number, number, number, number] }
 

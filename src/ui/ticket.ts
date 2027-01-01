@@ -2,10 +2,13 @@
 import type { Game } from '../game.ts';
 import type { Landmark } from '../landmarks/landmark.ts';
 import { kilometres, latOf, lonOf } from '../planet/chart.ts';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import { clamp, h, icon } from './dom.ts';
 import { stamp } from './stamps.ts';
 import { degrees, distance } from './words.ts';
+
+/** What the ticket keeps clear of at the edges of the map, px: in the hand there is the way out on the right, and less height. */
+const [SIDE, TOP, FOOT] = handheld ? [96, 64, 38] : [44, 92, 50];
 
 export interface Goal { title: string; under: string; lat: number; lon: number; landmark?: Landmark; altitude?: number; pilot?: number }
 
@@ -30,7 +33,7 @@ export function createTicket(game: Game, shut: () => void, fly: (goal: Goal) => 
       go.focus({ preventScroll: true });
     },
     stand(x, y, width, height, off) {
-      const w = element.offsetWidth, t = element.offsetHeight, side = handheld ? 96 : 44, left = x + off + 4 + w < width - side, px = clamp(left ? x + off : x - w - off, 44, width - w - side), py = clamp(y - t / 2, handheld ? 64 : 92, height - t - (handheld ? 38 : 50));
+      const w = element.offsetWidth, t = element.offsetHeight, left = x + off + 4 + w < width - SIDE, px = clamp(left ? x + off : x - w - off, 44, width - w - SIDE), py = clamp(y - t / 2, TOP, height - t - FOOT);
       element.classList.toggle('west', !left);
       element.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
     },

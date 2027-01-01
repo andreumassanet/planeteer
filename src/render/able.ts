@@ -1,5 +1,5 @@
 /** What the graphics card of a phone may lack. */
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 
 /** Whether it blends between the points of a map of floats by itself. */
 export const BLENDS = !handheld || ((): boolean => {

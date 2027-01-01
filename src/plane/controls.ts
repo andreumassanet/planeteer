@@ -1,5 +1,6 @@
 import { Pad } from './pad.ts';
-import { handheld, Touch } from './touch.ts';
+import { handheld } from '../device.ts';
+import { Touch } from './touch.ts';
 
 /** The keys that fly the plane, as anybody may have moved them. */
 export const ACTIONS = {
@@ -112,6 +113,6 @@ export class Controls {
     const { pad, touch } = this, on = Number(this.enabled);
     /** The keys, the controller and the fingers fly together, and never more than a full stick. */
     const axis = (plus: Action, minus: Action, stick: number): number => Math.min(Math.max(Number(this.held(plus)) - Number(this.held(minus)) + stick * on, -1), 1);
-    return { pitch: axis('noseUp', 'noseDown', pad.left.y + touch.stick.y) * (this.invert ? -1 : 1), roll: axis('rollRight', 'rollLeft', Number(pad.held('rightBumper')) - Number(pad.held('leftBumper'))), yaw: axis('right', 'left', pad.left.x + touch.stick.x), throttle: axis('faster', 'slower', pad.pulled('rightTrigger') - pad.pulled('leftTrigger') + touch.throttle), boost: this.held('boost') || (this.enabled && (pad.held('south') || touch.boost)), banks: handheld };
+    return { pitch: axis('noseUp', 'noseDown', pad.left.y + touch.stick.y) * (this.invert ? -1 : 1), roll: axis('rollRight', 'rollLeft', Number(pad.held('rightBumper')) - Number(pad.held('leftBumper'))), yaw: axis('right', 'left', pad.left.x + touch.stick.x), throttle: axis('faster', 'slower', pad.pulled('rightTrigger') - pad.pulled('leftTrigger') + touch.pull()), boost: this.held('boost') || (this.enabled && (pad.held('south') || touch.boost)), banks: handheld && !pad.inUse };
   }
 }

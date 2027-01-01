@@ -1,10 +1,7 @@
 /** Fingers on the glass: the thumb that holds the stick, the lever, and whatever turns the eye. */
 
-/** A phone or a tablet: nothing hovers over it, and it is pressed with a finger. */
-export const handheld = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
-
 /** How far the thumb goes for a full stick, px; what it may tremble, and how much finer it is near the middle. */
-export const REACH = 42;
+const REACH = 42;
 const REST = 0.12, FINE = 1.35;
 /** The side of the screen that is the stick's, and how close to where it should be the lever lets go. */
 const SIDE = 0.42, NEAR = 0.012;
@@ -37,6 +34,8 @@ export class Touch {
     canvas.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') return;
       canvas.setPointerCapture(e.pointerId);
+      // A press that is kept from the page no longer takes the keyboard away by itself.
+      (document.activeElement as HTMLElement | null)?.blur();
       const at = { x: e.clientX, y: e.clientY };
       if (this.steering && this.thumb < 0 && at.x < innerWidth * SIDE) { this.thumb = e.pointerId; this.base = at; this.lean(0, 0); } else this.eyes.set(e.pointerId, at);
     });
@@ -51,8 +50,8 @@ export class Touch {
 
   /** A finger is turning the eye. */
   get looking(): boolean { return this.eyes.size > 0; }
-  /** What the throttle is asked, as the keys would: at the very bottom it goes on pulling, which backs off a shore. */
-  get throttle(): number {
+  /** What the throttle is asked this frame, as the keys would, until it stands at its goal: at the very bottom it goes on pulling, which backs off a shore. */
+  pull(): number {
     if (this.goal === null) return 0;
     if (this.gripped && this.goal <= 0) return -1;
     const rest = this.goal - this.stands;

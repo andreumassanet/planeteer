@@ -1,6 +1,6 @@
 /** The settings, on a sheet of paper laid over the game. */
 import type { Game } from '../game.ts';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import type { Settings } from '../settings.ts';
 import { COLOURS, decodeLook } from '../plane/look.ts';
 import { button } from './buttons.ts';

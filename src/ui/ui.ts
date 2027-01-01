@@ -2,7 +2,7 @@
 import './ui.css';
 import type { Game, Scene } from '../game.ts';
 import type { Action } from '../plane/controls.ts';
-import { handheld } from '../plane/touch.ts';
+import { handheld } from '../device.ts';
 import { button } from './buttons.ts';
 import { createChat, Muted } from './chat.ts';
 import { clamp, h, icon } from './dom.ts';
@@ -167,7 +167,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
         const flying = scene === 'flying';
         for (const part of [corner, chat.element]) part.classList.toggle('flying', flying);
         if (flying) hinted = now + FIRST;
-        if (scene === 'travelling') { sheet.hide(); pause.hide(); photo.hide(); map?.hide(); chat.hide(); pilots.show(false); }
+        if (scene === 'travelling') { clear(); pilots.show(false); }
       }
       if (!root.querySelector('.curtain:not([hidden])')) padHand(dt);
       if (papers() !== covered) cover(!covered);
@@ -178,7 +178,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       const still = !handheld && flying && now > hinted && corner !== document.activeElement;
       if (still !== quiet) { quiet = still; corner.classList.toggle('idle', still); }
       chat.element.classList.toggle('away', full || (flying && hud.hidden && !chat.typing));
-      tag.update(dt, scene === 'hangar', growth, handheld ? hangar.element.getBoundingClientRect().right + 16 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);
+      tag.update(dt, scene === 'hangar', growth, scene !== 'hangar' ? 0 : handheld ? hangar.element.getBoundingClientRect().right + 16 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);
       thumbs?.update(flying && !papers() && !chat.typing && !hud.hidden);
       pilots.update(now); pause.update(now); sheet.update();
       if (!full) hud.update(dt, flying && !photo.open); else hud.element.classList.add('away');
