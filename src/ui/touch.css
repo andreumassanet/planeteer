@@ -44,7 +44,7 @@
 .held .keyline span:has(.button) { display: flex; }
 .held #ui .corner { zoom: 1; right: var(--right); top: 12px; height: 42px; padding: 0 15px 1px; gap: 0; font-size: 15px; }
 /* The way out of anything, in one place: inside the frame of the map. */
-.held #ui .exit { zoom: 1; right: var(--exit); top: 38px; }
+.held #ui .exit { z-index: 7; zoom: 1; right: var(--exit); top: 38px; width: 42px; padding: 0; justify-content: center; }
 #ui .exit:active { background: var(--ink); color: var(--paper-lit); }
 .held .sheet footer, .held #ui .pause .stamp, .held #ui .desk .quiet { display: none; }
 .held .over { padding: 0 calc(var(--exit) + 54px) 0 var(--left); }
