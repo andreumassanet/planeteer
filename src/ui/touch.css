@@ -1,5 +1,5 @@
 /* In the hand: a low, wide sheet of glass, pressed with two thumbs. `.held` is on the page only there. */
-.held { --left: 14px; --right: 14px; --foot: max(12px, env(safe-area-inset-bottom)); background: var(--ink-deep); overscroll-behavior: none; -webkit-tap-highlight-color: #0000; -webkit-touch-callout: none; touch-action: manipulation; }
+.held { --left: 14px; --right: 14px; --foot: max(12px, env(safe-area-inset-bottom)); --exit: max(38px, var(--right)); background: var(--ink-deep); overscroll-behavior: none; -webkit-tap-highlight-color: #0000; -webkit-touch-callout: none; touch-action: manipulation; }
 /* A finger that rests is flying, not choosing words; only what is written in can be selected. */
 .held :not(input) { -webkit-user-select: none; user-select: none; }
 .held #ui input { -webkit-user-select: text; user-select: text; }
@@ -43,17 +43,17 @@
 .held .keyline b:first-child:not(.cap b) { margin-right: 6px; }
 .held .keyline span:has(.button) { display: flex; }
 .held #ui .corner { zoom: 1; right: var(--right); top: 12px; height: 42px; padding: 0 15px 1px; gap: 0; font-size: 15px; }
-/* The way out of anything, in one place: where the way in was. */
-.held #ui .exit { zoom: 1; right: var(--right); top: 12px; }
+/* The way out of anything, in one place: inside the frame of the map. */
+.held #ui .exit { zoom: 1; right: var(--exit); top: 38px; }
 #ui .exit:active { background: var(--ink); color: var(--paper-lit); }
 .held .sheet footer, .held #ui .pause .stamp, .held #ui .desk .quiet { display: none; }
-.held .over { padding: 0 calc(var(--right) + 56px) 0 var(--left); }
+.held .over { padding: 0 calc(var(--exit) + 54px) 0 var(--left); }
 .held #ui .corner .by:not(:empty) { margin-right: 9px; }
 .held .chat { zoom: 1; right: calc(var(--right) + 82px); bottom: auto; top: 12px; width: min(300px, 36vw); }
 .held .log { max-height: 128px; font-size: 14px; }
 .held .pilot { font-size: 13px; }
 /* The keyboard takes the lower half: what is written stays at the top. */
-.held .chat.typing { left: var(--left); right: calc(var(--right) + 54px); width: auto; display: flex; flex-direction: column-reverse; gap: 7px; }
+.held .chat.typing { left: var(--left); right: calc(var(--exit) + 54px); width: auto; display: flex; flex-direction: column-reverse; gap: 7px; }
 .held .typing .saying { position: static; width: 100%; }
 .held .typing .log { max-height: 34dvh; }
 .held .hud:has(~ .chat.typing) { opacity: 0; }
@@ -86,7 +86,7 @@
 .held .nametag label { zoom: .74; }
 
 /* Sheets use the whole height; what does not fit is pulled up. */
-.held .sheet { zoom: 1; width: min(720px, 100vw - var(--left) - var(--right) - 60px); }
+.held .sheet { zoom: 1; width: min(720px, 100vw - var(--left) - var(--exit) - 54px); }
 .held .sheet .leaf { --cut: 14px; height: calc(100dvh - 20px); max-height: 560px; padding: 13px 24px 12px; grid-template-rows: auto 1fr; }
 .held .sheet h2 { font-size: 26px; padding-bottom: 6px; }
 .held .tabs span { padding: 9px 18px 10px; font-size: 16px; }
@@ -97,7 +97,7 @@
 .held .slider { grid-template-columns: 1fr minmax(150px, 46%) 38px; }
 .held .slider input { height: 44px; background-position: 0 50%, 0 50%, 0 82%; }
 
-.held .pause .sheet { width: min(720px, 100vw - var(--left) - var(--right) - 60px); grid-template-columns: 1.15fr 1fr; gap: 12px; }
+.held .pause .sheet { grid-template-columns: 1.15fr 1fr; gap: 12px; }
 .held .pause .leaf { height: auto; max-height: calc(100dvh - 20px); }
 .held .pause .ways { min-height: 0; padding: 18px 20px 14px; }
 .held .ways header { padding-bottom: 8px; margin-bottom: 11px; }
@@ -112,10 +112,10 @@
 .held .pause .roster ol { touch-action: pan-y; overscroll-behavior: contain; }
 .held .pause .roster .quiet { padding: 8px 0 8px 14px; }
 
-.held .map .find { zoom: 1; left: var(--left); top: 12px; width: min(320px, 44vw); }
+.held .map .find { zoom: 1; left: max(38px, var(--left)); top: 38px; width: min(320px, 44vw); }
 .held .find label { height: 44px; }
 .held #ui .find input { font-size: 17px; }
-.held .found { max-height: calc(100dvh - 76px); overflow: hidden auto; touch-action: pan-y; }
+.held .found { max-height: calc(100dvh - 102px); overflow: hidden auto; touch-action: pan-y; }
 .held .found li { padding-block: 11px 12px; }
 /* Inside the ruled margin, whose foot names the sources. */
 .held .tools { zoom: 1; right: max(38px, var(--right)); bottom: max(38px, var(--foot)); }
@@ -128,7 +128,7 @@
 .held .ticket .picture canvas { width: 84px; }
 .held #ui .ticket .stamp { min-height: 46px; }
 
-.held .studio .over { padding: 10px calc(var(--right) + 56px) 10px var(--left); gap: 16px; }
+.held .studio .over { padding: 10px calc(var(--exit) + 54px) 10px var(--left); gap: 16px; }
 .held .print, .held .print.upright canvas { height: calc(100dvh - 20px); }
 .held .print canvas { max-height: calc(100dvh - 20px); }
 .held .desk { zoom: 1; width: 232px; }

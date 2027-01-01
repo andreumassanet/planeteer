@@ -25,7 +25,7 @@ export function createPause(game: Game, muted: Muted, ways: Ways): Pause {
   const all = { map: way('map', 'map', 'Map'), photo: way('photo', 'photo', 'Photo'), view: way('view', 'eye', 'Cockpit'), chat: way('chat', 'chat', 'Chat'), settings: way('settings', 'settings', 'Settings'), home: way('home', 'home', handheld ? 'Hangar' : 'Back to the hangar') };
   const list = h('nav', { 'aria-label': 'Menu' }, on, Object.values(all));
   const talk = h('span', {}, by('chat'), 'talks to everybody'), roster = createRoster(game, muted, h('p', { class: 'tell' }, h('span', {}, by('pilots'), 'held, shows this'), talk));
-  const element = h('div', { class: 'over pause', hidden: true, onpointerdown: (e: Event) => { if (!(e.target as Element).closest('.leaf')) api.hide(); } },
+  const element = h('div', { class: 'over pause', hidden: true, onpointerdown: (e: Event) => { if (!(e.target as Element).closest('.leaf, .exit')) api.hide(); } },
     h('div', { class: 'sheet', role: 'dialog', tabindex: -1, 'aria-label': 'Menu' }, h('div', {}, h('section', { class: 'leaf lined ways' }, h('header', {}, title, under), list)), h('div', {}, roster.element)));
 
   const redraw = (): void => {

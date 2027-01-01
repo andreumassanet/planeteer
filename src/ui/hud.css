@@ -44,11 +44,13 @@
 @media (max-width: 1420px) { .hint { padding-inline: 14px; } .keyline { gap: 6px 11px; font-size: 14px; } .keyline .cap { --u: 24px; } }
 
 /* Top right: the way to everything else, and the way out of it. */
-#ui :is(.corner, .exit) { position: absolute; right: 26px; top: 24px; display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 15px; z-index: 2; zoom: var(--grow, 1); background: var(--paper-lit); font-weight: 600; filter: drop-shadow(0 3px 0 #17264d47); transition: opacity .5s, background .15s, color .15s; }
+#ui :is(.corner, .exit) { position: absolute; right: 26px; top: 24px; display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 15px; z-index: 2; zoom: var(--grow, 1); background: var(--paper-lit); font-weight: 600; filter: drop-shadow(0 3px 0 #17264d47); transition: background .15s, color .15s; }
 #ui :is(.corner, .exit):hover { background: var(--ink); color: var(--paper-lit); }
 :is(.corner, .keyline) .button { --u: 28px; }
 .by { display: flex; }
 .corner .by:empty { display: none; }
 /* Far enough in to clear the frame of the map, and there on every other sheet too. */
 #ui .exit { z-index: 7; right: 50px; top: 50px; width: 42px; padding: 0; justify-content: center; }
-#ui .corner.bare { opacity: 0; pointer-events: none !important; }
+/* It gives way to a sheet at once, and is back when the sheet has gone. */
+#ui .corner { transition: opacity .2s .24s, background .15s, color .15s; }
+#ui .corner.bare { opacity: 0; pointer-events: none !important; transition: none; }

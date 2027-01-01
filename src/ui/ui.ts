@@ -32,7 +32,7 @@ const ECHO = 250;
 export function createUi(game: Game, root: HTMLElement): Ui {
   const { settings, sound, controls } = game, paper = new Paper(import.meta.env.BASE_URL), muted = new Muted();
   let map: ChartMap | null = null, scene: Scene | '' = '', covered = false, last: HTMLElement | null = null, paused = -1e9, growth = 1;
-  const chart = (): ChartMap => map ??= (() => { const made = createMap(game, paper); made.element.append(slip); root.insertBefore(made.element, pause.element); return made; })();
+  const chart = (): ChartMap => map ??= (() => { const made = createMap(game, paper); made.element.append(slip, exit()); root.insertBefore(made.element, pause.element); return made; })();
   const openMap = (): void => { if (scene === 'flying' || scene === 'hangar') { (document.activeElement as HTMLElement | null)?.blur(); chart().show(scene === 'flying' && settings.value.minimap && !hud.hidden ? hud.element.querySelector('.round') : corner); } };
   const leave = (): void => { if (scene === 'flying') game.home(); };
   const pause = createPause(game, muted, { map: openMap, photo: () => void photo.take(), settings: () => sheet.show('menu'), home: leave, chat: () => { cover(false); chat.show(); }, view: () => controls.do('view') });
@@ -53,9 +53,12 @@ export function createUi(game: Game, root: HTMLElement): Ui {
   }
 
   const clear = (): void => { chat.hide(); photo.hide(); sheet.hide(); pause.hide(); map?.hide(); };
-  /** Every paper is put away from one place, where the menu was opened, and by one key. */
-  const exit = h('button', { type: 'button', class: 'exit', hidden: true, 'aria-label': 'Close', onmousedown: (e: Event) => e.preventDefault(), onclick: clear }, icon('close'));
-  root.append(exit);
+  /** Every paper is put away from the same place on it, and by one key. The X is part of the paper: it comes and goes as the paper does. */
+  const exit = (): HTMLElement => h('button', { type: 'button', class: 'exit', 'aria-label': 'Close', onmousedown: (e: Event) => e.preventDefault(), onclick: clear }, icon('close'));
+  for (const over of root.querySelectorAll('.over')) over.append(exit());
+  // A finger has no key to leave the line it writes on.
+  const hush = handheld ? exit() : null;
+  if (hush) root.append(hush);
 
   const papers = (): boolean => sheet.open || pause.open || photo.open || photo.busy || (map?.open ?? false);
   const is = (action: Action, code: string): boolean => settings.value.keys[action].includes(code);
@@ -166,7 +169,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       else if (!covered && scene === 'hangar') last = root.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
       const flying = scene === 'flying', full = map?.open ?? false;
       corner.classList.toggle('bare', !(scene === 'hangar' || (flying && handheld && !hud.hidden)) || papers() || (handheld && chat.typing));
-      exit.hidden = !(papers() || (handheld && chat.typing));
+      if (hush) hush.hidden = !chat.typing;
       chat.element.classList.toggle('away', full || (flying && hud.hidden && !chat.typing));
       tag.update(dt, scene === 'hangar', growth, scene !== 'hangar' ? 0 : handheld ? hangar.element.getBoundingClientRect().right + 16 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);
       thumbs?.update(flying && !papers() && !chat.typing && !hud.hidden);

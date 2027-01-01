@@ -37,7 +37,7 @@ export interface Desk {
 /** What can be stood on, and the box it is seen as. */
 const boxOf = (e: Element): DOMRect => (e.matches('input') ? e.closest('label') ?? e : e).getBoundingClientRect();
 function stops(within: HTMLElement): HTMLElement[] {
-  return [...within.querySelectorAll<HTMLElement>('button:not(:disabled), input[type=radio], input[type=range]')].filter(e => { const box = boxOf(e); return box.width > 0 && box.height > 0 && !e.closest('[inert]'); });
+  return [...within.querySelectorAll<HTMLElement>('button:not(:disabled, .exit), input[type=radio], input[type=range]')].filter(e => { const box = boxOf(e); return box.width > 0 && box.height > 0 && !e.closest('[inert]'); });
 }
 /** The nearest thing that way: what is straight ahead comes before what is off to the side. */
 function next(from: HTMLElement, all: HTMLElement[], way: Way): HTMLElement | null {
