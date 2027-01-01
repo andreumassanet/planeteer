@@ -2,6 +2,7 @@
 import type { Game } from '../game.ts';
 import type { Button } from '../plane/pad.ts';
 import { latOf, lonOf } from '../planet/chart.ts';
+import { handheld } from '../plane/touch.ts';
 import type { Muted } from './chat.ts';
 import { h, icon, type Icon } from './dom.ts';
 import { createRoster } from './pilots.ts';
@@ -9,18 +10,19 @@ import { button } from './buttons.ts';
 import { cap } from './widgets.ts';
 import { placeAt } from './words.ts';
 
-export interface Ways { map(): void; photo(): void; settings(): void; home(): void; chat(): void }
+export interface Ways { map(): void; photo(): void; settings(): void; home(): void; chat(): void; view(): void }
 export interface Pause { element: HTMLElement; open: boolean; show(): void; hide(): void; key(e: KeyboardEvent): boolean; /** Another controller, or none. */ redraw(): void; /** A button that is printed here. */ quick(): boolean; update(now: number): void }
 
 const PADDED: { map: Button; photo: Button; pilots: Button; [other: string]: Button | undefined } = { map: 'back', photo: 'west', pilots: 'left' };
 
 export function createPause(game: Game, muted: Muted, ways: Ways): Pause {
-  const { settings, sound, controls: { pad } } = game, title = h('h2'), under = h('p'), caps = new Map<'map' | 'photo' | 'settings' | 'home' | 'chat' | 'pilots', HTMLElement>();
+  const { settings, sound, controls: { pad } } = game, title = h('h2'), under = h('p'), caps = new Map<keyof Ways | 'pilots', HTMLElement>();
   const by = (name: typeof caps extends Map<infer K, unknown> ? K : never): HTMLElement => { const key = h('span', { class: 'by' }); caps.set(name, key); return key; };
   const go = (name: keyof Ways): void => { api.hide(); ways[name](); };
   const way = (name: keyof Ways, face: Icon, text: string): HTMLElement => h('button', { type: 'button', class: 'way', onclick: () => go(name) }, icon(face), h('span', {}, text), by(name));
   const word = h('span'), on = h('button', { type: 'button', class: 'stamp', onclick: () => api.hide() }, word, icon('plane'));
-  const all = { map: way('map', 'map', 'Map'), photo: way('photo', 'photo', 'Photo'), settings: way('settings', 'settings', 'Settings'), home: way('home', 'home', 'Back to the hangar') };
+  // A hand without keys finds here what has no entry elsewhere.
+  const all = { map: way('map', 'map', 'Map'), photo: way('photo', 'photo', 'Photo'), view: way('view', 'eye', 'Cockpit'), chat: way('chat', 'chat', 'Chat'), settings: way('settings', 'settings', 'Settings'), home: way('home', 'home', handheld ? 'Hangar' : 'Back to the hangar') };
   const list = h('nav', { 'aria-label': 'Menu' }, on, Object.values(all));
   const talk = h('span', {}, by('chat'), 'talks to everybody'), roster = createRoster(game, muted, h('p', { class: 'tell' }, h('span', {}, by('pilots'), 'held, shows this'), talk));
   const element = h('div', { class: 'over pause', hidden: true, onpointerdown: (e: Event) => { if (!(e.target as Element).closest('.leaf')) api.hide(); } },
@@ -29,7 +31,7 @@ export function createPause(game: Game, muted: Muted, ways: Ways): Pause {
   const redraw = (): void => {
     const { keys, chat } = settings.value;
     // With a controller the rest is reached by walking down to it.
-    for (const [action, key] of caps) { const part = PADDED[action]; key.replaceChildren(...(!pad.inUse || action === 'chat' ? [cap(keys[action][0])] : part ? [button(pad, part)] : [])); }
+    for (const [action, key] of caps) { const part = PADDED[action]; key.replaceChildren(...(handheld && !pad.inUse ? [] : !pad.inUse || action === 'chat' ? [cap(keys[action][0])] : part ? [button(pad, part)] : [])); }
     talk.hidden = !chat;
   };
   settings.on(redraw);
@@ -42,6 +44,7 @@ export function createPause(game: Game, muted: Muted, ways: Ways): Pause {
       title.textContent = flying ? place?.title ?? 'Open water' : 'The hangar'; title.classList.toggle('long', title.textContent.length > 16);
       under.textContent = [place?.under, `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`].filter(Boolean).join(' · ');
       word.textContent = flying ? 'Fly on' : 'Back to the plane'; all.photo.hidden = all.home.hidden = !flying;
+      all.view.hidden = !handheld || !flying; all.view.children[1]!.textContent = game.inside ? 'From outside' : 'Cockpit'; all.chat.hidden = !handheld || !settings.value.chat;
       api.open = true; element.hidden = false; sound.ui('open'); roster.show(true);
       void element.offsetWidth; element.classList.add('shown'); on.focus({ preventScroll: true });
     },

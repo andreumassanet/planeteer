@@ -1,5 +1,6 @@
 /** The chart of the world, unrolled over the whole screen. */
 import type { Game } from '../game.ts';
+import { handheld } from '../plane/touch.ts';
 import { COLOURS, decodeLook } from '../plane/look.ts';
 import { latOf, lonOf, WORLD, xOf, zOf } from '../planet/chart.ts';
 import { calm, clamp, h, icon, svg } from './dom.ts';
@@ -75,23 +76,34 @@ export function createMap(game: Game, paper: Paper, closed: () => void): ChartMa
   }
 
   canvas.addEventListener('wheel', e => { e.preventDefault(); aim = null; anchor = [e.offsetX, e.offsetY]; zoom = clamp(zoom - e.deltaY * (e.deltaMode ? 0.05 : 0.0023) * (e.ctrlKey ? 3 : 1), -3, 3); dirty = 2; }, { passive: false });
-  canvas.addEventListener('pointerdown', e => { if (e.button) return; holding = true; dragged = 0; glide = [0, 0]; aim = null; zoom = 0; canvas.setPointerCapture(e.pointerId); find.close(); });
+  /** The fingers on it, where each was last: two of them stretch the chart between them. */
+  const fingers = new Map<number, [number, number]>(), SHAKE = handheld ? 9 : 4;
+  const stretch = (e: PointerEvent, other: readonly [number, number], was: readonly [number, number]): void => {
+    const gap = (x: number, y: number): number => Math.max(Math.hypot(x - other[0], y - other[1]), 24), size = clamp(view.size * gap(e.offsetX, e.offsetY) / gap(...was), least(), MOST), mx = (was[0] + other[0]) / 2, my = (was[1] + other[1]) / 2, nx = (e.offsetX + other[0]) / 2, ny = (e.offsetY + other[1]) / 2;
+    view.x += mx / view.size - nx / size; view.y += my / view.size - ny / size; view.size = size; hold(); dragged = 99; dirty = 2;
+  };
+  canvas.addEventListener('pointerdown', e => { if (e.button) return; fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { canvas.setPointerCapture(e.pointerId); glide = [0, 0]; dragged = 99; return; } holding = true; dragged = 0; glide = [0, 0]; aim = null; zoom = 0; canvas.setPointerCapture(e.pointerId); find.close(); });
   canvas.addEventListener('pointermove', e => {
-    if (holding) {
-      dragged += Math.abs(e.movementX) + Math.abs(e.movementY);
-      if (dragged < 4) return;
+    const was = fingers.get(e.pointerId);
+    if (was) {
+      const other = [...fingers.values()].find(at => at !== was), dx = e.offsetX - was[0], dy = e.offsetY - was[1];
+      fingers.set(e.pointerId, [e.offsetX, e.offsetY]);
+      if (other) { stretch(e, other, was); return; }
+      if (!holding) return;
+      dragged += Math.abs(dx) + Math.abs(dy);
+      if (dragged < SHAKE) return;
       canvas.style.cursor = 'grabbing';
-      view.x -= e.movementX / view.size; view.y -= e.movementY / view.size; hold();
+      view.x -= dx / view.size; view.y -= dy / view.size; hold();
       const since = Math.max(e.timeStamp - beat, 1); beat = e.timeStamp;
-      glide = [glide[0]! * 0.6 + (e.movementX / since) * 400, glide[1]! * 0.6 + (e.movementY / since) * 400];
+      glide = [glide[0]! * 0.6 + (dx / since) * 400, glide[1]! * 0.6 + (dy / since) * 400];
       dirty = 2;
       return;
     }
     const over = lettering.pick(view, e.offsetX, e.offsetY)?.key ?? '';
     if (over !== hovered) { hovered = over; canvas.style.cursor = over ? 'pointer' : 'grab'; dirty = 2; }
   });
-  canvas.addEventListener('pointerup', e => { if (!holding) return; holding = false; canvas.style.cursor = 'grab'; if (dragged < 4) press(e.offsetX, e.offsetY); else if (e.timeStamp - beat > 70 || calm()) glide = [0, 0]; });
-  for (const lost of ['pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(lost, () => { holding = false; canvas.style.cursor = 'grab'; });
+  canvas.addEventListener('pointerup', e => { fingers.delete(e.pointerId); if (!holding || fingers.size) return; holding = false; canvas.style.cursor = 'grab'; if (dragged < SHAKE) press(e.offsetX, e.offsetY); else if (e.timeStamp - beat > 70 || calm()) glide = [0, 0]; });
+  for (const lost of ['pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(lost, e => { fingers.delete(e.pointerId); if (fingers.size) return; holding = false; canvas.style.cursor = 'grab'; });
   canvas.addEventListener('dblclick', e => nudge(1.4, [e.offsetX, e.offsetY]));
 
   function move(dt: number): void {

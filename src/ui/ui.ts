@@ -2,6 +2,7 @@
 import './ui.css';
 import type { Game, Scene } from '../game.ts';
 import type { Action } from '../plane/controls.ts';
+import { handheld } from '../plane/touch.ts';
 import { button } from './buttons.ts';
 import { createChat, Muted } from './chat.ts';
 import { clamp, h } from './dom.ts';
@@ -15,6 +16,7 @@ import { createPause } from './pause.ts';
 import { createPhoto } from './photo.ts';
 import { createPilots } from './pilots.ts';
 import { createSheet } from './sheet.ts';
+import { createHold, fill } from './touch.ts';
 import { cap } from './widgets.ts';
 
 export interface Ui {
@@ -36,12 +38,22 @@ export function createUi(game: Game, root: HTMLElement): Ui {
   const chart = (): ChartMap => map ??= (() => { const made = createMap(game, paper, () => undefined); made.element.append(slip); root.insertBefore(made.element, pause.element); return made; })();
   const openMap = (): void => { if (scene === 'flying' || scene === 'hangar') { (document.activeElement as HTMLElement | null)?.blur(); chart().show(scene === 'flying' && settings.value.minimap && !hud.hidden ? hud.element.querySelector('.round') : corner); } };
   const leave = (): void => { if (scene === 'flying') game.home(); };
-  const pause = createPause(game, muted, { map: openMap, photo: () => void photo.take(), settings: () => sheet.show('menu'), home: leave, chat: () => { cover(false); chat.show(); } });
+  const pause = createPause(game, muted, { map: openMap, photo: () => void photo.take(), settings: () => sheet.show('menu'), home: leave, chat: () => { cover(false); chat.show(); }, view: () => controls.do('view') });
   const sheet = createSheet(game, () => pause.show()), photo = createPhoto(game), hangar = createHangar(game), hud = createHud(game, paper, openMap), tag = createNametag(game), chat = createChat(game, muted), pilots = createPilots(game, muted);
 
   /** The one way in with the mouse; in flight, where nothing can be pressed, a word on the key that goes away. */
   const way = h('span', { class: 'by' }), corner = h('button', { type: 'button', class: 'corner', onclick: () => openPause() }, way, 'Menu'), slip = h('p', { class: 'hint keyline shown' });
-  root.append(hud.element, hud.slip, hangar.element, tag.element, corner, chat.element, pilots.element, pause.element, sheet.element, photo.element);
+  const thumbs = handheld ? createHold(game) : null;
+  root.append(hud.element, hud.slip, thumbs?.element ?? '', hangar.element, tag.element, corner, chat.element, pilots.element, pause.element, sheet.element, photo.element);
+
+  if (handheld) {
+    document.documentElement.classList.add('held');
+    addEventListener('contextmenu', e => e.preventDefault());
+    // The way in and the way out to the water are presses, and only a press may ask for the whole screen.
+    for (const way of [root.querySelector('.cover'), hangar.element.querySelector('.fly')]) way?.addEventListener('click', fill);
+    const turn = document.querySelector<HTMLElement>('.sideways button');
+    if (turn && 'requestFullscreen' in document.documentElement) { turn.hidden = false; turn.addEventListener('click', fill); }
+  }
 
   const papers = (): boolean => sheet.open || pause.open || photo.open || photo.busy || (map?.open ?? false);
   const is = (action: Action, code: string): boolean => settings.value.keys[action].includes(code);
@@ -61,7 +73,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
     menu: openPause, openMap: () => { if (!papers()) openMap(); }, photo: () => void photo.take(), hide: hideAll, pilots: on => pilots.show(on), fly: () => hangar.fly(),
   });
   // The arrow goes away and the focus is always seen, for as long as the controller is in the hand.
-  const handed = (): void => { document.documentElement.classList.toggle('padded', pad.inUse); way.replaceChildren(pad.inUse ? button(pad, 'start') : cap('Escape')); slip.replaceChildren(...(pad.inUse ? chartSlip(pad) : [])); sheet.redraw(); pause.redraw(); hud.relearn(); };
+  const handed = (): void => { document.documentElement.classList.toggle('padded', pad.inUse); way.replaceChildren(...(pad.inUse ? [button(pad, 'start')] : handheld ? [] : [cap('Escape')])); slip.replaceChildren(...(pad.inUse ? chartSlip(pad) : [])); sheet.redraw(); pause.redraw(); hud.relearn(); };
   pad.onChange = handed; handed();
 
   // Ahead of the plane's own keys, so that one press never does two things.
@@ -125,7 +137,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
 
   /** On a large screen the paper is larger, not farther away; a sheet that would not fit in a low window is smaller. */
   const grow = (): void => {
-    const free = Math.min(innerWidth / 1600, innerHeight / 900); growth = clamp(free, 1, 2.6);
+    const free = Math.min(innerWidth / 1600, innerHeight / 900); growth = handheld ? clamp(Math.min(innerWidth / 1100, innerHeight / 560), 0.62, 1.4) : clamp(free, 1, 2.6);
     root.style.setProperty('--grow', growth.toFixed(3)); root.style.setProperty('--fit', Math.min(growth, innerHeight / 700, innerWidth / 920).toFixed(3));
   };
   addEventListener('resize', grow); grow();
@@ -149,10 +161,11 @@ export function createUi(game: Game, root: HTMLElement): Ui {
       else if (!covered && scene === 'hangar') last = root.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
       const flying = scene === 'flying', full = map?.open ?? false;
       corner.classList.toggle('bare', !(flying || scene === 'hangar') || (flying && hud.hidden) || full);
-      const still = flying && now > hinted && corner !== document.activeElement;
+      const still = !handheld && flying && now > hinted && corner !== document.activeElement;
       if (still !== quiet) { quiet = still; corner.classList.toggle('idle', still); }
       chat.element.classList.toggle('away', full || (flying && hud.hidden && !chat.typing));
-      tag.update(dt, scene === 'hangar', growth);
+      tag.update(dt, scene === 'hangar', growth, handheld ? hangar.element.offsetLeft + hangar.element.offsetWidth + 22 : (clamp(innerWidth * 0.026, 20, 64) + 420) * growth);
+      thumbs?.update(flying && !papers() && !chat.typing && !hud.hidden);
       pilots.update(now); pause.update(now); sheet.update();
       if (!full) hud.update(dt, flying && !photo.open); else hud.element.classList.add('away');
       map?.update(dt);

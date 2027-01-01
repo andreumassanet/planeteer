@@ -1,9 +1,10 @@
 /** The land round the plane: six nested squares of tiles, each half as fine and twice as wide as the last. */
-import { DataArrayTexture, FloatType, HalfFloatType, LinearFilter, Mesh, OrthographicCamera, PlaneGeometry, RedFormat, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, UnsignedByteType, Vector2, Vector3, WebGLArrayRenderTarget, WebGLRenderer } from 'three';
+import { DataArrayTexture, FloatType, HalfFloatType, LinearFilter, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, RedFormat, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, UnsignedByteType, Vector2, Vector3, WebGLArrayRenderTarget, WebGLRenderer } from 'three';
 import { LAYERS, shared } from '../render/glsl.ts';
 import { across, FINEST_ZOOM, scaleAt, TILE, wrap } from './chart.ts';
 import type { Ask, Finished } from './tiles.worker.ts';
 import type { Mould } from './mould.ts';
+import { BLENDS, tallGlsl } from '../render/able.ts';
 import { createUpload, type Upload } from './upload.ts';
 
 const SIDE = 256, HELD = 4, WIDE = SIDE * HELD;
@@ -22,7 +23,7 @@ export interface Cover { woods: number; built: number; fields: number; lake: num
 const arrayOf = (type: typeof FloatType | typeof UnsignedByteType, format: typeof RedFormat | typeof RGBAFormat, size = WIDE, data: Uint8Array<ArrayBuffer> | null = null): DataArrayTexture => {
   const map = new DataArrayTexture(data, size, size, LAYERS);
   map.type = type; map.format = format;
-  map.minFilter = map.magFilter = LinearFilter;
+  map.minFilter = map.magFilter = type === FloatType && !BLENDS ? NearestFilter : LinearFilter;
   map.wrapS = map.wrapT = RepeatWrapping;
   map.unpackAlignment = 1;
   map.needsUpdate = true;
@@ -316,7 +317,8 @@ export class Layers {
       fragmentShader: /* glsl */ `
         precision highp sampler2DArray;
         uniform sampler2DArray uHeights; uniform vec3 uSun, uSlot, uWider[3]; uniform float uDeeper[3]; uniform float uUnit; uniform vec2 uSpan; varying vec2 vUv;
-        float h(vec2 uv){ return max(textureLod(uHeights, vec3(uv, uSlot.z), 0.).r, 0.); }
+        ${tallGlsl(WIDE)}
+        float h(vec2 uv){ return max(tallAt(vec3(uv, uSlot.z)), 0.); }
         void main(){
           vec2 at = uSlot.xy + vUv * uSpan.x; float t = uSpan.y;
           vec2 g = vec2(0.);
@@ -338,7 +340,7 @@ export class Layers {
             vec2 from = uWider[k].xy + vUv * uWider[k].z;
             for (int i = 0; i < 10; i++) {
               d += 3.5 * exp2(float(k) * 1.2);
-              float over = max(textureLod(uHeights, vec3(from + way * d * uWider[k].z / 256., uDeeper[k]), 0.).r, 0.) - (here + d * uUnit * climb + uUnit);
+              float over = max(tallAt(vec3(from + way * d * uWider[k].z / 256., uDeeper[k])), 0.) - (here + d * uUnit * climb + uUnit);
               open = min(open, 1. - smoothstep(0., .6 + d * uUnit * .02, over));
             }
           }

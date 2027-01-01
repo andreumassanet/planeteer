@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, MathUtils, Matrix4, Mesh, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { handheld } from '../plane/touch.ts';
 import { airframe } from '../plane/body.ts';
 import { Chase } from '../plane/chase.ts';
 import type { Controls } from '../plane/controls.ts';
@@ -98,7 +99,7 @@ export function createHangar(): Hangar {
       at.applyMatrix4(inner.matrixWorld);
       camera.position.copy(at); camera.up.copy(up); camera.lookAt(aim.lerp(goal, k)); camera.fov = lerp(45, follow.camera.fov, k);
       // The order form lies over the left of the picture, so its middle moves to the right.
-      const shift = 0.15 * (1 - smoothstep(out, 0, 0.5));
+      const shift = (handheld ? 0.2 : 0.15) * (1 - smoothstep(out, 0, 0.5));
       if (shift > 1e-4) camera.setViewOffset(1000 * camera.aspect, 1000, -shift * 1000 * camera.aspect, 0, 1000 * camera.aspect, 1000); else if (view?.enabled) camera.clearViewOffset();
       camera.updateProjectionMatrix(); camera.updateMatrixWorld();
 

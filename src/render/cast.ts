@@ -1,8 +1,9 @@
 import { DepthTexture, FloatType, LessEqualCompare, LinearFilter, Matrix4, NearestFilter, OrthographicCamera, Scene, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { handheld } from '../plane/touch.ts';
 import { NO_CAST, shared } from './glsl.ts';
 
 const REACH = 620;
-const SIZE = 2048;
+const SIZE = handheld ? 1024 : 2048;
 
 /** The shadows of what stands on the land and flies over it, in a square round the plane. */
 export function createCast(renderer: WebGLRenderer): (scene: Scene, hidden: { visible: boolean }[], centre: Vector3) => void {

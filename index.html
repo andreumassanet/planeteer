@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
   <title>planeteer</title>
   <meta name="description" content="A calm game about flying a small seaplane over the real Earth, painted like a 1930s travel poster, with other people in the same sky.">
   <meta name="theme-color" content="#6f5a92">
@@ -26,6 +26,10 @@
     <div class="scene"><img class="far" src="/title/far.webp" alt=""><div class="letters"></div><img class="near" src="/title/near.webp" alt=""><div class="flyer"><img src="/title/plane.webp" alt=""></div></div>
     <div class="foot"><div class="route"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.6c1 0 1.6 1.2 1.6 2.7v4.3l8.2 3.2c.5.2.7.5.7 1v1.700l-8.900-1.300-.400 5 3 1.700v1.600L12 20.700l-4.200.800v-1.600l3-1.700-.400-5-8.900 1.300v-1.700c0-.500.200-.800.700-1l8.200-3.200V4.300c0-1.500.600-2.700 1.600-2.700z"/></svg></div><button class="tag" type="button" disabled aria-live="polite">Loading the world</button></div>
   </div></div>
+  <div class="sideways" role="status">
+    <div class="scene"><img class="far here" src="/title/far.webp" alt=""><div class="letters"></div><img class="near here" src="/title/near.webp" alt=""><div class="flyer"><img class="here" src="/title/plane.webp" alt=""></div></div>
+    <div class="label"><section><i></i><h2>Turn it sideways</h2><p>The world is wider than it is tall.</p><button type="button" hidden>Turn it for me</button></section></div>
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

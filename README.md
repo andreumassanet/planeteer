@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://planeteer.vercel.app"><b>Fly now →</b></a><br>
-  <sub>In the browser, free, no account. It needs a computer with a keyboard.</sub>
+  <sub>In the browser, free, no account. On a computer, or on a phone held sideways.</sub>
 </p>
 
 There are no missions, no scores and nothing to unlock. You dress your plane in the hangar, take off from San Francisco Bay, and go and see how beautiful the world is.

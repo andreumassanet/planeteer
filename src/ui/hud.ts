@@ -1,5 +1,6 @@
 /** What is on the screen while flying: the dials, the round chart, and the names of places as they come. */
 import type { Game } from '../game.ts';
+import { handheld } from '../plane/touch.ts';
 import type { Action } from '../plane/controls.ts';
 import { latOf, lonOf } from '../planet/chart.ts';
 import { clamp, h, svg } from './dom.ts';
@@ -56,6 +57,16 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
     beach: () => [press('hold it to back off the shore', 'leftTrigger')],
     hidden: () => [press('brings everything back', 'right')],
   };
+  /** And with nothing but two thumbs. */
+  const TOUCHED: typeof PADDED = {
+    off: () => [hand('Lever', 'push it up to take off')],
+    air: () => [hand('Left thumb', 'steers'), hand('Lever', 'speed, and boost at the top')],
+    company: () => [hand('Menu', 'who is in the sky, and the chat')],
+    more: () => [hand('Drag the sky', 'looks round'), hand('Pinch', 'near and far'), hand('Menu', 'map, photo and cockpit')],
+    land: () => [hand('Lever', 'down, low over water, and it lands itself')],
+    beach: () => [hand('Lever', 'held right down, backs off the shore')],
+  };
+  const words = (of: keyof typeof LESSONS): HTMLElement[] => (pad.inUse && PADDED[of] || handheld && TOUCHED[of] || LESSONS[of])();
   const LESSONS = {
     off: () => [pair('hold it to take off', 'faster')],
     air: () => [pair('speed', 'faster', 'slower'), pair('turn', 'left', 'right'), pair('nose', 'noseDown', 'noseUp'), pair('roll', 'rollLeft', 'rollRight'), pair('boost', 'boost')],
@@ -75,7 +86,7 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
     const next = now < until ? said : on && !covered() && now - stuck > 2500 ? 'beach' : !on || flown >= 95 || covered() ? null : afloat ? (flown < 1 || now - moving > 8000 ? 'off' : null) : flown < 35 ? 'air' : flown < 55 ? 'more' : flown < 75 ? 'land' : 'company';
     if (next === lesson) return;
     lesson = next;
-    if (next) keys.replaceChildren(h('p', { class: 'keyline' }, (pad.inUse && PADDED[next] || LESSONS[next])()));
+    if (next) keys.replaceChildren(h('p', { class: 'keyline' }, words(next)));
     keys.classList.toggle('shown', next !== null);
   }
   const covered = (): boolean => document.querySelector('.curtain:not([hidden])') !== null;
@@ -117,7 +128,7 @@ export function createHud(game: Game, paper: Paper, openMap: () => void): { elem
 
   return {
     element, slip: keys, hidden: false,
-    relearn() { if (lesson) keys.replaceChildren(h('p', { class: 'keyline' }, (pad.inUse && PADDED[lesson] || LESSONS[lesson])())); },
+    relearn() { if (lesson) keys.replaceChildren(h('p', { class: 'keyline' }, words(lesson))); },
     say(what, ms) { said = what; until = performance.now() + ms; },
     update(dt, shown) {
       dials.classList.toggle('away', game.inside);

@@ -8,6 +8,7 @@ import { type Chunk, Chunks } from './chunks.ts';
 import { HIGH, MIDDLE, NEAR, paintOf, PLACE, REACH, ROWS, THIN, WIDE } from './flora-paint.ts';
 import type { Layers } from './layers.ts';
 import { FRESH, LEAVING, MOST, Planter, sown, type Verge } from './planting.ts';
+import { handheld } from '../plane/touch.ts';
 import { createUpload } from './upload.ts';
 import { grove, HABITS, KINDS } from './trees.ts';
 
@@ -17,6 +18,8 @@ const PLENTY = 7e6;
 
 /** The trees of a kind in a square, by rank; `steps[i]` of them have a rank under i / 16. */
 interface Stand { kind: number; start: number; count: number; steps: Uint16Array }
+/** On a small screen a tree is plain sooner. */
+const LEAN = handheld ? 0.65 : 1;
 interface Wood {
   stands: Stand[]; row: number; rows: number; count: number;
   /** 0 to 1 while what is new in it comes up and what is gone goes down. */
@@ -185,7 +188,7 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
   // --- drawing; every shape is made while the curtain is down
 
   /** How far off trees keep their shape, as a share of the whole: less in a wood so dense that it would hold the frame up. */
-  let made = 0, near = NEAR, middle = MIDDLE, share = 1;
+  let made = 0, near = NEAR * LEAN, middle = MIDDLE * LEAN, share = 1;
   const ahead = new Vector3();
   const push = (d: Draw, x: number, z: number, at: number, age: number): void => {
     const o = d.count * 4, a = d.at.array;
@@ -246,9 +249,9 @@ export function createFlora(renderer: WebGLRenderer, layers: Layers, atlas: Atla
         if (d.count) { d.at.clearUpdateRanges(); d.at.addUpdateRange(0, d.count * 4); d.at.needsUpdate = true; }
       }
       stats.corners = corners;
-      if (corners > PLENTY) share = Math.max(share - dt * 0.5, 0.45);
-      else if (corners < PLENTY * 0.7) share = Math.min(share + dt * 0.1, 1);
-      near = NEAR * (0.4 + 0.6 * share); middle = MIDDLE * share;
+      if (corners > PLENTY * LEAN) share = Math.max(share - dt * 0.5, 0.45);
+      else if (corners < PLENTY * LEAN * 0.7) share = Math.min(share + dt * 0.1, 1);
+      near = NEAR * LEAN * (0.4 + 0.6 * share); middle = MIDDLE * LEAN * share;
       bands[0]![1] = bands[1]![0] = near; bands[1]![1] = bands[2]![0] = middle;
     },
     top(x, z) {

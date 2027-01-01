@@ -1,4 +1,5 @@
 /** The hour of the day, and how finely the machine can paint. */
+import { handheld } from './plane/touch.ts';
 import type { Settings } from './settings.ts';
 
 const HELD = { dawn: 7, midday: 13.2, evening: 18.9, night: 23.5 } as const;
@@ -20,7 +21,8 @@ export class Clock {
   }
 }
 
-const ROWS = { low: 640, high: 1440 } as const, STEPS = [1080, 900, 760];
+/** A small screen hides a coarser hand. */
+const ROWS = handheld ? { low: 480, high: 1080 } : { low: 640, high: 1440 }, STEPS = handheld ? [760, 620, 500] : [1080, 900, 760];
 
 export class Detail {
   onChange: () => void = () => {};

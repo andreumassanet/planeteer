@@ -34,7 +34,7 @@ const VERTEX_SEA = /* glsl */ `
   void main(){
     vec3 w = position + vec3(uEye.x, 0., uEye.z); vec2 rel = uFocusLow + w.xz / uScale, map = uFocusHigh + rel;
     Spot s = spotAt(map); float r = length(position.xz), off = -coastOf(s, map, uScale);
-    vSea = vec2(off, max(-textureLod(uHeights, layerUv(map, max(int(s.fine.z), 2)), 0.).r - .5, 0.) * 4.2);
+    vSea = vec2(off, max(-tallAt(layerUv(map, max(int(s.fine.z), 2))) - .5, 0.) * 4.2);
     vSwell = swellOf(map * uInk, calmOf(off), r); w.y = vSwell.x;
     // Beside the land the water stands a little higher, so that the drawn shore and not the survey's steps cut it.
     w.y += (.62 + r * .0012) * (1. - smoothstep(3., 26., off)) * (1. - smoothstep(900., 1700., r));
@@ -102,7 +102,7 @@ const FRAGMENT_SEA = /* glsl */ `
     vec3 look = normalize(vWorld - uEye); float slant = pow(1. + look.y, 5.);
 
     // The water by its depth: the way to the shore, and the banks and shelves of the sea bed.
-    float bed = wide ? vSea.y : max(-textureLod(uHeights, layerUv(vMap, max(int(s.fine.z), 2)), 0.).r - .5, 0.) * 4.2, narrow = channel * 30. * smoothstep(0., 7., off);
+    float bed = wide ? vSea.y : max(-tallAt(layerUv(vMap, max(int(s.fine.z), 2))) - .5, 0.) * 4.2, narrow = channel * 30. * smoothstep(0., 7., off);
     float d = off + (broad - .5) * min(off * .9 + 3., 70.) + (fine - .5) * min(off * .35, 10.) + narrow;
     d = mix(d, min(d, 34. + bed * 7. + (broad - .5) * 60. + (fine - .5) * 14.), smoothstep(60., 160., off) * (1. - smoothstep(24., 40., bed)));
     c = mix(mix(uShore, uShallow, .3), mix(uShore, uShallow, .8), smoothstep(5., 7.5, d));

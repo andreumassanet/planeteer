@@ -86,7 +86,8 @@ settings.on(s => {
   plane.setLook(look); hangar.receive(look.frame);
   peers.rename(s.name); peers.relook(s.look);
 });
-for (const kind of ['pointerdown', 'keydown'] as const) addEventListener(kind, () => sound.unlock(), { capture: true });
+// A finger counts as a hand only once it is lifted.
+for (const kind of ['pointerdown', 'pointerup', 'keydown'] as const) addEventListener(kind, () => sound.unlock(), { capture: true });
 
 const settle = async (enough: number, most: number, note?: string): Promise<void> => {
   let began = performance.now();

@@ -28,7 +28,7 @@ uint packed(vec3 c){ uvec3 v = uvec3(clamp(c, 0., 1.) * 255. + .5); return v.r |
 // The land is drawn as triangles between points 8 map units apart: what stands on it stands on those.
 float drawn(vec2 map, Spot s){
   vec2 q = map / 8., i = floor(q), f = q - i; vec4 h; Spot t;
-  for (int k = 0; k < 4; k++) { vec2 d = i * 8. + vec2(float(k & 1), float(k >> 1)) * 8. - map; t = s; t.fine.xy += d * uLayer[int(s.fine.z)].z; t.coarse.xy += d * uLayer[int(s.coarse.z)].z; h[k] = spotOf(uHeights, t).r; }
+  for (int k = 0; k < 4; k++) { vec2 d = i * 8. + vec2(float(k & 1), float(k >> 1)) * 8. - map; t = s; t.fine.xy += d * uLayer[int(s.fine.z)].z; t.coarse.xy += d * uLayer[int(s.coarse.z)].z; h[k] = tallOf(t); }
   if (mod(i.x + i.y, 2.) > .5) return f.x + f.y < 1. ? h.x + (h.y - h.x) * f.x + (h.z - h.x) * f.y : h.w + (h.z - h.w) * (1. - f.x) + (h.y - h.w) * (1. - f.y);
   return f.y > f.x ? h.x + (h.z - h.x) * f.y + (h.w - h.z) * f.x : h.x + (h.y - h.x) * f.x + (h.w - h.y) * f.y;
 }

@@ -1,6 +1,8 @@
 .form { position: absolute; left: clamp(20px, 2.6vw, 64px); top: 50%; translate: 0 -50%; width: 392px; transition: transform .7s var(--soft), opacity .4s, visibility 0s; zoom: var(--grow, 1); }
 .form.away { transform: translateX(calc(-100% - 8vw)); visibility: hidden; transition: transform .6s cubic-bezier(.6, 0, .8, .4), opacity .4s, visibility 0s .6s; }
 .form .leaf { padding: 20px 24px 24px; display: grid; gap: clamp(8px, calc((100vh - 640px) / 9), 17px); }
+/* Its lines lie straight on the leaf. */
+.form .order { display: contents; }
 .form header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--ink); padding-bottom: 8px; }
 .form h1 { font-size: 29px; letter-spacing: .075em; text-transform: uppercase; }
 .form legend { padding: 0; font-weight: 600; font-size: 15px; margin-bottom: 5px; display: flex; gap: 8px; width: 100%; }

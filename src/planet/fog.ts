@@ -42,7 +42,7 @@ export function createFog(sheet: Texture, ground: (x: number, z: number) => numb
         float r = distance(uEye, vWorld), brush = noise(vInk * (58. / 1024.)) - .5, broad = noise(vInk * (13. / 1024.)) - .5;
         float f = texture(uSheet, vUvA).b, lie = texture(uSheet, vUvB).a * .62 + f * .38;
         // Where the ground comes near, the sheet thins and tears.
-        float land = max(spotOf(uHeights, spotAt(vMap)).r, 0.), thick = vWorld.y - land - (8. + 26. * uDepth) * (.4 + brush + broad);
+        float land = max(tallOf(spotAt(vMap)), 0.), thick = vWorld.y - land - (8. + 26. * uDepth) * (.4 + brush + broad);
         float cover = lie - (1. - uAmount * 1.05) + (brush * .5 + broad) * .07;
         // It parts round a plane that flies through it.
         float part = smoothstep(90., 420., r + (brush + broad) * 160.) + smoothstep(14., 70., abs(uEye.y - vWorld.y));

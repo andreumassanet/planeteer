@@ -7,6 +7,7 @@
 @import './sheet.css';
 @import './chat.css';
 @import './poster.css';
+@import './touch.css';
 
 body > canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #ui { position: fixed; inset: 0; z-index: 1; pointer-events: none; user-select: none; }

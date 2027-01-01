@@ -1,4 +1,5 @@
 import { Pad } from './pad.ts';
+import { handheld, Touch } from './touch.ts';
 
 /** The keys that fly the plane, as anybody may have moved them. */
 export const ACTIONS = {
@@ -15,9 +16,12 @@ export interface Stick { pitch: number; roll: number; yaw: number; throttle: num
 
 /** Radians a second a full stick turns the eye, across and up. */
 const ACROSS = 2.6, UP = 1.7;
+/** The same for each px a finger slides: the glass is small. */
+const SLIDE = 0.0062;
 
 export class Controls {
   readonly pad = new Pad();
+  readonly touch: Touch;
   keys: Keys = defaultKeys();
   /** Pull back to climb, as on a real stick; the other way round for those who want it. */
   invert = false;
@@ -31,7 +35,7 @@ export class Controls {
   /** Where the eye has been turned to, in radians; it comes back by itself. */
   readonly look = { yaw: 0, pitch: 0, held: false };
   /** Seconds since the hand last turned it. */
-  get still(): number { return this.look.held ? 0 : (performance.now() - this.stirred) / 1000; }
+  get still(): number { return this.look.held || this.touch.looking ? 0 : (performance.now() - this.stirred) / 1000; }
   /** While a sheet of paper is open the plane flies on alone. */
   enabled = true;
   captured = false;
@@ -44,6 +48,7 @@ export class Controls {
 
   constructor(canvas: HTMLElement) {
     this.canvas = canvas;
+    this.touch = new Touch(canvas, (dx, dy) => { const turn = SLIDE * this.sense; this.look.yaw -= dx * turn; this.look.pitch -= dy * turn * (this.flip ? -1 : 1); this.stirred = performance.now(); }, back => this.stand(back));
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element | null)?.closest?.('input, textarea, [data-typing]')) return;
       this.down.add(e.code);
@@ -57,9 +62,9 @@ export class Controls {
     addEventListener('keyup', e => { if (e.key === 'Meta') this.down.clear(); else this.down.delete(e.code); });
     addEventListener('blur', () => { this.down.clear(); this.look.held = false; });
     canvas.addEventListener('wheel', e => { if (this.enabled) this.stand(e.deltaY * (e.deltaMode ? 0.03 : 0.001)); }, { passive: true });
-    canvas.addEventListener('pointerdown', e => { this.look.held = true; if (!this.captured) canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; this.look.held = true; if (!this.captured) canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', e => {
-      if (!this.captured && !this.look.held) return;
+      if (e.pointerType !== 'mouse' || (!this.captured && !this.look.held)) return;
       // Some mice jump a whole screen when they are first taken.
       const turn = 0.0032 * this.sense, far = (n: number): number => Math.min(Math.max(n, -160), 160);
       this.look.yaw -= far(e.movementX) * turn; this.look.pitch -= far(e.movementY) * turn * (this.flip ? -1 : 1);
@@ -83,7 +88,7 @@ export class Controls {
     if (wanted) this.take(); else if (this.captured) document.exitPointerLock();
   }
   private take(): void {
-    if (!this.wanted || this.captured) return;
+    if (!this.wanted || this.captured || handheld) return;
     // Refused, dragging still turns the eye.
     try { void (this.canvas.requestPointerLock() as Promise<void> | undefined)?.catch(() => undefined); } catch { /* No such thing here. */ }
   }
@@ -104,9 +109,9 @@ export class Controls {
   on(action: Action, answer: () => void): void { this.answers.set(action, answer); }
   held(action: Action): boolean { return this.enabled && this.keys[action].some(k => this.down.has(k)); }
   read(): Stick {
-    const { pad } = this, on = Number(this.enabled);
-    /** The keys and the controller fly together, and never more than a full stick. */
+    const { pad, touch } = this, on = Number(this.enabled);
+    /** The keys, the controller and the fingers fly together, and never more than a full stick. */
     const axis = (plus: Action, minus: Action, stick: number): number => Math.min(Math.max(Number(this.held(plus)) - Number(this.held(minus)) + stick * on, -1), 1);
-    return { pitch: axis('noseUp', 'noseDown', pad.left.y) * (this.invert ? -1 : 1), roll: axis('rollRight', 'rollLeft', Number(pad.held('rightBumper')) - Number(pad.held('leftBumper'))), yaw: axis('right', 'left', pad.left.x), throttle: axis('faster', 'slower', pad.pulled('rightTrigger') - pad.pulled('leftTrigger')), boost: this.held('boost') || (this.enabled && pad.held('south')) };
+    return { pitch: axis('noseUp', 'noseDown', pad.left.y + touch.stick.y) * (this.invert ? -1 : 1), roll: axis('rollRight', 'rollLeft', Number(pad.held('rightBumper')) - Number(pad.held('leftBumper'))), yaw: axis('right', 'left', pad.left.x + touch.stick.x), throttle: axis('faster', 'slower', pad.pulled('rightTrigger') - pad.pulled('leftTrigger') + touch.throttle), boost: this.held('boost') || (this.enabled && (pad.held('south') || touch.boost)) };
   }
 }

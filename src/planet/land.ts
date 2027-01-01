@@ -39,7 +39,7 @@ export function createLand(): Land {
         float morph = smoothstep(83., 95., max(far.x, far.y) / iBlock.z);
         rel -= mod(position.xz, 2.) * iBlock.z * morph;
         vec2 map = uFocusHigh + (uFocusLow + rel);
-        float y = spotOf(uHeights, spotAt(map)).r, r = length(rel) * uScale;
+        float y = tallOf(spotAt(map)), r = length(rel) * uScale;
         // Lifted off the sea, or drowned, by a hair more the farther it is: depth runs out of steps out there.
         y += y > 0. ? min(r * .0006, 6.) : -r * .001 + min(y + .4, 0.) * 12.;
         vNormalW = vec3(0, 1, 0);

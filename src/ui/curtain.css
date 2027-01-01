@@ -53,6 +53,23 @@ body { color: var(--ink); font: 500 15px/1.35 var(--type); -webkit-font-smoothin
 .voyage strong { font-weight: 700; font-size: clamp(38px, 7.2vw, 150px); line-height: 1.04; text-transform: uppercase; letter-spacing: .015em; text-wrap: balance; margin: .06em 0 .28em; min-height: 1.04em; }
 .voyage strong:empty { min-height: 0; }
 
+/* A phone or a tablet held upright sees this and nothing else, from the first frame: the same picture, and a label that asks for a turn. */
+.sideways { display: none; --x: 0; --y: 0; }
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+  .sideways { display: block; position: fixed; inset: 0; z-index: 95; overflow: hidden; background: #c97f93; user-select: none; }
+  .sideways .letters { animation: none; }
+  .sideways .flyer { left: 38.5%; top: 33%; width: 21%; }
+  .sideways .label { position: absolute; left: 20px; right: 20px; bottom: max(6dvh, env(safe-area-inset-bottom) + 20px); display: grid; justify-items: center; filter: drop-shadow(0 5px 0 #17264d59); }
+  .sideways section { --cut: 14px; display: grid; justify-items: center; gap: 5px; width: 100%; max-width: 350px; padding: 20px 28px 23px; background: var(--paper-lit); text-align: center;
+    clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+  .sideways i { width: 34px; height: 58px; margin: 4px 0 8px; border: 3px solid var(--ink); border-radius: 7px; background: linear-gradient(var(--red), var(--red)) 50% calc(100% - 5px) / 10px 3px no-repeat; animation: lay 2.800s var(--soft) infinite; }
+  .sideways h2 { font-size: 27px; font-weight: 700; line-height: 1.1; }
+  .sideways p { font-size: 16px; }
+  .sideways button { margin-top: 10px; padding: 12px 24px 13px; border: 0; background: var(--red); color: var(--paper-lit); font: 600 18px/1.2 var(--type); }
+  .sideways button:active { background: var(--red-deep); }
+}
+@keyframes lay { 0%, 22% { rotate: 0deg; } 55%, 100% { rotate: 90deg; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .scene *, .curtain .tag, .route svg { transition: none !important; animation: none !important; }
+  .scene *, .sideways i, .curtain .tag, .route svg { transition: none !important; animation: none !important; }
 }

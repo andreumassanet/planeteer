@@ -1,4 +1,5 @@
 import { Color, DataArrayTexture, DataTexture, DepthTexture, FloatType, LessEqualCompare, LinearFilter, Matrix4, RedFormat, RepeatWrapping, Texture, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three';
+import { tallGlsl } from './able.ts';
 
 export const LAYERS = 6;
 
@@ -110,6 +111,8 @@ vec4 spotOf(sampler2DArray map, Spot s){
   vec4 a = textureLod(map, s.fine, 0.);
   return s.mixed > .998 ? a : mix(textureLod(map, s.coarse, 0.), a, s.mixed);
 }
+${tallGlsl(1024)}
+float tallOf(Spot s){ float a = tallAt(s.fine); return s.mixed > .998 ? a : mix(tallAt(s.coarse), a, s.mixed); }
 // Units to the shore, positive on land; kept as a square root of 64 texels.
 float shoreOf(vec3 at, float scale){
   float s = (textureLod(uCoverB, at, 0.).a * 255. - 128.) / 127.;
@@ -159,7 +162,7 @@ float landShade(vec2 map){
   if (uPlanet < .5) return 1.;
   // A hill's shadow lies on the ground; what flies or towers over it is in the sun.
   Spot s = spotAt(map);
-  return mix(spotOf(uBaked, s).b, 1., smoothstep(14., 70., vWorld.y - max(spotOf(uHeights, s).r, 0.)));
+  return mix(spotOf(uBaked, s).b, 1., smoothstep(14., 70., vWorld.y - max(tallOf(s), 0.)));
 }
 float cloudShade(vec3 w){
   vec2 q = (w.xz - uSlant * w.y - uOverAt.xy) * uOverAt.z + .5;

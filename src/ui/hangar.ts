@@ -39,10 +39,10 @@ export function createHangar(game: Game): { element: HTMLElement; fly(): void } 
 
   const element = h('section', { class: 'form', 'aria-label': 'Customise your seaplane' }, h('div', { class: 'leaf lined' },
     h('header', {}, h('h1', {}, 'Customise'), shuffle),
-    h('fieldset', {}, h('legend', {}, 'Aircraft'), frames.element),
+    h('div', { class: 'order' }, h('fieldset', {}, h('legend', {}, 'Aircraft'), frames.element),
     h('fieldset', {}, h('legend', {}, 'Livery'), liveries.element),
     h('fieldset', {}, h('legend', {}, 'Paint', said), parts.element, paints.element),
-    h('div', { class: 'pair' }, h('fieldset', {}, h('legend', {}, 'Propeller'), props.element), h('fieldset', { class: 'grow' }, h('legend', {}, 'Mark on the side'), mark)),
+    h('div', { class: 'pair' }, h('fieldset', {}, h('legend', {}, 'Propeller'), props.element), h('fieldset', { class: 'grow' }, h('legend', {}, 'Mark on the side'), mark))),
     h('button', { class: 'fly', type: 'button', onclick: fly }, 'Fly', icon('plane'))));
 
   function show(): void {

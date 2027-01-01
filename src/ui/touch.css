@@ -1,0 +1,122 @@
+/* In the hand: a low, wide sheet of glass, pressed with two thumbs. `.held` is on the page only there. */
+.held { --left: max(14px, env(safe-area-inset-left)); --right: max(14px, env(safe-area-inset-right)); --foot: max(14px, env(safe-area-inset-bottom)); overscroll-behavior: none; -webkit-tap-highlight-color: #0000; -webkit-touch-callout: none; touch-action: manipulation; }
+.held #ui :focus:not(:focus-visible) { outline: none; }
+
+/* The stick rests where a thumb would, and comes to where it is put. */
+.hold { position: absolute; inset: 0; pointer-events: none !important; transition: opacity .25s, visibility 0s; }
+.hold.away { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+.thumb { position: absolute; left: 0; top: 0; width: 0; height: 0; translate: calc(var(--left) + 84px) calc(100dvh - var(--foot) - 78px); opacity: .72; transition: opacity .2s; }
+.thumb.down { opacity: 1; }
+.thumb > svg { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; }
+.knob { position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--paper-lit); box-shadow: inset 0 0 0 2px var(--ink), 0 4px 0 #17264d66; color: var(--red); }
+.thumb:not(.down) .knob { transition: transform .18s var(--soft); }
+.knob .icon { width: 27px; height: 27px; }
+
+/* A lever on its scale, as in the settings, standing up. Over the line it is the boost. */
+.engine { position: absolute; right: var(--right); bottom: var(--foot); filter: drop-shadow(0 4px 0 #17264d47); }
+.lever { position: relative; width: 72px; height: min(232px, calc(100dvh - 108px)); pointer-events: auto; touch-action: none; cursor: pointer; background: var(--paper-lit); --at: 0; clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); }
+.lever > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.slot { position: absolute; left: 50%; top: 24px; bottom: 24px; width: 6px; margin-left: -3px; background: var(--paper-shade); }
+.slot .fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--at) * 100%); background: var(--red); }
+.slot .past { position: absolute; left: -15px; right: -15px; top: -10px; height: calc(20% + 4px); background: repeating-linear-gradient(-45deg, var(--gold) 0 5px, #0000 5px 10px); border-bottom: 2px solid var(--ink); }
+.slot .grip { position: absolute; left: -23px; right: -23px; bottom: calc(var(--at) * 100% - 12px); height: 24px; background: var(--red); box-shadow: 0 0 0 2px var(--paper-lit), inset 0 -4px 0 var(--red-deep); transition: background .15s; }
+.slot .grip::after { content: ''; position: absolute; left: 8px; right: 8px; top: 9px; height: 2px; background: var(--paper-lit); }
+.lever.boost .grip { background: var(--gold); box-shadow: 0 0 0 2px var(--paper-lit), inset 0 -4px 0 #d68a1f; }
+.lever.boost .grip::after { background: var(--ink); }
+
+/* In flight the thumbs have the lower corners, and the paper moves up and in. */
+.held .hud .round { left: var(--left); top: 14px; bottom: auto; }
+.held .dials { right: calc((var(--right) + 86px) / var(--grow, 1)); bottom: calc(var(--foot) / var(--grow, 1)); gap: 8px; }
+.held .title { left: calc(var(--left) + 220px * var(--grow, 1) + 18px); top: 16px; max-width: 46vw; }
+.held .title strong { font-size: clamp(28px, 5vw, 60px); }
+.held .title strong.long { font-size: clamp(23px, 3.700vw, 46px); }
+.held .title span { font-size: 15px; margin-top: 8px; }
+.held .hint { zoom: 1; left: calc(var(--left) + 176px); right: calc(var(--right) + 100px + 250px * var(--grow, 1)); margin: auto; width: fit-content; max-width: none; bottom: var(--foot); translate: none; padding: 8px 14px 9px; }
+.held .keyline { gap: 3px 14px; font-size: 14px; }
+.held .keyline span { white-space: normal; text-align: center; display: block; }
+.held .keyline b:first-child:not(.cap b) { margin-right: 6px; }
+.held .keyline span:has(.button) { display: flex; }
+.held #ui .corner { zoom: 1; right: var(--right); top: 14px; height: 46px; padding: 0 18px 1px; gap: 0; font-size: 16px; }
+.held #ui .corner .by:not(:empty) { margin-right: 9px; }
+.held .chat { zoom: 1; right: calc(var(--right) + 84px); bottom: auto; top: 14px; width: min(300px, 36vw); }
+.held .log { max-height: 128px; font-size: 14px; }
+.held .pilot { font-size: 13px; }
+/* The keyboard takes the lower half: what is written stays at the top. */
+.held .chat.typing { left: var(--left); right: var(--right); width: auto; display: flex; flex-direction: column-reverse; gap: 7px; }
+.held .typing .saying { position: static; width: 100%; }
+.held .typing .log { max-height: 34dvh; }
+.held .hud:has(~ .chat.typing) { opacity: 0; }
+
+/* The order form keeps its lines at their size, and is leafed through with a finger. */
+.held .form { zoom: 1; left: var(--left); top: 10px; bottom: max(10px, env(safe-area-inset-bottom)); translate: none; width: min(328px, 42vw); }
+.held .form .leaf { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; padding: 15px 18px 16px; gap: 9px; }
+.held .form h1 { font-size: 23px; }
+.held .form .order { display: grid; gap: 15px; align-content: start; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; margin: 0 -6px; padding: 5px 6px 16px; mask: linear-gradient(#0000, #000 6px calc(100% - 20px), #0000); }
+.held .form .liveries svg { width: 54px; height: 27px; }
+.held .form .paints { gap: 4px 0; }
+.held .form .paints .dab { width: 29px; height: 29px; }
+.held .form .parts span { padding: 9px 0 10px; }
+.held .form .pair { display: grid; gap: 15px; }
+.held .props { height: 44px; justify-content: space-between; } .held .props span { width: 44px; height: 44px; }
+.held #ui .write { height: 42px; }
+.held #ui .fly { height: 52px; font-size: 25px; margin: 0; }
+.held .nametag label { zoom: .84; }
+
+/* Sheets use the whole height; what does not fit is pulled up. */
+.held .sheet { zoom: 1; width: min(720px, 100vw - var(--left) - var(--right)); }
+.held .sheet .leaf { --cut: 14px; height: calc(100dvh - 20px); max-height: 560px; padding: 15px 26px 14px; }
+.held .sheet h2 { font-size: 26px; padding-bottom: 6px; }
+.held .tabs span { padding: 9px 18px 10px; font-size: 16px; }
+.held .pages { padding-top: 4px; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; mask: linear-gradient(#000 calc(100% - 18px), #0000); }
+.held .page { padding-bottom: 14px; }
+.held :is(.row, .page > .slider) { min-height: 56px; font-size: 16px; }
+.held .page .boxes span { padding: 9px 13px 10px; }
+.held .slider { grid-template-columns: 1fr minmax(150px, 46%) 38px; }
+.held .slider input { height: 44px; background-position: 0 50%, 0 50%, 0 82%; }
+.held .sheet footer { padding-top: 8px; }
+.held #ui .sheet footer :is(.stamp, .plain) { min-height: 44px; }
+
+.held .pause .sheet { width: min(760px, 100vw - var(--left) - var(--right)); grid-template-columns: 1.15fr 1fr; gap: 12px; }
+.held .pause .leaf { height: auto; max-height: calc(100dvh - 20px); }
+.held .pause .ways { min-height: 0; padding: 18px 20px 14px; }
+.held .ways header { padding-bottom: 8px; margin-bottom: 11px; }
+.held .ways h2 { font-size: 25px; } .held .ways h2.long { font-size: 21px; }
+.held .ways header p { margin-top: 3px; }
+.held .pause nav { grid-template-columns: 1fr 1fr; column-gap: 14px; }
+.held #ui .pause .stamp { grid-column: 1 / -1; height: 50px; margin-bottom: 5px; }
+.held #ui .way { height: 50px; padding: 0 4px 1px; gap: 10px; font-size: 16px; line-height: 1.1; }
+.held #ui .way + .way { border-top: 0; } .held #ui .way { border-bottom: 1px solid var(--rule); } .held #ui .way:nth-last-child(-n + 2) { border-bottom: 0; }
+.held .pause .roster { padding: 18px 20px 10px; }
+.held .roster h2 { font-size: 21px; } .held .roster header { padding-bottom: 6px; }
+.held:not(.padded) .tell { display: none; }
+.held .pause .roster ol { touch-action: pan-y; overscroll-behavior: contain; }
+.held .pause .roster .quiet { padding: 8px 0 8px 14px; }
+
+.held .map .find { zoom: 1; left: var(--left); top: 14px; width: min(320px, 44vw); }
+.held #ui .find input { font-size: 17px; }
+.held .found { max-height: calc(100dvh - 76px); overflow: hidden auto; touch-action: pan-y; }
+.held .found li { padding-block: 11px 12px; }
+.held .tools { zoom: 1; right: var(--right); bottom: var(--foot); }
+.held #ui .tools button { width: 48px; height: 48px; }
+.held #ui .shut { zoom: 1; right: var(--right); top: 14px; }
+.held #ui .wipe { width: 40px; height: 40px; }
+.held .scale { left: var(--left); bottom: var(--foot); }
+.held .ticket .leaf { zoom: 1; width: 290px; padding-block: 15px; }
+.held .ticket h2 { font-size: 25px; } .held .ticket h2.long { font-size: 20px; }
+.held .ticket .far { margin: 4px 0 10px; }
+.held .ticket .picture canvas { width: 84px; }
+.held #ui .ticket .stamp { min-height: 46px; }
+
+.held .studio .over { padding: 10px var(--right) 10px var(--left); gap: 16px; }
+.held .print, .held .print.upright canvas { height: calc(100dvh - 20px); }
+.held .print canvas { max-height: calc(100dvh - 20px); }
+.held .desk { zoom: 1; width: 232px; }
+.held .desk .leaf { padding: 16px 20px 9px; gap: 10px; }
+.held .desk h2 { font-size: 22px; }
+.held .desk .mini { width: 32px; height: 44px; background-size: auto; }
+.held #ui .desk .stamp { min-height: 46px; }
+.held .desk .word { line-height: 1.2; font-size: 13px; } .held .desk .word:empty { display: none; }
+
+/* Between the stick and the dials, whatever its length. */
+.held .hint { transform: translateY(24px); }
+.held .hint.shown { transform: none; }
