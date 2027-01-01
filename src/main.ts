@@ -59,7 +59,8 @@ let stage: Stage = 'loading', leaving = 0, fresh = true, held = false, curtained
 const stats = { fps: 0, calls: 0, triangles: 0, worst: 0, settled: 0 };
 const centre = new Vector3(), tip = new Vector3(), lean = new Quaternion();
 
-const resize = (width = Math.max(innerWidth, 64), height = Math.max(innerHeight, 64), rows = detail.rows): void => {
+let wide = 0, high = 0;
+const resize = (width = Math.max(wide = canvas.clientWidth, 64), height = Math.max(high = canvas.clientHeight, 64), rows = detail.rows): void => {
   // Paint does not need more than so many rows; the screen enlarges the rest.
   const ratio = Math.min(devicePixelRatio, rows / height);
   renderer.setPixelRatio(1);
@@ -68,7 +69,6 @@ const resize = (width = Math.max(innerWidth, 64), height = Math.max(innerHeight,
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
 };
-addEventListener('resize', () => resize());
 // A window carried to a screen of another density keeps its size and is told nothing else.
 const watchDensity = (): void => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); watchDensity(); }, { once: true });
 watchDensity();
@@ -97,7 +97,8 @@ const settle = async (enough: number, most: number, note?: string): Promise<void
     if (document.hidden) began = performance.now();
     const share = planet.layers.settled();
     curtain.progress(Math.min(share / enough, 1), note);
-    if (share >= enough || performance.now() - began > most) return;
+    // One tile is a small share of them all, but not the one it stands on.
+    if ((share >= enough && planet.layers.grade(flight.x, flight.z) === 0) || performance.now() - began > most) return;
   }
 };
 /** Puts the plane where the hangar has it: on the trolley, or on the water at the end of the slip. */
@@ -239,6 +240,8 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
   const took = now - last, dt = Math.min(took / 1000, 0.05);
   last = now;
+  // A phone may tell of a turn before its page has the new size, or not at all: the canvas itself is asked.
+  if (canvas.clientWidth !== wide || canvas.clientHeight !== high) resize();
   stats.worst = Math.max(stats.worst, took);
   controls.poll(dt);
   if (controls.pad.touched) { sound.unlock(); curtain.touch(); }

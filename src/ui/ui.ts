@@ -142,16 +142,18 @@ export function createUi(game: Game, root: HTMLElement): Ui {
 
   /** On a large screen the paper is larger, not farther away; a sheet that would not fit in a low window is smaller. */
   const grow = (): void => {
-    const free = Math.min(innerWidth / 1600, innerHeight / 900); growth = handheld ? clamp(Math.min(innerWidth / 1100, innerHeight / 560), 0.62, 1.4) : clamp(free, 1, 2.6);
+    const across = root.clientWidth, down = root.clientHeight;
+    const free = Math.min(across / 1600, down / 900); growth = handheld ? clamp(Math.min(across / 1100, down / 560), 0.62, 1.4) : clamp(free, 1, 2.6);
     if (handheld) {
       // The round chart and the stick under it are one size. Some browsers keep the page clear of the camera by themselves, and still tell of it.
-      const disc = clamp(innerHeight * 0.34, 108, 168);
+      const disc = clamp(down * 0.34, 108, 168);
       root.style.setProperty('--disc', `${disc.toFixed(0)}px`); root.style.setProperty('--chart', (disc / 220).toFixed(3));
-      document.documentElement.classList.toggle('bleeds', innerWidth >= Math.max(screen.width, screen.height) - 2);
+      document.documentElement.classList.toggle('bleeds', across >= Math.max(screen.width, screen.height) - 2);
     }
-    root.style.setProperty('--grow', growth.toFixed(3)); root.style.setProperty('--fit', Math.min(growth, innerHeight / 700, innerWidth / 920).toFixed(3));
+    root.style.setProperty('--grow', growth.toFixed(3)); root.style.setProperty('--fit', Math.min(growth, down / 700, across / 920).toFixed(3));
   };
-  addEventListener('resize', grow); grow();
+  // The page itself is asked: a phone may tell of a turn too early, or not at all.
+  new ResizeObserver(grow).observe(root); grow();
 
   return {
     get open() { return papers() || chat.typing; },
