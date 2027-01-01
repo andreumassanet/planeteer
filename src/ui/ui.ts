@@ -17,7 +17,6 @@ import { createPhoto } from './photo.ts';
 import { createPilots } from './pilots.ts';
 import { createSheet } from './sheet.ts';
 import { createHold, fill } from './touch.ts';
-import { cap } from './widgets.ts';
 
 export interface Ui {
   update(dt: number): void;
@@ -76,7 +75,7 @@ export function createUi(game: Game, root: HTMLElement): Ui {
     menu: openPause, openMap: () => { if (!papers()) openMap(); }, photo: () => void photo.take(), hide: hideAll, pilots: on => pilots.show(on), fly: () => hangar.fly(),
   });
   // The arrow goes away and the focus is always seen, for as long as the controller is in the hand.
-  const handed = (): void => { document.documentElement.classList.toggle('padded', pad.inUse); way.replaceChildren(...(pad.inUse ? [button(pad, 'start')] : handheld ? [] : [cap('Escape')])); slip.replaceChildren(...(pad.inUse ? chartSlip(pad) : [])); sheet.redraw(); pause.redraw(); hud.relearn(); };
+  const handed = (): void => { document.documentElement.classList.toggle('padded', pad.inUse); way.replaceChildren(...(pad.inUse ? [button(pad, 'start')] : [])); slip.replaceChildren(...(pad.inUse ? chartSlip(pad) : [])); sheet.redraw(); pause.redraw(); hud.relearn(); };
   pad.onChange = handed; handed();
 
   // Ahead of the plane's own keys, so that one press never does two things.
