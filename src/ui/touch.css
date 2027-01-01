@@ -44,7 +44,7 @@
 .held .keyline span:has(.button) { display: flex; }
 .held #ui .corner { zoom: 1; right: var(--right); top: 12px; height: 42px; padding: 0 15px 1px; gap: 0; font-size: 15px; }
 /* The way out of anything, in one place: where the way in was. */
-.held #ui .exit { zoom: 1; right: var(--right); top: 12px; width: 42px; padding: 0; justify-content: center; }
+.held #ui .exit { zoom: 1; right: var(--right); top: 12px; }
 #ui .exit:active { background: var(--ink); color: var(--paper-lit); }
 .held .sheet footer, .held #ui .pause .stamp, .held #ui .desk .quiet { display: none; }
 .held .over { padding: 0 calc(var(--right) + 56px) 0 var(--left); }
