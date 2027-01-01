@@ -1,7 +1,7 @@
 /** The painted tiles of the chart, kept and asked for; the map and the round one share them. */
 import type { PaperAsk, PaperTile } from './paper.worker.ts';
 
-const KEPT = 420, FADE = 260;
+const KEPT = 200, FADE = 260;
 export const DEEPEST = 11;
 /** The world at a glance is always there to stand in for the rest. */
 const FIRST = ['0/0/0', '1/0/0', '1/1/0', '1/0/1', '1/1/1'];

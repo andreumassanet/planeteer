@@ -18,7 +18,9 @@ const SHORE = ink('#dcecd2'), COAST = ink('#27506f'), LAKE = ink('#5f9fab');
 
 let opened: Promise<void> | undefined, turn = 0, base = '/';
 let wanted: string[] = [], lines: { points: Float64Array; box: [number, number, number, number] }[] = [];
-const classes = new Map<string, Promise<Uint8Array>>(), reliefs = new Map<string, Promise<Float32Array | null>>(), done = new Map<string, boolean>(), busy = new Set<string>();
+const classes = new Map<string, Promise<Uint8Array>>(), reliefs = new Map<string, Promise<Float32Array | null>>(), done = new Map<string, boolean>(), busy = new Set<string>(), failed = new Map<string, number>();
+/** Milliseconds before a tile that failed is tried again. */
+const PATIENCE = 6000;
 
 function keep<T>(map: Map<string, Promise<T>>, key: string, limit: number, make: () => Promise<T>): Promise<T> {
   const known = map.get(key);
@@ -31,13 +33,13 @@ function keep<T>(map: Map<string, Promise<T>>, key: string, limit: number, make:
 const cover = (z: number, x: number, y: number): Promise<Uint8Array> => {
   const n = 2 ** z, u = ((x % n) + n) % n;
   if (y < 0 || y >= n) return Promise.resolve(new Uint8Array(65536));
-  return keep(classes, `${z}/${u}/${y}`, 500, () => z < 8 ? sheetTile(z, u, y) : coverTile(z, u, y).catch(() => sheetTile(z, u, y)));
+  return keep(classes, `${z}/${u}/${y}`, 160, () => z < 8 ? sheetTile(z, u, y) : coverTile(z, u, y).catch(() => sheetTile(z, u, y)));
 };
-const relief = (z: number, x: number, y: number): Promise<Float32Array | null> => keep(reliefs, `${z}/${x}/${y}`, 90, async () => {
+const relief = (z: number, x: number, y: number): Promise<Float32Array | null> => keep(reliefs, `${z}/${x}/${y}`, 48, async () => {
   const answer = await fetch(`${HOSTS[turn++ % 2]}/${z}/${x}/${y}.png`);
   if (!answer.ok) throw new Error('no relief');
   const image = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), context = new OffscreenCanvas(SIDE, SIDE).getContext('2d', { willReadFrequently: true })!;
-  context.drawImage(image, 0, 0);
+  context.drawImage(image, 0, 0); image.close();
   const p = context.getImageData(0, 0, SIDE, SIDE).data, out = new Float32Array(65536);
   for (let i = 0; i < 65536; i++) out[i] = p[i * 4]! * 256 + p[i * 4 + 1]! + p[i * 4 + 2]! / 256 - 32768;
   return out;
@@ -155,9 +157,9 @@ async function make(key: string): Promise<void> {
 function pump(): void {
   for (const key of wanted) {
     if (busy.size >= 8) return;
-    if (busy.has(key) || done.has(key)) continue;
+    if (busy.has(key) || done.has(key) || (failed.get(key) ?? 0) > performance.now()) continue;
     busy.add(key);
-    make(key).catch(() => undefined).finally(() => { busy.delete(key); pump(); });
+    make(key).then(() => failed.delete(key), () => { failed.set(key, performance.now() + PATIENCE); setTimeout(pump, PATIENCE + 50); }).finally(() => { busy.delete(key); pump(); });
   }
 }
 

@@ -4,6 +4,7 @@
   python3 scripts/build-cover.py <cache dir>
 
 public/data/cover/<x>-<y>.png   512 px grey tiles of a 32 x 32 Mercator grid, one class a pixel
+public/data/cover/far/<x>-<y>.png   the same world at zoom 3, 4 x 4 tiles, for the charts that show all of it
 public/data/cover/index.json    which of those exist, and which 3 degree source tiles exist
 Classes: 0 sea, 1 woods, 2 scrub, 3 grass, 4 fields, 5 built, 6 bare, 7 snow, 8 water, 9 marsh.
 """
@@ -95,5 +96,10 @@ if __name__ == '__main__':
             t = world[y * 512:y * 512 + 512, x * 512:x * 512 + 512]
             if not np.any((t != 0) & (t != 8)): continue
             Image.fromarray(t * 25).save(f'{OUT}/{x}-{y}.png', optimize=True); kept.append(f'{x}-{y}')
+    squares = world.reshape(2048, 8, 2048, 8)
+    far = np.stack([(squares == k).sum((1, 3), dtype=np.uint8) for k in range(10)]).argmax(0).astype(np.uint8)
+    os.makedirs(OUT + '/far', exist_ok=True)
+    for y in range(4):
+        for x in range(4): Image.fromarray(far[y * 512:y * 512 + 512, x * 512:x * 512 + 512] * 25).save(f'{OUT}/far/{x}-{y}.png', optimize=True)
     json.dump({'tiles': kept, 'sources': ' '.join(sorted(todo))}, open(OUT + '/index.json', 'w'), separators=(',', ':'))
     print(len(kept), 'tiles written')

@@ -6,7 +6,7 @@ import { BARE, BUILT, coverTile, FIELDS, GRASS, MARSH, NONE, openCover, SCRUB, s
 const SIDE = 256, REACH = 64, WIDE = SIDE + REACH * 2;
 /** S3 speaks HTTP/1.1, six at a time a host; it answers to two names. */
 const HOSTS = ['https://elevation-tiles-prod.s3.amazonaws.com/terrarium', 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium'];
-const AT_ONCE = 14, KEPT = 260;
+const AT_ONCE = 14, KEPT = 130;
 /** Milliseconds a request may take: one that hangs would hold its place in the queue for ever. */
 const PATIENCE = 12000;
 
@@ -27,7 +27,7 @@ async function relief(z: number, x: number, y: number): Promise<Float32Array> {
   if (!answer.ok) throw new Error(`relief ${answer.status}`);
   const image = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const context = new OffscreenCanvas(SIDE, SIDE).getContext('2d', { willReadFrequently: true })!;
-  context.drawImage(image, 0, 0);
+  context.drawImage(image, 0, 0); image.close();
   const p = context.getImageData(0, 0, SIDE, SIDE).data, out = new Float32Array(SIDE * SIDE);
   for (let i = 0; i < out.length; i++) out[i] = p[i * 4]! * 256 + p[i * 4 + 1]! + p[i * 4 + 2]! / 256 - 32768;
   return blunted(out, 500 * 2 ** (FINEST_ZOOM - z));

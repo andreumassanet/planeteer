@@ -7,7 +7,8 @@ const CODE = new Uint8Array(256);
 for (const [value, kind] of [[10, WOODS], [20, SCRUB], [30, GRASS], [40, FIELDS], [50, BUILT], [60, BARE], [70, SNOW], [80, WATER], [90, MARSH], [95, WOODS], [100, GRASS]] as const) CODE[value] = kind;
 
 const BLOCK = 1024;
-const KEPT_BLOCKS = 40;
+/** A block is a megabyte, a sheet a quarter of one, and a phone has few to spare. */
+const KEPT_BLOCKS = 14, KEPT_SHEETS = 24;
 interface Level { width: number; height: number; across: number; offsets: number[]; sizes: number[] }
 
 let sources = new Set<string>(), sheets = new Set<string>(), base = '/';
@@ -106,16 +107,17 @@ export async function coverTile(z: number, x: number, y: number): Promise<Uint8A
   return out;
 }
 
-/** The baked world at zoom 6, enlarged or thinned to any other. */
+/** The baked world at zoom 6, enlarged or thinned to any other; the widest views have sheets of their own, or they would ask for all of it. */
 export async function sheetTile(z: number, x: number, y: number): Promise<Uint8Array> {
-  const out = new Uint8Array(65536), step = 2 ** (6 - z), left = x * 256 * step, top = y * 256 * step;
+  const out = new Uint8Array(65536), far = z < 4, step = 2 ** ((far ? 3 : 6) - z), left = x * 256 * step, top = y * 256 * step;
   const jobs: Promise<void>[] = [];
   for (let sy = Math.floor(top / 512); sy * 512 < top + 256 * step; sy++) for (let sx = Math.floor(left / 512); sx * 512 < left + 256 * step; sx++) {
-    if (!sheets.has(`${sx}-${sy}`)) continue;
-    jobs.push(remember(world, `${sx}-${sy}`, 80, async () => {
-      const image = await createImageBitmap(await (await fetch(`${base}data/cover/${sx}-${sy}.png`)).blob(), { colorSpaceConversion: 'none' });
+    const name = `${far ? 'far/' : ''}${sx}-${sy}`;
+    if (!far && !sheets.has(name)) continue;
+    jobs.push(remember(world, name, KEPT_SHEETS, async () => {
+      const image = await createImageBitmap(await (await fetch(`${base}data/cover/${name}.png`)).blob(), { colorSpaceConversion: 'none' });
       const context = new OffscreenCanvas(512, 512).getContext('2d', { willReadFrequently: true })!;
-      context.drawImage(image, 0, 0);
+      context.drawImage(image, 0, 0); image.close();
       const pixels = context.getImageData(0, 0, 512, 512).data, data = new Uint8Array(262144);
       for (let i = 0; i < data.length; i++) data[i] = Math.round(pixels[i * 4]! / 25);
       return data;
